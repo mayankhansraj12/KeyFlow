@@ -1,10 +1,11 @@
 # Update and release-channel policy
 
-## Current release
+## Update model
 
-KeyFlow `0.1.7` is a **manually updated release**. It contains no update
-client, makes no update-feed request, and does not claim silent or automatic
-security updates. The bundled `ReleasePolicy.plist` is the machine-readable
+Latest published release: KeyFlow `0.1.7`. It and the unreleased `0.2.0`
+source tree are **manually updated**. KeyFlow contains no update client, makes
+no update-feed request, and does not claim silent or automatic security
+updates. The bundled `ReleasePolicy.plist` is the machine-readable
 source of this contract; packaging and audit scripts reject an artifact that
 contradicts it.
 
@@ -12,7 +13,11 @@ Users update KeyFlow by obtaining a newer release, quitting KeyFlow, and
 replacing the application bundle. A newer build must retain the
 `app.keyflow.desktop` bundle identifier and configuration schema migration
 path. Downgrades are unsupported because a prior build may not understand a
-newer configuration schema.
+newer configuration schema. For example, 0.2.0 migrates a 0.1.7 configuration
+from schema 20 to schema 24, which 0.1.7 cannot read; keep a copy of the
+configuration before trying a development build. Before a migration rewrites
+the file, KeyFlow keeps a pre-migration copy in the `Backups` directory (the
+three most recent are kept), so the previous file can be recovered by hand.
 
 ## Broad-release architecture
 

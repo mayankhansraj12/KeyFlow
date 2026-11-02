@@ -11,10 +11,26 @@ struct DiagnosticsSnapshot: Sendable {
     let enabledMappingCount: Int
     let keyboardStatus: String
     let multitouchStatus: String
+    let calibrationAlgorithmVersion: Int?
+    let calibrationQuality: String?
+    let calibrationAcceptedTrialCount: Int?
+    let normalGestureMetrics: NormalGestureRecognitionMetrics
     let accessibilityGranted: Bool
     let inputMonitoringGranted: Bool
     let postEventGranted: Bool
     let screenRecordingGranted: Bool
+    var configurationState = ConfigurationStateDiagnostics()
+}
+
+/// Configuration storage state for support, without any configuration content.
+struct ConfigurationStateDiagnostics: Sendable {
+    var storedSchema: Int?
+    var load = "not loaded"
+    var recovery: String?
+    var warnings: [String] = []
+    var lastSave = "none this session"
+    var editing = "ready"
+    var unavailableItems = 0
 }
 
 @MainActor
@@ -48,14 +64,29 @@ enum DiagnosticsReportBuilder {
         Architecture: \(architecture)
 
         Configuration
-        Schema: \(snapshot.configurationSchema)
+        Supported schema: \(snapshot.configurationSchema)
+        Stored schema at load: \(snapshot.configurationState.storedSchema.map(String.init) ?? "none")
         Revision: \(snapshot.configurationRevision)
+        Load: \(snapshot.configurationState.load)
+        Recovery: \(snapshot.configurationState.recovery ?? "none")
+        Storage warnings: \(warnings(snapshot))
+        Last save: \(snapshot.configurationState.lastSave)
+        Editing: \(snapshot.configurationState.editing)
+        Unavailable stored items: \(snapshot.configurationState.unavailableItems)
         Mappings: \(snapshot.mappingCount)
         Enabled mappings: \(snapshot.enabledMappingCount)
 
         Runtime
         Keyboard: \(snapshot.keyboardStatus)
         Multitouch: \(snapshot.multitouchStatus)
+        Calibration: \(calibrationDescription(snapshot))
+        Gesture frames received: \(snapshot.normalGestureMetrics.receivedFrames)
+        Gesture frames coalesced: \(snapshot.normalGestureMetrics.coalescedFrames)
+        Gesture frames processed: \(snapshot.normalGestureMetrics.processedFrames)
+        Gesture frames skipped as irrelevant: \(snapshot.normalGestureMetrics.irrelevantFrames)
+        Gesture results published: \(snapshot.normalGestureMetrics.publishedResults)
+        Gesture mailbox overflows: \(snapshot.normalGestureMetrics.overflowCount)
+        Gesture mailbox high-water mark: \(snapshot.normalGestureMetrics.mailboxHighWaterMark)
 
         Permissions
         Accessibility: \(yesNo(snapshot.accessibilityGranted))
@@ -63,7 +94,7 @@ enum DiagnosticsReportBuilder {
         Event Posting: \(yesNo(snapshot.postEventGranted))
         Screen Recording: \(yesNo(snapshot.screenRecordingGranted))
 
-        Mapping names, triggers, action values, and typed text are intentionally excluded.
+        Mapping names, triggers, action values, typed text, and raw touch data are intentionally excluded.
         """
     }
 
@@ -75,6 +106,19 @@ enum DiagnosticsReportBuilder {
         #else
             "unknown"
         #endif
+    }
+
+    private static func calibrationDescription(_ snapshot: DiagnosticsSnapshot) -> String {
+        guard let algorithm = snapshot.calibrationAlgorithmVersion,
+            let quality = snapshot.calibrationQuality,
+            let accepted = snapshot.calibrationAcceptedTrialCount
+        else { return "production defaults" }
+        return "algorithm \(algorithm); quality \(quality); accepted trials \(accepted)"
+    }
+
+    private static func warnings(_ snapshot: DiagnosticsSnapshot) -> String {
+        snapshot.configurationState.warnings.isEmpty
+            ? "none" : snapshot.configurationState.warnings.joined(separator: ", ")
     }
 
     private static func yesNo(_ value: Bool) -> String { value ? "granted" : "not granted" }

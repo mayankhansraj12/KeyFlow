@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mayankhansraj12/KeyFlow/releases/latest/download/KeyFlow-0.1.7.dmg">
-    <img alt="Download the latest KeyFlow release" src="https://img.shields.io/badge/Download-KeyFlow%200.1.7-0a84ff?style=for-the-badge&logo=apple&logoColor=white">
+  <a href="https://github.com/mayankhansraj12/KeyFlow/releases/latest">
+    <img alt="Download the latest published KeyFlow release" src="https://img.shields.io/badge/Download-latest%20release-0a84ff?style=for-the-badge&logo=apple&logoColor=white">
   </a>
 </p>
 
@@ -35,9 +35,12 @@ fail safely, and built with SwiftUI, AppKit, Quartz, Accessibility, Core Audio,
 and ScreenCaptureKit.
 
 > [!IMPORTANT]
-> KeyFlow `0.1.7` is the current release. Raw multi-finger gestures use an
-> isolated compatibility layer built on an undocumented macOS framework and
-> remain experimental.
+> Latest published release: KeyFlow `0.1.7`.
+> This source tree: KeyFlow `0.2.0` (unreleased). Features marked
+> *new in 0.2.0* — Gesture Studio, custom gestures, and trackpad calibration —
+> are not in the 0.1.7 download. Raw multi-finger gestures use an isolated
+> compatibility layer built on an undocumented macOS framework and remain
+> experimental.
 
 ## Highlights
 
@@ -47,6 +50,13 @@ and ScreenCaptureKit.
   with configurable response time, speed, and step size.
 - **Media and screenshot gestures** — assign multi-finger taps or clicks to
   mute, Play/Pause, full-screen capture, or interactive capture.
+- **Gesture Studio** *(new in 0.2.0, unreleased)* — teach one-to-five-finger
+  gestures, set a 50–99% minimum match score for each free-form path, and
+  independently allow any path size or a full 360° of rotation. Edited gestures
+  are retested in Test Lab before they run again, and single-stage gestures can
+  be re-taught from new examples.
+- **Trackpad calibration** *(new in 0.2.0, unreleased)* — tune fixed-gesture
+  thresholds to your trackpad with replay-verified Quick or Full calibration.
 - **Interactive window switcher** — navigate open windows in two dimensions
   with a persistent four-finger gesture.
 - **Custom overlays** — personalize the Sound Bar and window-switcher
@@ -60,10 +70,11 @@ See the complete [feature guide](docs/FEATURES.md) and
 
 ## Install
 
-Download [the latest KeyFlow release for macOS](https://github.com/mayankhansraj12/KeyFlow/releases/latest/download/KeyFlow-0.1.7.dmg),
-open the DMG, and drag KeyFlow into Applications.
+Download the DMG from
+[the latest published KeyFlow release](https://github.com/mayankhansraj12/KeyFlow/releases/latest),
+open it, and drag KeyFlow into Applications.
 
-This free release is not Apple-notarized. macOS may require you to
+The published 0.1.7 release is not Apple-notarized. macOS may require you to
 Control-click KeyFlow and choose **Open**, or approve it under
 **System Settings → Privacy & Security**.
 
@@ -76,21 +87,30 @@ troubleshooting instructions.
 Requirements:
 
 - macOS 15 or later
-- Xcode 26, or another compatible Swift 6.2+ toolchain
+- Xcode 26 or later. The Command Line Tools package alone cannot build KeyFlow:
+  the SwiftUI and swift-testing macro plug-ins ship only with Xcode.
 
 ```sh
 git clone https://github.com/mayankhansraj12/KeyFlow.git
 cd KeyFlow
+xcodebuild -version   # must print Xcode 26 or later
 ./Scripts/validate.sh
 ./Scripts/build-app.sh
 open dist/KeyFlow.app
 ```
 
-Build the universal drag-to-Applications DMG:
+If `xcodebuild -version` reports only the Command Line Tools, select Xcode with
+`sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`, or
+prefix individual commands with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+
+Build the universal drag-to-Applications DMG. It is written to
+`release/KeyFlow-<version>.dmg`, where `<version>` is the source version in
+`Resources/Info.plist`:
 
 ```sh
 ./Scripts/build-local-dmg.sh
-open release/KeyFlow-0.1.7.dmg
+open release/KeyFlow-*.dmg
 ```
 
 The first DMG build downloads two small, hash-pinned open-source build packages
@@ -103,9 +123,9 @@ More detail is available in [Building and releasing](docs/BUILDING.md).
 
 | Permission | Why KeyFlow uses it |
 |---|---|
-| Accessibility | Suppress configured shortcuts, synthesize keyboard events, and raise selected windows |
-| Input Monitoring | Observe enabled global keyboard and trackpad input |
-| Screen Recording | Optional; render live previews in the window switcher |
+| Accessibility | Run keyboard shortcuts (observe and suppress them), synthesize keyboard events, and raise selected windows |
+| Input Monitoring | Requested in case macOS still blocks global input without it |
+| Screen Recording | Optional; live previews in the window switcher, and an additional screenshot copy when macOS sends screenshots to Clipboard, Preview, Mail, or Messages |
 
 KeyFlow processes input and window previews on your Mac. It does not transmit
 them. Read the full [privacy policy](docs/PRIVACY.md).

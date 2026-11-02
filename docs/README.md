@@ -1,8 +1,11 @@
 # KeyFlow documentation
 
-This documentation is organized by audience so product guidance stays easy to
-find without hiding the engineering and release details expected from an
-open-source macOS utility.
+This public documentation covers shipped behavior, stable architecture,
+contribution requirements, privacy, and reproducible release procedures. It
+describes this source tree, KeyFlow 0.2.0, which is not yet published; features
+new in 0.2.0 are marked as such. The latest published release is KeyFlow 0.1.7.
+Frequently changing internal plans and release-owner working notes are kept
+outside the public repository.
 
 ## For users
 
@@ -13,8 +16,10 @@ open-source macOS utility.
 - [Privacy](PRIVACY.md) — local data, permissions, diagnostics, and thumbnail
   handling.
 - [Support](SUPPORT.md) — troubleshooting and what to include in an issue.
-- [Release notes](RELEASE_NOTES_0.1.7.md) — changes and limitations in
-  KeyFlow 0.1.7.
+- [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — changes and limitations
+  in the latest published release.
+- [Release notes for 0.2.0 (unreleased draft)](RELEASE_NOTES_0.2.0.md) — what
+  the version in development adds.
 - [Update policy](UPDATE_POLICY.md) — how manual updates work.
 
 ## For contributors
@@ -26,22 +31,20 @@ open-source macOS utility.
 - [Performance](PERFORMANCE.md) — performance budgets and profiling procedure.
 - [Implementation status](IMPLEMENTATION_STATUS.md) — completed behavior and
   known limitations.
-- [Product roadmap](PRODUCT_PLAN.md) — longer-term product and engineering
-  direction.
+- [Product direction](PRODUCT_PLAN.md) — product principles, public planning
+  policy, and explicit non-goals.
 - [Multitouch compatibility](MULTITOUCH_COMPATIBILITY.md) — experimental raw
   trackpad policy and hardware gate.
+- [Architecture decisions](decisions/README.md) — durable decisions that
+  contributors need in order to change cross-cutting behavior safely.
 
 ## For maintainers
 
-These documents are public for transparency but are not required for normal
-use or contribution:
+These reproducible controls remain public because contributors and users can
+independently inspect how artifacts and repository changes are qualified:
 
 - [Release checklist](RELEASE_CHECKLIST.md)
-- [Operations runbook](OPERATIONS_RUNBOOK.md)
-- [Production readiness plan](PRODUCTION_READINESS_PLAN.md)
-- [Production audit report](PRODUCTION_AUDIT_REPORT.md)
 - [GitHub production controls](GITHUB_PRODUCTION_CONTROLS.md)
-- [Signed compatibility-manifest design](MULTITOUCH_COMPATIBILITY_MANIFEST.md)
 
 Project-wide contribution, security, conduct, license, and change history live
 at the repository root:

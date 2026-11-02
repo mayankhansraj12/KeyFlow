@@ -41,6 +41,7 @@ project-logs/
 .cursor/
 .claude/
 .codex/
+.keyflow/
 .continue/
 .agents/
 .mcp.json

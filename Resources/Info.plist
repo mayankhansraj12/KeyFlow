@@ -21,15 +21,25 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.7</string>
+    <string>0.2.0</string>
     <key>CFBundleVersion</key>
-    <string>8</string>
+    <string>9</string>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
     <string>KeyFlow captures previews of your open windows for the interactive window switcher. Window previews are processed on this Mac and are not transmitted.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>KeyFlow finds the screenshot you just took in the folder macOS saves screenshots to, often the Desktop, so it can save the additional copy you asked for.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>KeyFlow finds or saves screenshot copies in a Documents folder only when you chose it as a screenshot folder.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>KeyFlow finds or saves screenshot copies in a Downloads folder only when you chose it as a screenshot folder.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>KeyFlow saves screenshot copies to a folder on an external drive only when you chose it as a screenshot folder.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>KeyFlow saves screenshot copies to a folder on a network volume only when you chose it as a screenshot folder.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Copyright © 2026 KeyFlow contributors.</string>
     <key>KeyFlowPrivacyPolicyURL</key>

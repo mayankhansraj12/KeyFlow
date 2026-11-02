@@ -28,10 +28,11 @@ public enum ConfigurationMigrator {
             throw ConfigurationMigrationError.unsupportedSchema(envelope.schemaVersion)
         }
 
-        var configuration = try decoder.decode(KeyFlowConfiguration.self, from: data)
-        while configuration.schemaVersion < KeyFlowConfiguration.currentSchemaVersion {
-            configuration = migrateOneVersion(configuration)
-        }
+        var configuration = try migrate(
+            decoder.decode(KeyFlowConfiguration.self, from: data),
+            storedSchemaVersion: envelope.schemaVersion,
+            step: migrateOneVersion
+        )
         configuration.windowSwitcherPreferences.navigationSpeed = min(
             max(configuration.windowSwitcherPreferences.navigationSpeed, 0.25),
             2.5
@@ -39,7 +40,29 @@ public enum ConfigurationMigrator {
         return configuration
     }
 
-    private static func migrateOneVersion(_ configuration: KeyFlowConfiguration) -> KeyFlowConfiguration {
+    /// Applies `step` until the current schema is reached. Each step must
+    /// advance the schema by exactly one, so a missing case fails instead of
+    /// looping forever on the repository actor.
+    static func migrate(
+        _ configuration: KeyFlowConfiguration,
+        storedSchemaVersion: Int,
+        step: (KeyFlowConfiguration, Int) throws -> KeyFlowConfiguration
+    ) throws -> KeyFlowConfiguration {
+        var configuration = configuration
+        while configuration.schemaVersion < KeyFlowConfiguration.currentSchemaVersion {
+            let next = try step(configuration, storedSchemaVersion)
+            guard next.schemaVersion == configuration.schemaVersion + 1 else {
+                throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
+            }
+            configuration = next
+        }
+        return configuration
+    }
+
+    static func migrateOneVersion(
+        _ configuration: KeyFlowConfiguration,
+        storedSchemaVersion: Int
+    ) throws -> KeyFlowConfiguration {
         var migrated = configuration
         switch configuration.schemaVersion {
         case 1:
@@ -52,26 +75,9 @@ public enum ConfigurationMigrator {
             migrated.schemaVersion = 3
         case 3:
             // Schema 4 replaces free-form gesture mappings with fixed feature
-            // settings. Preserve legacy mappings for recovery, but migrate the
-            // compatible enabled features into the new runtime configuration.
-            var settings = GestureSettings.default
-            let enabledMappings = migrated.mappings.filter(\.isEnabled)
-            if enabledMappings.contains(where: {
-                $0.trigger.kind == .fourFingerSwipeUp && $0.action.kind == .volumeUp
-            })
-                || enabledMappings.contains(where: {
-                    $0.trigger.kind == .fourFingerSwipeDown && $0.action.kind == .volumeDown
-                })
-            {
-                settings.volumeAdjustment.isEnabled = true
-                settings.volumeAdjustment.trigger = .fourFinger
-            }
-            if enabledMappings.contains(where: {
-                $0.trigger.kind == .fourFingerHorizontalSwipe && $0.action.kind == .windowSwitcher
-            }) {
-                settings.interactiveWindowSwitcherEnabled = true
-            }
-            migrated.gestureSettings = settings
+            // settings. Preserve legacy mappings for recovery, and carry every
+            // enabled mapping that has a direct fixed-feature equivalent.
+            migrated.gestureSettings = legacyGestureSettings(from: migrated.mappings)
             migrated.schemaVersion = 4
         case 4:
             // Schema 5 removes three-finger vertical volume control and adds
@@ -91,8 +97,12 @@ public enum ConfigurationMigrator {
             migrated.schemaVersion = 7
         case 7:
             // Schema 8 makes the additional PNG copy optional. Preserve the
-            // always-on behavior of existing Schema 7 configurations.
-            migrated.gestureSettings.screenshotStorage.saveAdditionalCopy = true
+            // always-on behavior of configurations stored at Schema 7, and the
+            // chosen folder of Schema 6 custom-folder configurations. Older
+            // configurations never saved a copy and keep it off.
+            if storedSchemaVersion >= 7 || migrated.gestureSettings.screenshotStorage.mode == .customFolder {
+                migrated.gestureSettings.screenshotStorage.saveAdditionalCopy = true
+            }
             migrated.schemaVersion = 8
         case 8:
             // Schema 9 adds switcher navigation-speed and window-source
@@ -168,9 +178,83 @@ public enum ConfigurationMigrator {
                 break
             }
             migrated.schemaVersion = 20
+        case 20:
+            // Schema 21 adds an optional, versioned gesture calibration
+            // profile. Existing installations keep exact production
+            // thresholds until the user explicitly applies calibration.
+            migrated.gestureSettings.calibrationProfile = nil
+            migrated.schemaVersion = 21
+        case 21:
+            // Schema 22 adds bounded custom-gesture definitions. Existing
+            // installations compile no custom candidates until a definition
+            // is explicitly created, qualified, enabled, and assigned.
+            migrated.gestureSettings.customGestures = []
+            migrated.schemaVersion = 22
+        case 22:
+            // Schema 23 records whether a custom gesture was qualified from
+            // positive examples alone or also exercised with optional safety
+            // checks. Schema 22 qualifications came from the former mandatory
+            // negative-control flow, so their decoder fallback preserves them
+            // as safety tested.
+            migrated.schemaVersion = 23
+        case 23:
+            // Schema 24 expands the existing shape-template tolerance domain
+            // so each free-form gesture can persist an explicit 1–100% match
+            // requirement. Existing learned tolerances remain unchanged.
+            migrated.schemaVersion = 24
         default:
-            break
+            throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }
         return migrated
+    }
+
+    /// Fixed feature settings equivalent to enabled Schema 3 gesture mappings.
+    /// Mappings without a direct equivalent (URLs, applications, text, legacy
+    /// swipes, pinches and rotations) stay in `mappings` but are not compiled.
+    /// When two mappings claim one trigger, only the first is carried over.
+    private static func legacyGestureSettings(from mappings: [Mapping]) -> GestureSettings {
+        var settings = GestureSettings.default
+        let enabled = mappings.filter(\.isEnabled)
+        let volumeTrigger = [VerticalGestureTrigger.fourFinger, .fiveFinger, .threeFinger].first { trigger in
+            enabled.contains {
+                ($0.trigger.kind == trigger.upTrigger && $0.action.kind == .volumeUp)
+                    || ($0.trigger.kind == trigger.downTrigger && $0.action.kind == .volumeDown)
+            }
+        }
+        if let volumeTrigger {
+            settings.volumeAdjustment = GestureFeatureSetting(isEnabled: true, trigger: volumeTrigger)
+        }
+        if enabled.contains(where: {
+            $0.trigger.kind == .fourFingerHorizontalSwipe && $0.action.kind == .windowSwitcher
+        }) {
+            settings.interactiveWindowSwitcherEnabled = true
+        }
+        var assignedFeatures: Set<GestureFeature> = []
+        for mapping in enabled {
+            guard let trigger = DiscreteGestureTrigger(rawValue: mapping.trigger.kind.rawValue),
+                let feature = legacyFeature(for: mapping.action.kind),
+                !assignedFeatures.contains(feature),
+                settings.owner(of: trigger) == nil
+            else { continue }
+            assignedFeatures.insert(feature)
+            let setting = GestureFeatureSetting(isEnabled: true, trigger: trigger)
+            switch feature {
+            case .mute: settings.mute = setting
+            case .playPause: settings.playPause = setting
+            case .screenshot: settings.screenshot = setting
+            case .customScreenshot: settings.customScreenshot = setting
+            }
+        }
+        return settings
+    }
+
+    private static func legacyFeature(for action: ActionKind) -> GestureFeature? {
+        switch action {
+        case .toggleMute: .mute
+        case .playPause: .playPause
+        case .captureScreenshot: .screenshot
+        case .captureSelectionScreenshot: .customScreenshot
+        case .openURL, .launchApplication, .typeText, .volumeUp, .volumeDown, .windowSwitcher: nil
+        }
     }
 }

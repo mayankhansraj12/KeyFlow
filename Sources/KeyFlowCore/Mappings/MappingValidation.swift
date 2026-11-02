@@ -1,0 +1,141 @@
+import Foundation
+
+public enum MappingValidationError: LocalizedError, Equatable, Sendable {
+    case missingName
+    case missingKeyCode
+    case shortcutRequiresModifier
+    case missingActionValue
+    case missingApplication
+    case invalidURL
+    case keyboardShortcutRequiresApplication
+    case windowSwitcherRequiresHorizontalSwipe
+    case horizontalSwipeRequiresWindowSwitcher
+    case unsupportedTrackpadGesture
+    case continuousSwipeRequiresVolumeAction
+
+    public var errorDescription: String? {
+        switch self {
+        case .missingName: "Give this mapping a name."
+        case .missingKeyCode: "Record a keyboard shortcut."
+        case .shortcutRequiresModifier:
+            "Add ⌘, ⌃ or ⌥ to this shortcut. Only F1–F20 work on their own; other keys would stop typing in every app."
+        case .missingActionValue: "Enter a value for the selected action."
+        case .missingApplication: "Choose an application to open."
+        case .invalidURL: "Enter a complete http or https URL."
+        case .keyboardShortcutRequiresApplication:
+            "Keyboard shortcuts can only open applications. Choose an application to continue."
+        case .windowSwitcherRequiresHorizontalSwipe:
+            "Interactive Window Switcher requires the Four-Finger Horizontal Swipe trigger."
+        case .horizontalSwipeRequiresWindowSwitcher:
+            "Four-Finger Horizontal Swipe requires the Interactive Window Switcher action."
+        case .unsupportedTrackpadGesture:
+            "This legacy trackpad gesture is no longer supported. Convert or delete it."
+        case .continuousSwipeRequiresVolumeAction:
+            "Continuous four-finger swipes support Volume Up or Volume Down actions only."
+        }
+    }
+}
+
+public enum MappingValidator {
+    public static func validate(_ mapping: Mapping) -> [MappingValidationError] {
+        var errors: [MappingValidationError] = []
+        if mapping.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            errors.append(.missingName)
+        }
+        if mapping.trigger.kind == .keyboard, mapping.trigger.keyCode == nil {
+            errors.append(.missingKeyCode)
+        }
+        let value = mapping.action.value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if mapping.trigger.kind == .keyboard, mapping.action.kind != .launchApplication {
+            errors.append(.keyboardShortcutRequiresApplication)
+        }
+        if mapping.trigger.kind == .keyboard, let keyCode = mapping.trigger.keyCode,
+            !KeyboardShortcutRules.isAllowed(keyCode: keyCode, modifiers: mapping.trigger.modifiers)
+        {
+            errors.append(.shortcutRequiresModifier)
+        }
+        if mapping.action.kind == .launchApplication, value.isEmpty {
+            errors.append(.missingApplication)
+        } else if mapping.action.kind.requiresValue && value.isEmpty {
+            errors.append(.missingActionValue)
+        } else if mapping.action.kind == .openURL, !isWebURL(value) {
+            errors.append(.invalidURL)
+        }
+        if mapping.action.kind == .windowSwitcher, mapping.trigger.kind != .fourFingerHorizontalSwipe {
+            errors.append(.windowSwitcherRequiresHorizontalSwipe)
+        }
+        if mapping.trigger.kind == .fourFingerHorizontalSwipe, mapping.action.kind != .windowSwitcher {
+            errors.append(.horizontalSwipeRequiresWindowSwitcher)
+        }
+        if mapping.trigger.kind.isLegacyTrackpadGesture {
+            errors.append(.unsupportedTrackpadGesture)
+        }
+        if [
+            .threeFingerSwipeUp, .threeFingerSwipeDown, .fourFingerSwipeUp, .fourFingerSwipeDown,
+            .fiveFingerSwipeUp, .fiveFingerSwipeDown,
+        ].contains(mapping.trigger.kind),
+            ![.volumeUp, .volumeDown].contains(mapping.action.kind)
+        {
+            errors.append(.continuousSwipeRequiresVolumeAction)
+        }
+        return errors
+    }
+
+    /// Mirrors the executor: the scheme comparison is case-insensitive.
+    private static func isWebURL(_ value: String) -> Bool {
+        guard let scheme = URL(string: value)?.scheme?.lowercased() else { return false }
+        return scheme == "http" || scheme == "https"
+    }
+}
+
+/// Global shortcuts swallow their key in every application, so a shortcut must
+/// carry a modifier that ordinary typing never produces. Function keys are the
+/// only keys that may stand alone; Shift and fn do not count as modifiers here.
+public enum KeyboardShortcutRules {
+    public static let requiredModifiers: ModifierKeys = [.command, .control, .option]
+
+    /// Virtual key codes for F1–F20.
+    public static let functionKeyCodes: Set<UInt16> = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90,
+    ]
+
+    public static func isFunctionKey(_ keyCode: UInt16) -> Bool {
+        functionKeyCodes.contains(keyCode)
+    }
+
+    public static func isAllowed(keyCode: UInt16, modifiers: ModifierKeys) -> Bool {
+        isFunctionKey(keyCode) || !modifiers.intersection(requiredModifiers).isEmpty
+    }
+}
+
+public enum MappingCollectionValidator {
+    public static func conflictingMappingIDs(in mappings: [Mapping]) -> Set<UUID> {
+        let candidates = mappings.filter {
+            $0.isEnabled && MappingValidator.validate($0).isEmpty
+        }
+        var firstMappingByTrigger: [TriggerDefinition: UUID] = [:]
+        var conflicts: Set<UUID> = []
+
+        for mapping in candidates {
+            let trigger = normalized(mapping.trigger)
+            if let firstID = firstMappingByTrigger[trigger] {
+                conflicts.insert(firstID)
+                conflicts.insert(mapping.id)
+            } else {
+                firstMappingByTrigger[trigger] = mapping.id
+            }
+        }
+        return conflicts
+    }
+
+    private static func normalized(_ trigger: TriggerDefinition) -> TriggerDefinition {
+        guard trigger.kind == .keyboard else {
+            return TriggerDefinition(kind: trigger.kind)
+        }
+        return TriggerDefinition(
+            kind: .keyboard,
+            keyCode: trigger.keyCode,
+            modifiers: trigger.modifiers.intersection(.supportedMask)
+        )
+    }
+}

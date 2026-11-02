@@ -6,3 +6,18 @@
 /Resources/ @mayankhansraj12
 /Sources/KeyFlowMultitouchBridge/ @mayankhansraj12
 /Sources/KeyFlowWindowServerBridge/ @mayankhansraj12
+
+# Feature boundaries. Replace or extend the owners as maintainers join; the
+# explicit paths prevent a future ownership change from requiring a repository
+# reclassification.
+/Sources/KeyFlowCore/ @mayankhansraj12
+/Sources/KeyFlowApp/Application/ @mayankhansraj12
+/Sources/KeyFlowApp/Features/ @mayankhansraj12
+/Sources/KeyFlowApp/Platform/Input/ @mayankhansraj12
+/Sources/KeyFlowApp/Platform/Audio/ @mayankhansraj12
+/Sources/KeyFlowApp/Platform/Screenshots/ @mayankhansraj12
+/Sources/KeyFlowApp/Platform/Windows/ @mayankhansraj12
+/Sources/KeyFlowApp/Services/ @mayankhansraj12
+/Tests/KeyFlowCoreTests/ @mayankhansraj12
+/Tests/KeyFlowAppTests/ @mayankhansraj12
+/docs/ @mayankhansraj12

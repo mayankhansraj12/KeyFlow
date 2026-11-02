@@ -2,6 +2,125 @@
 
 All notable user-facing and production changes are recorded here.
 
+The first dated heading is the latest published release. An `Unreleased`
+section describes the version this source tree builds; it is not available as
+a download until it receives a date.
+
+## Unreleased — 0.2.0
+
+### Added
+
+- Gesture Studio: capture-first creation of one-to-five-finger custom gestures
+  (tap, physical click, hold, movement, pinch/spread, rotation, sequential lift,
+  and free-form paths), Live Touch, a non-executing Test Lab, two/three-stage
+  sequences, a per-path 50–99% minimum match score, Library editing, and Test
+  Lab requalification of edited gestures (shown as Needs Retest until they pass).
+- Trackpad calibration in Quick and Full modes with replay-verified thresholds
+  that can become more responsive or more deliberate, a calibration status and
+  reset in Gesture settings, and a review note after macOS updates.
+- Configuration recovery notice and a read-only mode with Retry, Restore
+  Newest Backup, and Reset to Defaults when the configuration cannot be loaded.
+- Every connected trackpad is used (for example a built-in trackpad and a
+  Magic Trackpad together); the trackpad a touch starts on owns it until
+  release.
+- Only one copy of KeyFlow runs at a time; a second copy, such as a
+  development build, says KeyFlow is already running and quits.
+- Configuration alerts appear in the Sound Bar, Gesture Studio, and
+  Trackpad Calibration windows when one of them is frontmost.
+- Opt-in input signposts (`KEYFLOW_PERFORMANCE_SIGNPOSTS=1`) for frame
+  delivery, recognition, main-thread dispatch, and click decisions.
+- Configuration schemas 21–24: optional calibration profile, custom-gesture
+  definitions, verification level, and explicit per-shape match requirement
+  (see `docs/decisions/0003-gesture-configuration-schemas-21-24.md`).
+
+### Fixes
+
+- **Gesture Studio** no longer swallows trackpad clicks system-wide: it holds
+  the trackpad only while its window is frontmost, and clicks pass through
+  unless a recording or test is waiting for one. Live Touch, Test Lab, and the
+  sequence builder resume listening on their own after KeyFlow is resumed or
+  the trackpad returns, and requalifying a gesture is no longer blocked by
+  conflicts it already had.
+- **Clicks:** KeyFlow no longer consumes a physical click based on outdated
+  touch information, and a click consumed for a custom gesture that then
+  fails is handed back to the app under the pointer when that is still safe.
+- Custom one- and two-finger gestures and Hold gestures work right after
+  launch, and a physical click is consumed only when a custom gesture is
+  actually waiting for it.
+- One physical gesture never runs both a built-in and a custom action. Lifting
+  fingers one at a time is no longer read as a swipe, pinch, or rotation,
+  fingers lifted together no longer match a sequential-lift gesture, and a
+  shape gesture no longer matches almost any path.
+- Editing how a saved gesture recognizes input no longer keeps it running
+  untested; Re-teach is offered only for single-stage gestures; an unsupported
+  saved gesture no longer blocks saving other gestures; conflicts are checked
+  across every stage of a sequence.
+- Keyboard shortcuts and trackpad gestures recover after sleep and wake, when
+  a trackpad is reconnected, and shortly after a missing permission is granted.
+  The event tap no longer waits on the main thread for trackpad clicks, and a
+  stale suppressed click can no longer swallow a later mouse-up.
+- **Configuration:** recovery never deletes a file (damaged, replaced, or reset
+  files are kept beside the configuration); a missing file is restored from the
+  newest backup; the pre-migration copy is no longer overwritten by the first
+  save after an upgrade; items this version cannot use are kept unchanged
+  instead of being dropped; rapid edits are combined and saved before quit,
+  logout, or relaunch; two running copies can no longer overwrite each other.
+- **Calibration** can make swipes more responsive as well as more deliberate,
+  labels its result honestly, keeps your current settings unless you apply or
+  remove a calibration, keeps accepted steps when one step runs out of
+  attempts, and no longer holds the trackpad while you review results.
+  Lifting too early in a resting, click, or stillness step now explains why
+  and restarts that step cleanly.
+- **Window switcher:** activation falls back to public APIs when private
+  window focus is unavailable; the correct window is focused when an app has
+  several similar windows; slow apps can no longer freeze the switcher;
+  minimized and hidden-app windows are listed and restored; selection stops at
+  the grid edge and keeps moving while you hold near the trackpad edge; the
+  switcher closes on sleep; thumbnails are discarded when Screen Recording is
+  revoked. The window list loads in the background, so a slow app no longer
+  delays the overlay or input, and a quick swipe-and-release still activates
+  the selected window. Windows KeyFlow cannot identify exactly appear as one
+  card per app instead of activating the wrong window.
+- **Keyboard shortcuts** must include ⌘, ⌃, or ⌥ (F1–F20 may stand alone), so a
+  single key can no longer stop typing everywhere; shortcut recording ends after
+  15 seconds or when KeyFlow loses focus; holding a shortcut no longer launches
+  its app repeatedly.
+- **Screenshots:** the Default Folder copy no longer duplicates a file macOS
+  already saved there; copies keep the macOS file name; copies for Clipboard,
+  Preview, Mail, or Messages explain that they need Screen Recording; delivery
+  to Preview works when Preview is already open; a copy that waits for the
+  floating thumbnail no longer picks up a later screenshot.
+- **Launch at login** shows when macOS requires approval in System Settings ›
+  General › Login Items, and the Sound Bar follows light and dark appearance
+  changes.
+
+### Build and release
+
+- Version 0.2.0 (build 9) for in-development builds, so local artifacts no
+  longer carry the published 0.1.7 name.
+- Release workflow split into a secret-less verification/build job, a signing
+  job, and a publishing job; release tags are verified against
+  `.github/allowed_signers`; the release requires a successful CI run for the
+  commit and publishes the DMG, ZIP, and `SHA256SUMS`.
+- CI runs validation, AddressSanitizer, ThreadSanitizer, coverage, and
+  packaging as parallel cached jobs on an explicitly selected Xcode, and
+  smoke-launches the packaged app with an isolated home.
+- Stricter audits: import bans cover attributes, access levels, and scoped
+  imports; documentation links, anchors, and release claims are checked; the
+  test audit understands raw strings and rejects disabled suites and constant
+  assertions.
+- The privacy manifest declares the required-reason APIs KeyFlow uses.
+
+### Compatibility
+
+- Opening a 0.1.7 configuration migrates it to schema 24, keeping a
+  pre-migration copy in `Backups`. KeyFlow 0.1.7 cannot read a migrated
+  configuration, so downgrading is unsupported.
+- Custom gestures created by earlier 0.2.0 development builds show Needs Retest
+  and do not run until they pass Test Lab once; calibration from those builds
+  returns to production defaults until you calibrate again (see
+  `docs/decisions/0004-recognizer-and-calibration-algorithm-version-2.md`).
+
 ## 0.1.7 — 2026-07-16
 
 ### Added
