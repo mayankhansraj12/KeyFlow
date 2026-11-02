@@ -1,6 +1,12 @@
 # Feature guide
 
-KeyFlow `0.1.7` focuses on a polished set of keyboard, audio, screenshot, and
+This guide describes KeyFlow `0.2.0` (unreleased), the version this source tree
+builds. Latest published release: `0.1.7`. Sections marked
+*New in 0.2.0* are not part of the 0.1.7 download. The other features exist in
+0.1.7, but this guide describes their 0.2.0 behavior; the
+[changelog](../CHANGELOG.md) lists what changed.
+
+KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
 window-switching workflows. The project intentionally keeps unsupported
 BetterTouchTool-scale features out of the editor until their runtime and safety
 models are implemented.
@@ -10,6 +16,12 @@ models are implemented.
 Keyboard mappings record a global chord using Command, Option, Control, Shift,
 and Fn modifiers. Each mapping opens one user-selected application and can
 optionally suppress the original shortcut.
+
+A shortcut must include ⌘, ⌃, or ⌥; Shift and fn alone do not count, because a
+key with only those would stop typing in every app. F1–F20 are the only keys
+that may stand alone. Recording pauses every mapping while it waits for a
+chord, so it stops after 15 seconds or as soon as KeyFlow is no longer the
+active app.
 
 Current keyboard mappings do not support scripts, typed-text actions,
 multi-step action graphs, key sequences, tap/hold behavior, or app-specific
@@ -49,15 +61,50 @@ Captures the complete screen through the native macOS screenshot behavior.
 
 Opens the native macOS capture interface for selecting a region or window.
 
-Both actions preserve the destination configured by macOS. KeyFlow can
-optionally save an additional PNG copy to its default screenshots folder or a
-custom folder.
+Both actions preserve the destination configured by macOS (a folder,
+Clipboard, Preview, Mail, or Messages). KeyFlow can optionally save an
+additional file copy:
+
+- **Default Folder** is the folder macOS saves screenshot files to. If macOS
+  already saves screenshot files there, no copy is made, so a screenshot never
+  lands twice in the same folder.
+- **Custom Folder** is a folder you choose.
+
+When macOS saves screenshots as files, KeyFlow waits for the file macOS writes
+and copies it under the same name (adding a number if that name is taken). If
+the floating thumbnail is showing, macOS writes the file only after the
+thumbnail goes away, and the copy follows then. A delayed copy accepts only
+files captured at the time of the request, judged by the time macOS writes into
+the screenshot file name (or by the file's creation date when the name carries
+no time), copies at most the expected number of files, and stops after the
+first match. If you removed the date and time from screenshot names and the
+file appears well after the request, it is not copied. When macOS sends screenshots to
+Clipboard, Preview, Mail, or Messages, KeyFlow captures the copy itself, which
+requires the optional Screen Recording permission; without it, the screenshot
+still works but no copy is saved, and the setting says so.
 
 ## Interactive window switcher
 
-A four-finger horizontal gesture opens a persistent overlay. While the gesture
-remains active, movement can navigate left, right, up, down, or diagonally
-through the adaptive grid. Releasing activates the selected window.
+A four-finger horizontal gesture opens a persistent overlay. KeyFlow reads the
+window list in the background, so a slow app cannot stall input; the overlay
+appears as soon as the list is ready, and movement made before then is applied
+when it appears. If you release before the list is ready, KeyFlow waits up to
+300 ms and then activates the window your movement selected, or does nothing.
+While the gesture remains active, movement can navigate left, right, up, down,
+or diagonally through the adaptive grid. Selection stops at the edges of the grid instead of
+wrapping around; holding the fingers near the edge of the trackpad keeps
+stepping in that direction, so every card stays reachable at any speed.
+Releasing activates the selected window.
+
+Minimized windows and windows of hidden apps are listed; choosing one restores
+it. Windows on other Spaces are not listed. If macOS does not let KeyFlow
+identify a window exactly and it cannot be matched unambiguously (for example
+tabbed windows of a hidden app), it appears as one card for the app, without a
+preview, that brings the app forward; it counts as a success only if the app
+actually comes forward. When the cards are too narrow for
+readable titles, the selected window's title appears in a caption below the
+grid. The switcher closes without activating anything when the Mac sleeps, the
+displays sleep, or another user session becomes active.
 
 Configuration includes:
 
@@ -68,11 +115,169 @@ Configuration includes:
 - selection color and overlay appearance.
 
 Screen Recording is optional. When granted, previews are captured on demand
-and kept in a bounded in-memory cache. Without it, the switcher remains usable
-with icons and titles.
+and kept in a bounded in-memory cache for at most 120 seconds after capture.
+Without it, the switcher remains usable with icons and titles, and any cached
+previews are discarded as soon as KeyFlow sees that the permission is no
+longer granted.
 
 System surfaces such as Dock, Control Center, and temporary volume HUD windows
 are excluded.
+
+## Gesture Studio and trackpad calibration
+
+*New in 0.2.0 (unreleased).* Not available in the published 0.1.7 release.
+
+### Teaching a gesture
+
+Gesture Studio can teach bounded custom tap, physical-click, hold, movement,
+pinch/spread, rotation, sequential-lift, and centroid-shape definitions with
+one through five contacts where the inferred family supports them.
+
+Creation is capture-first. The user chooses a name and finger count, then
+performs the gesture. After the first complete release, KeyFlow
+deterministically infers the supported gesture family, direction, and path
+behavior and presents that learned result for review. There is no preset
+direction or pattern menu. Movement, path, scale, rotation, and stillness are
+measured only from frames in which every finger is down, and lifting a finger
+never adds motion: a recognizer must activate while all fingers are on the
+trackpad. Non-linear group trajectories become normalized custom paths;
+straight and diagonal trajectories, spacing changes, rotations, clicks, holds,
+taps, and separate finger lifts use their bounded specialized recognizers.
+
+A **sequential lift** must lift one finger at a time, at least 100 ms apart,
+while teaching. When the saved gesture runs, lifts at least 50 ms apart are
+accepted, so it still matches when performed somewhat faster. Fingers lifted
+together never match a sequential-lift gesture.
+
+Teaching is evidence-driven:
+
+- the first complete example is analyzed without a preselected intent;
+- later examples are validated against the learned pattern immediately;
+- rejected examples show the observed failure and do not count;
+- the next recording starts only after explicit confirmation;
+- after the final accepted example, the fixed draft is replayed against those
+  same teaching examples and checked for conflicts automatically;
+- ordinary creation has no negative-capture or counterexample stage;
+- per-attempt outcomes and bounded measurements remain visible through review;
+- teaching and Test Lab sessions execute no configured actions.
+
+While Studio is recording or testing, KeyFlow's own gestures are paused. Studio
+holds the trackpad only while its window is frontmost: moving it to the
+background releases input, and physical clicks keep working normally unless an
+armed recording or test expects a click with that finger count. Live Touch, Test
+Lab, and the sequence builder start listening again on their own after you
+resume KeyFlow or the trackpad becomes available again, as long as they are
+visible in the frontmost Studio window; a few consecutive restarts without any
+touch stop the retries. Switching
+Studio tabs keeps an unsaved draft; closing the Studio window discards every
+in-memory recording.
+
+### Free-form paths
+
+A learned free-form path is always independent of its position on the
+trackpad. Its path-flexibility control can additionally ignore size,
+orientation, or both. **Any angle (360°)** uses full-circle optimal path
+alignment, so the same directional trace can match at every rotation.
+Combining it with **Any size** matches the same shape elsewhere on the
+trackpad, smaller or larger, and at any angle. Paths are compared in the
+trackpad's real proportions, and the distance between a path and its template
+is measured relative to the template's own size in every mode.
+
+Each free-form path has its own **Minimum match score** from 50% to 99%,
+available during creation and direct editing. The score is a normalized
+geometric similarity between the completed path and its learned 32-point
+template, computed after every finger has lifted; no score is claimed while
+the path is incomplete. Lower scores accept broader variation. The time taken
+to draw a path is not part of the match; timing still defines inherently
+temporal families such as Tap and Hold.
+
+### Editing, retesting, and re-teaching
+
+Every saved gesture can be opened from My Gestures with **Edit Gesture**. The
+editor keeps its identity, action, and ordering.
+
+- Changing the name or the assigned action keeps the gesture qualified.
+- Changing how it recognizes contacts (finger count, macOS coexistence, path
+  flexibility, or match score) saves it as **Needs Retest**: it stays in the
+  Library but does not run until it passes Test Lab again.
+- Restoring taught size or orientation after that information was discarded
+  requires **Re-teach from Examples**, which is available for single-stage
+  gestures. Re-teaching keeps the old gesture active until the replacement
+  examples pass replay and the replacement is saved.
+
+**Test Lab** tries a saved gesture without running its action and reports the
+release-time match and the saved threshold. For a gesture that needs a retest,
+including gestures qualified by an earlier KeyFlow recognizer, it writes a new
+qualification after an unbroken run of passing attempts: three intended
+attempts for a single-stage gesture, and five intended plus three
+not-intended attempts for a sequence. Requalifying an enabled gesture is not
+blocked by conflicts it already had when Test Lab opened; a new conflict still
+blocks it.
+
+### Conflicts
+
+Conflict analysis excludes the gesture being edited. Sequences are compared
+stage by stage over the whole sequence: a sequence that begins with another
+gesture is reported as a warning, because the shorter gesture is only held
+back, not made indistinguishable. Every stage is also checked against KeyFlow's
+fixed gestures and macOS gestures, with direction tolerance, so a diagonal
+swipe whose accepted directions reach an axis is reported against a swipe on
+that axis. Only an overlap that can be proved blocks saving; other cases are
+non-blocking notes and are resolved at run time, where one physical gesture
+runs at most one action. The creator checks directions and conflicts in the
+recorded trackpad's physical proportions. Saved gestures do not record those
+proportions, so the editor and the sequence builder assume a square surface:
+on a wider trackpad they may report a conflict that cannot happen, but they
+never miss one.
+
+### Trackpad calibration
+
+Trackpad Calibration tunes the thresholds of KeyFlow's fixed gestures to your
+trackpad and hand. It can make swipes more responsive as well as more
+deliberate.
+
+- **Full** runs 22 controls: resting one to five fingers, three- to
+  five-finger taps and clicks, four sweeps per axis, two diagonal controls,
+  and a stillness control.
+- **Quick** measures only the fixed gestures currently enabled: resting
+  contacts and taps or clicks for their finger counts, four sweeps per enabled
+  swipe axis plus two diagonal controls when a swipe gesture is enabled, and a
+  stillness control.
+
+Each step shows live contact count, elapsed time, maximum movement, recognizer
+phase, attempt number, and retry guidance. Lifting too early during a resting,
+click, or stillness step discards that touch, explains why, and restarts the
+step's clock when the fingers land again. KeyFlow uses the trackpad only
+while a step is capturing; analysis and review never hold input, so normal
+gestures keep working while the window stays open. Sleep, locking the screen,
+switching users, minimizing the window, or two minutes without the requested
+contacts end the session.
+
+The result is labelled **More responsive**, **More deliberate**,
+**Mixed adjustments**, or **Defaults recommended**. Nothing changes until you
+choose **Apply Calibration**; **Keep Current Settings** leaves the existing
+thresholds in place. Removing a saved calibration is a separate, explicit
+**Remove Calibration** choice. If one step reaches three attempts without a
+usable sample, the session stops there and offers the same choices; nothing is
+applied.
+
+Gesture settings show the calibration status and quality, recommend a review
+after a macOS update, and offer **Reset Calibration to Defaults**.
+
+Raw examples and calibration frames remain in bounded memory; only validated
+gesture definitions or derived calibration thresholds are saved.
+
+## Clicks on the trackpad
+
+A physical click is consumed for a custom gesture only while that gesture is
+waiting for it, and only when KeyFlow's view of the trackpad is current: if
+touch frames are still queued or recognition is more than 50 ms behind, the
+click goes to macOS unless a custom gesture has already won. If a consumed
+click's gesture then fails without anything having acted, KeyFlow hands the
+click back at its original location and click count, but only within 0.5
+seconds, with the pointer within 4 points of where it was pressed, and with no
+other keyboard or mouse input in between. Clicks consumed for fixed click
+mappings or during calibration are never handed back.
 
 ## Menu bar and runtime controls
 
@@ -83,10 +288,52 @@ The menu-bar item can:
 - reflect a selected touch/pointer-themed icon;
 - keep KeyFlow available when its Dock icon is hidden.
 
+When **Launch KeyFlow at login** is enabled, application launch initializes the
+saved configuration and input runtime directly from the application lifecycle.
+The main KeyFlow window does not need to be opened for mappings to work. If
+macOS has switched the login item off, the setting shows that it requires
+approval in **System Settings › General › Login Items** and offers to open it.
+
+KeyFlow restarts its keyboard and trackpad input after the Mac wakes, after a
+trackpad is connected, and shortly after a missing permission is granted, and
+checks input health periodically while it runs.
+
+Every connected trackpad is used, including a built-in trackpad and a Magic
+Trackpad together; a Magic Mouse is not. The trackpad a touch starts on owns
+it until every finger lifts, and touches on another trackpad are ignored in
+the meantime.
+
+Only one copy of KeyFlow runs at a time. A second copy, including a
+development build started while the installed app runs, says that KeyFlow is
+already running, brings the running copy forward when it is the same app, and
+quits. Relaunching to change Dock visibility waits for the previous copy to
+exit.
+
+Configuration problems and recovery notices raised while the Sound Bar,
+Gesture Studio, or Trackpad Calibration window is frontmost are shown in that
+window as an alert, with **Open KeyFlow Window** where the main window offers
+more options. The banner at the top of the main window remains as well.
+
 ## Persistence and diagnostics
 
-- Configuration uses migratable JSON with atomic writes.
-- Up to ten rolling backups support corruption recovery.
+- Configuration uses migratable JSON with atomic writes. Rapid edits, such as
+  dragging a slider, are combined and written about 0.75 seconds later; pending
+  changes are written before KeyFlow quits or relaunches.
+- Writes take a lock and check the stored revision, so two running copies of
+  KeyFlow cannot overwrite each other's changes.
+- Up to ten routine backups (at most one per minute while you edit, plus one
+  for the first change after each launch) and the three most recent
+  pre-migration copies support recovery.
+- If the configuration file is damaged or missing, KeyFlow restores the newest
+  usable backup and shows a notice. A damaged file is renamed
+  `configuration.corrupt-<UTC time>.json`, never deleted.
+- If the configuration cannot be loaded or recovered, KeyFlow keeps running in
+  read-only mode and offers **Retry**, **Restore Newest Backup**, and
+  **Reset to Defaults…** at the top of its window. Restoring or resetting keeps
+  the previous file as `configuration.replaced-<UTC time>.json` or
+  `configuration.reset-<UTC time>.json`.
+- Stored items this version cannot use (for example a gesture saved by a newer
+  build) are kept unchanged and inactive.
 - Activity is bounded and held in memory.
 - Diagnostics exports omit typed text, mapping names, triggers, action values,
   screenshots, and window content.

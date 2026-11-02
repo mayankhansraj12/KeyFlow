@@ -1,122 +1,44 @@
-#include "KeyFlowMultitouchBridge.h"
+#include "KeyFlowMultitouchBridgeInternal.h"
 
+#include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
-#include <math.h>
 #include <pthread.h>
 #include <stddef.h>
-
-typedef void *MTDeviceRef;
-
-typedef struct {
-    float x;
-    float y;
-} MTPoint;
-
-typedef struct {
-    MTPoint position;
-    MTPoint velocity;
-} MTVector;
-
-// This compatibility layout is deliberately contained in this bridge. The
-// Swift runtime sees only KFMTouchPoint and can disable this provider if the
-// framework or ABI is unavailable on a future macOS release.
-typedef struct {
-    int32_t frame;
-    int32_t padding;
-    double timestamp;
-    int32_t identifier;
-    int32_t state;
-    int32_t finger_id;
-    int32_t hand_id;
-    MTVector normalized;
-    float size;
-    int32_t zero1;
-    float angle;
-    float major_axis;
-    float minor_axis;
-    MTVector millimeters;
-    int32_t zero2[2];
-    float unknown;
-} MTTouch;
-
-typedef int (*MTContactCallback)(MTDeviceRef, MTTouch *, int32_t, double, int32_t);
-typedef MTDeviceRef (*MTDeviceCreateDefaultFunction)(void);
-typedef void (*MTRegisterContactFrameCallbackFunction)(MTDeviceRef, MTContactCallback);
-typedef void (*MTUnregisterContactFrameCallbackFunction)(MTDeviceRef, MTContactCallback);
-typedef void (*MTDeviceStartFunction)(MTDeviceRef, int32_t);
-typedef void (*MTDeviceStopFunction)(MTDeviceRef);
-typedef void (*MTDeviceReleaseFunction)(MTDeviceRef);
+#include <string.h>
 
 static const char *framework_path =
     "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport";
 
-static pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER;
+typedef struct {
+    MTDeviceRef device;
+    // Created with MTDeviceCreateDefault, so this bridge owns one reference.
+    bool releases_device;
+    bool registered;
+    bool started;
+} DeviceSlot;
+
+// Guards the device lifecycle. Frame filtering and client calls use the filter's
+// own locks, so a slow client never blocks start, stop or a health query.
+static pthread_mutex_t device_lock = PTHREAD_MUTEX_INITIALIZER;
+static bool devices_open = false;
 static void *framework_handle = NULL;
-static MTDeviceRef device = NULL;
-static KFMTFrameCallback client_callback = NULL;
-static void *client_context = NULL;
-static MTUnregisterContactFrameCallbackFunction unregister_callback = NULL;
-static MTDeviceStopFunction stop_device = NULL;
-static MTDeviceReleaseFunction release_device = NULL;
-static bool forwarding_gesture = false;
-static double last_forwarded_timestamp = 0;
-static int32_t last_forwarded_active_count = 0;
-static int32_t last_forwarded_identifiers[32];
-static float last_forwarded_x[32];
-static float last_forwarded_y[32];
+static KFMTDriver driver;
+static DeviceSlot slots[KFMT_MAXIMUM_DEVICES];
+static KFMTFilterDevice descriptors[KFMT_MAXIMUM_DEVICES];
+static int32_t slot_count = 0;
+// The +1 device list that owns every listed device until the devices are released.
+static CFArrayRef device_list = NULL;
 static KFMTStatus last_start_status = KFMTStatusStartFailed;
-
-// MultitouchSupport can deliver substantially faster than the app can display or act on.
-// A 60 Hz ceiling preserves one update per display frame and prevents raw input from
-// flooding Swift's main actor. Contact-count changes and the final release always pass.
-static const double minimum_frame_interval = 1.0 / 60.0;
-// Stationary contacts fluctuate slightly even when the fingers are resting. Compare
-// against the last delivered positions so genuine slow movement still accumulates.
-static const float minimum_position_delta = 0.0015f;
-
-static bool contacts_moved_meaningfully(
-    const int32_t *identifiers,
-    const float *x,
-    const float *y,
-    int32_t active_count
-) {
-    if (active_count != last_forwarded_active_count) {
-        return true;
-    }
-    for (int32_t current_index = 0; current_index < active_count; current_index++) {
-        int32_t previous_index = -1;
-        for (int32_t candidate = 0; candidate < last_forwarded_active_count; candidate++) {
-            if (last_forwarded_identifiers[candidate] == identifiers[current_index]) {
-                previous_index = candidate;
-                break;
-            }
-        }
-        if (previous_index < 0 ||
-            fabsf(x[current_index] - last_forwarded_x[previous_index]) >= minimum_position_delta ||
-            fabsf(y[current_index] - last_forwarded_y[previous_index]) >= minimum_position_delta) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static void remember_forwarded_contacts(
-    const int32_t *identifiers,
-    const float *x,
-    const float *y,
-    int32_t active_count
-) {
-    last_forwarded_active_count = active_count;
-    for (int32_t index = 0; index < active_count; index++) {
-        last_forwarded_identifiers[index] = identifiers[index];
-        last_forwarded_x[index] = x[index];
-        last_forwarded_y[index] = y[index];
-    }
-}
 
 static bool resolve_symbol(void *handle, const char *name, void **result) {
     *result = dlsym(handle, name);
     return *result != NULL;
+}
+
+static void set_last_start_status(KFMTStatus status) {
+    pthread_mutex_lock(&device_lock);
+    last_start_status = status;
+    pthread_mutex_unlock(&device_lock);
 }
 
 static int contact_frame_callback(
@@ -126,77 +48,8 @@ static int contact_frame_callback(
     double timestamp,
     int32_t frame
 ) {
-    (void)callback_device;
     (void)frame;
-
-    if (count < 0 || count > 32 || (count > 0 && touches == NULL)) {
-        return 0;
-    }
-
-    int32_t active_count = 0;
-    int32_t active_identifiers[32];
-    float active_x[32];
-    float active_y[32];
-    for (int32_t index = 0; index < count; index++) {
-        if (touches[index].state == 3 || touches[index].state == 4) {
-            active_identifiers[active_count] = touches[index].identifier;
-            active_x[active_count] = touches[index].normalized.position.x;
-            active_y[active_count] = touches[index].normalized.position.y;
-            active_count++;
-        }
-    }
-
-    pthread_mutex_lock(&state_lock);
-    KFMTFrameCallback callback = client_callback;
-    void *context = client_context;
-    bool should_forward = false;
-    if (active_count >= 3) {
-        bool started = !forwarding_gesture;
-        bool contact_count_changed = active_count != last_forwarded_active_count;
-        bool interval_elapsed =
-            timestamp <= last_forwarded_timestamp ||
-            timestamp - last_forwarded_timestamp >= minimum_frame_interval;
-        bool moved = contacts_moved_meaningfully(
-            active_identifiers,
-            active_x,
-            active_y,
-            active_count
-        );
-        forwarding_gesture = true;
-        should_forward = started || contact_count_changed || (interval_elapsed && moved);
-        if (should_forward) {
-            last_forwarded_timestamp = timestamp;
-            remember_forwarded_contacts(
-                active_identifiers,
-                active_x,
-                active_y,
-                active_count
-            );
-        }
-    } else if (active_count == 0 && forwarding_gesture) {
-        forwarding_gesture = false;
-        should_forward = true;
-        last_forwarded_timestamp = 0;
-        last_forwarded_active_count = 0;
-    }
-    pthread_mutex_unlock(&state_lock);
-
-    if (callback != NULL && should_forward) {
-        KFMTouchPoint points[32];
-        int32_t output_index = 0;
-        for (int32_t index = 0; index < count; index++) {
-            if (touches[index].state != 3 && touches[index].state != 4) {
-                continue;
-            }
-            points[output_index].identifier = touches[index].identifier;
-            points[output_index].state = touches[index].state;
-            points[output_index].x = touches[index].normalized.position.x;
-            points[output_index].y = touches[index].normalized.position.y;
-            points[output_index].size = touches[index].size;
-            output_index++;
-        }
-        callback(points, output_index, timestamp, context);
-    }
+    KFMTFilterProcessFrame(callback_device, touches, count, timestamp);
     return 0;
 }
 
@@ -215,9 +68,9 @@ KFMTStatus KFMTGetAvailabilityStatus(void) {
 }
 
 KFMTStatus KFMTGetLastStartStatus(void) {
-    pthread_mutex_lock(&state_lock);
+    pthread_mutex_lock(&device_lock);
     KFMTStatus status = last_start_status;
-    pthread_mutex_unlock(&state_lock);
+    pthread_mutex_unlock(&device_lock);
     return status;
 }
 
@@ -225,118 +78,237 @@ bool KFMTIsAvailable(void) {
     return KFMTGetAvailabilityStatus() == KFMTStatusAvailable;
 }
 
-bool KFMTStart(KFMTFrameCallback callback, void *context) {
-    if (callback == NULL) {
-        pthread_mutex_lock(&state_lock);
-        last_start_status = KFMTStatusInvalidCallback;
-        pthread_mutex_unlock(&state_lock);
-        return false;
-    }
-
-    pthread_mutex_lock(&state_lock);
-    if (device != NULL) {
-        client_callback = callback;
-        client_context = context;
-        forwarding_gesture = false;
-        last_forwarded_timestamp = 0;
-        last_forwarded_active_count = 0;
-        last_start_status = KFMTStatusAvailable;
-        pthread_mutex_unlock(&state_lock);
-        return true;
-    }
-    pthread_mutex_unlock(&state_lock);
-
-    void *handle = dlopen(framework_path, RTLD_LAZY | RTLD_LOCAL);
-    if (handle == NULL) {
-        pthread_mutex_lock(&state_lock);
-        last_start_status = KFMTStatusFrameworkUnavailable;
-        pthread_mutex_unlock(&state_lock);
-        return false;
-    }
-
-    MTDeviceCreateDefaultFunction create_device = NULL;
-    MTRegisterContactFrameCallbackFunction register_callback = NULL;
-    MTDeviceStartFunction start_device = NULL;
-    MTUnregisterContactFrameCallbackFunction resolved_unregister = NULL;
-    MTDeviceStopFunction resolved_stop = NULL;
-    MTDeviceReleaseFunction resolved_release = NULL;
-
-    bool resolved =
-        resolve_symbol(handle, "MTDeviceCreateDefault", (void **)&create_device) &&
-        resolve_symbol(handle, "MTRegisterContactFrameCallback", (void **)&register_callback) &&
-        resolve_symbol(handle, "MTDeviceStart", (void **)&start_device) &&
-        resolve_symbol(handle, "MTDeviceStop", (void **)&resolved_stop);
-    resolve_symbol(handle, "MTUnregisterContactFrameCallback", (void **)&resolved_unregister);
-    resolve_symbol(handle, "MTDeviceRelease", (void **)&resolved_release);
-
-    if (!resolved) {
-        dlclose(handle);
-        pthread_mutex_lock(&state_lock);
-        last_start_status = KFMTStatusRequiredSymbolsUnavailable;
-        pthread_mutex_unlock(&state_lock);
-        return false;
-    }
-
-    MTDeviceRef created_device = create_device();
-    if (created_device == NULL) {
-        dlclose(handle);
-        pthread_mutex_lock(&state_lock);
-        last_start_status = KFMTStatusDefaultDeviceUnavailable;
-        pthread_mutex_unlock(&state_lock);
-        return false;
-    }
-
-    pthread_mutex_lock(&state_lock);
-    framework_handle = handle;
-    device = created_device;
-    client_callback = callback;
-    client_context = context;
-    forwarding_gesture = false;
-    last_forwarded_timestamp = 0;
-    last_forwarded_active_count = 0;
-    unregister_callback = resolved_unregister;
-    stop_device = resolved_stop;
-    release_device = resolved_release;
-    last_start_status = KFMTStatusAvailable;
-    pthread_mutex_unlock(&state_lock);
-
-    register_callback(created_device, contact_frame_callback);
-    start_device(created_device, 0);
-    return true;
+// Family identifiers below 98 belong to no supported trackpad; 112 and 113 are the
+// Magic Mouse generations, whose surface also reports contacts.
+static bool family_is_trackpad(int32_t family) {
+    return family >= 98 && family != 112 && family != 113;
 }
 
-void KFMTStop(void) {
-    pthread_mutex_lock(&state_lock);
-    MTDeviceRef current_device = device;
+// Fills `found` with the devices to open and returns how many. The device list is
+// used only when its devices can be classified; otherwise, or when it yields no
+// trackpad, the system default device is opened as before.
+static int32_t enumerate_devices(const KFMTDriver *source, DeviceSlot *found, CFArrayRef *list_out) {
+    int32_t found_count = 0;
+    *list_out = NULL;
+    CFArrayRef list =
+        source->create_list != NULL && source->get_family_id != NULL ? source->create_list() : NULL;
+    if (list != NULL) {
+        CFIndex count = CFArrayGetCount(list);
+        for (CFIndex index = 0; index < count && found_count < KFMT_MAXIMUM_DEVICES; index++) {
+            MTDeviceRef device = (MTDeviceRef)CFArrayGetValueAtIndex(list, index);
+            int32_t family = 0;
+            if (device == NULL) {
+                continue;
+            }
+            source->get_family_id(device, &family);
+            if (family_is_trackpad(family)) {
+                found[found_count++] = (DeviceSlot){device, false, false, false};
+            }
+        }
+        if (found_count > 0) {
+            *list_out = list;
+        } else {
+            CFRelease(list);
+        }
+    }
+    if (found_count == 0) {
+        MTDeviceRef device = source->create_default();
+        if (device != NULL) {
+            found[found_count++] = (DeviceSlot){device, true, false, false};
+        }
+    }
+    return found_count;
+}
+
+static void release_devices_for_client(void *context) {
+    // Detaching first guarantees that no frame or fault callback is still using the
+    // client's context once the devices are torn down and the caller releases it.
+    if (!KFMTFilterDetachClient(context)) {
+        return;
+    }
+    pthread_mutex_lock(&device_lock);
+    DeviceSlot current_slots[KFMT_MAXIMUM_DEVICES];
+    int32_t current_count = slot_count;
+    KFMTDriver current_driver = driver;
+    CFArrayRef current_list = device_list;
     void *current_handle = framework_handle;
-    MTUnregisterContactFrameCallbackFunction current_unregister = unregister_callback;
-    MTDeviceStopFunction current_stop = stop_device;
-    MTDeviceReleaseFunction current_release = release_device;
-
-    client_callback = NULL;
-    client_context = NULL;
-    forwarding_gesture = false;
-    last_forwarded_timestamp = 0;
-    last_forwarded_active_count = 0;
-    device = NULL;
+    memcpy(current_slots, slots, sizeof(slots));
+    memset(slots, 0, sizeof(slots));
+    memset(descriptors, 0, sizeof(descriptors));
+    memset(&driver, 0, sizeof(driver));
+    slot_count = 0;
+    device_list = NULL;
     framework_handle = NULL;
-    unregister_callback = NULL;
-    stop_device = NULL;
-    release_device = NULL;
-    pthread_mutex_unlock(&state_lock);
+    devices_open = false;
+    pthread_mutex_unlock(&device_lock);
 
-    if (current_device != NULL) {
-        if (current_unregister != NULL) {
-            current_unregister(current_device, contact_frame_callback);
+    for (int32_t index = 0; index < current_count; index++) {
+        DeviceSlot *slot = &current_slots[index];
+        if (slot->registered && current_driver.unregister_callback != NULL) {
+            current_driver.unregister_callback(slot->device, contact_frame_callback);
         }
-        if (current_stop != NULL) {
-            current_stop(current_device);
+        if (slot->started) {
+            current_driver.stop(slot->device);
         }
-        if (current_release != NULL) {
-            current_release(current_device);
+        if (slot->releases_device && current_driver.release != NULL) {
+            current_driver.release(slot->device);
         }
+    }
+    if (current_list != NULL) {
+        CFRelease(current_list);
     }
     if (current_handle != NULL) {
         dlclose(current_handle);
     }
+}
+
+bool KFMTDeviceSetStart(
+    const KFMTDriver *source,
+    void *handle,
+    KFMTFrameCallback callback,
+    KFMTFaultCallback fault_callback,
+    void *context
+) {
+    DeviceSlot found[KFMT_MAXIMUM_DEVICES];
+    KFMTFilterDevice found_descriptors[KFMT_MAXIMUM_DEVICES];
+    CFArrayRef list = NULL;
+    int32_t found_count = enumerate_devices(source, found, &list);
+    if (found_count == 0) {
+        if (handle != NULL) {
+            dlclose(handle);
+        }
+        set_last_start_status(KFMTStatusDefaultDeviceUnavailable);
+        return false;
+    }
+    for (int32_t index = 0; index < found_count; index++) {
+        int32_t width = 0;
+        int32_t height = 0;
+        if (source->get_surface_dimensions == NULL ||
+            source->get_surface_dimensions(found[index].device, &width, &height) != 0) {
+            width = 0;
+            height = 0;
+        }
+        found_descriptors[index] = (KFMTFilterDevice){found[index].device, width, height};
+    }
+
+    pthread_mutex_lock(&device_lock);
+    driver = *source;
+    framework_handle = handle;
+    device_list = list;
+    slot_count = found_count;
+    memcpy(slots, found, sizeof(DeviceSlot) * (size_t)found_count);
+    memcpy(descriptors, found_descriptors, sizeof(KFMTFilterDevice) * (size_t)found_count);
+    devices_open = true;
+    last_start_status = KFMTStatusAvailable;
+    pthread_mutex_unlock(&device_lock);
+
+    KFMTFilterAttachClient(callback, fault_callback, context, found_descriptors, found_count);
+    int32_t started_count = 0;
+    for (int32_t index = 0; index < found_count; index++) {
+        MTDeviceRef device = found[index].device;
+        source->register_callback(device, contact_frame_callback);
+        bool started = source->start(device, 0) == 0;
+        if (!started) {
+            // A device that cannot start must not take the others down.
+            if (source->unregister_callback != NULL) {
+                source->unregister_callback(device, contact_frame_callback);
+            }
+            KFMTFilterRemoveDevice(device);
+        }
+        started_count += started ? 1 : 0;
+        pthread_mutex_lock(&device_lock);
+        slots[index].registered = started;
+        slots[index].started = started;
+        pthread_mutex_unlock(&device_lock);
+    }
+    if (started_count == 0) {
+        // Undo every registration before returning so no callback outlives the
+        // caller's decision to release its context.
+        release_devices_for_client(context);
+        set_last_start_status(KFMTStatusStartFailed);
+        return false;
+    }
+    return true;
+}
+
+static bool resolve_driver(void *handle, KFMTDriver *resolved) {
+    memset(resolved, 0, sizeof(*resolved));
+    bool required =
+        resolve_symbol(handle, "MTDeviceCreateDefault", (void **)&resolved->create_default) &&
+        resolve_symbol(handle, "MTRegisterContactFrameCallback", (void **)&resolved->register_callback) &&
+        resolve_symbol(handle, "MTDeviceStart", (void **)&resolved->start) &&
+        resolve_symbol(handle, "MTDeviceStop", (void **)&resolved->stop);
+    resolve_symbol(handle, "MTDeviceCreateList", (void **)&resolved->create_list);
+    resolve_symbol(handle, "MTDeviceGetFamilyID", (void **)&resolved->get_family_id);
+    resolve_symbol(handle, "MTUnregisterContactFrameCallback", (void **)&resolved->unregister_callback);
+    resolve_symbol(handle, "MTDeviceRelease", (void **)&resolved->release);
+    resolve_symbol(handle, "MTDeviceIsRunning", (void **)&resolved->is_running);
+    resolve_symbol(handle, "MTDeviceGetSensorSurfaceDimensions", (void **)&resolved->get_surface_dimensions);
+    return required;
+}
+
+bool KFMTStart(KFMTFrameCallback callback, KFMTFaultCallback fault_callback, void *context) {
+    if (callback == NULL) {
+        set_last_start_status(KFMTStatusInvalidCallback);
+        return false;
+    }
+
+    KFMTFilterDevice started_descriptors[KFMT_MAXIMUM_DEVICES];
+    int32_t started_count = 0;
+    pthread_mutex_lock(&device_lock);
+    bool is_open = devices_open;
+    for (int32_t index = 0; index < slot_count; index++) {
+        if (slots[index].started) {
+            started_descriptors[started_count++] = descriptors[index];
+        }
+    }
+    pthread_mutex_unlock(&device_lock);
+    if (is_open) {
+        KFMTFilterAttachClient(callback, fault_callback, context, started_descriptors, started_count);
+        set_last_start_status(KFMTStatusAvailable);
+        return true;
+    }
+
+    void *handle = dlopen(framework_path, RTLD_LAZY | RTLD_LOCAL);
+    if (handle == NULL) {
+        set_last_start_status(KFMTStatusFrameworkUnavailable);
+        return false;
+    }
+    KFMTDriver resolved;
+    if (!resolve_driver(handle, &resolved)) {
+        dlclose(handle);
+        set_last_start_status(KFMTStatusRequiredSymbolsUnavailable);
+        return false;
+    }
+    return KFMTDeviceSetStart(&resolved, handle, callback, fault_callback, context);
+}
+
+void KFMTStop(void *context) {
+    release_devices_for_client(context);
+}
+
+bool KFMTDeviceSetIsOpen(void) {
+    pthread_mutex_lock(&device_lock);
+    bool is_open = devices_open;
+    pthread_mutex_unlock(&device_lock);
+    return is_open;
+}
+
+bool KFMTIsDeviceRunning(void) {
+    pthread_mutex_lock(&device_lock);
+    bool running = true;
+    for (int32_t index = 0; driver.is_running != NULL && index < slot_count; index++) {
+        if (slots[index].started && !driver.is_running(slots[index].device)) {
+            running = false;
+        }
+    }
+    pthread_mutex_unlock(&device_lock);
+    return running;
+}
+
+bool KFMTGetSurfaceDimensions(int32_t *width, int32_t *height) {
+    if (width == NULL || height == NULL) {
+        return false;
+    }
+    return KFMTFilterGetSurfaceDimensions(width, height);
 }

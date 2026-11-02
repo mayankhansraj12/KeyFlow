@@ -6,34 +6,42 @@ enum SystemScreenshotTarget: Equatable, Sendable {
     case preview
     case mail
     case messages
+
+    var displayName: String {
+        switch self {
+        case .file: "a folder"
+        case .clipboard: "Clipboard"
+        case .preview: "Preview"
+        case .mail: "Mail"
+        case .messages: "Messages"
+        }
+    }
 }
 
 struct SystemScreenshotConfiguration: Equatable, Sendable {
     let target: SystemScreenshotTarget
     let fileDirectory: URL
     let description: String
+    /// macOS holds a new file back while its floating thumbnail is visible.
+    var showsFloatingThumbnail = true
+    /// The file-name prefix macOS uses for screenshots ("Screenshot" unless customised).
+    var fileNamePrefix = SystemScreenshotSettings.defaultFileNamePrefix
 }
 
 enum SystemScreenshotSettings {
+    static let defaultFileNamePrefix = "Screenshot"
+    private static let applicationID = "com.apple.screencapture"
+
     static func current(
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> SystemScreenshotConfiguration {
-        let applicationID = "com.apple.screencapture" as CFString
-        let target =
-            CFPreferencesCopyValue(
-                "target" as CFString,
-                applicationID,
-                kCFPreferencesCurrentUser,
-                kCFPreferencesAnyHost
-            ) as? String
-        let location =
-            CFPreferencesCopyValue(
-                "location" as CFString,
-                applicationID,
-                kCFPreferencesCurrentUser,
-                kCFPreferencesAnyHost
-            ) as? String
-        return configuration(target: target, location: location, homeDirectory: homeDirectory)
+        configuration(
+            target: preference("target") as? String,
+            location: preference("location") as? String,
+            showsFloatingThumbnail: preference("show-thumbnail") as? Bool,
+            fileNamePrefix: preference("name") as? String,
+            homeDirectory: homeDirectory
+        )
     }
 
     static func destinationDescription() -> String { current().description }
@@ -41,9 +49,20 @@ enum SystemScreenshotSettings {
     static func configuration(
         target: String? = nil,
         location: String?,
+        showsFloatingThumbnail: Bool? = nil,
+        fileNamePrefix: String? = nil,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> SystemScreenshotConfiguration {
         let fileDirectory = resolvedFileDirectory(location: location, homeDirectory: homeDirectory)
+        var configuration = baseConfiguration(target: target, fileDirectory: fileDirectory)
+        configuration.showsFloatingThumbnail = showsFloatingThumbnail ?? true
+        if let prefix = fileNamePrefix?.trimmingCharacters(in: .whitespacesAndNewlines), !prefix.isEmpty {
+            configuration.fileNamePrefix = prefix
+        }
+        return configuration
+    }
+
+    private static func baseConfiguration(target: String?, fileDirectory: URL) -> SystemScreenshotConfiguration {
         switch target?.lowercased() {
         case "clipboard":
             return .init(
@@ -58,13 +77,25 @@ enum SystemScreenshotSettings {
         case "preview":
             return .init(target: .preview, fileDirectory: fileDirectory, description: "Preview — opens automatically")
         default:
-            let name = fileDirectory.lastPathComponent.isEmpty ? fileDirectory.path : fileDirectory.lastPathComponent
             return .init(
                 target: .file,
                 fileDirectory: fileDirectory,
-                description: "\(name) — \(fileDirectory.path)"
+                description: "\(folderName(fileDirectory)) — \(fileDirectory.path)"
             )
         }
+    }
+
+    static func folderName(_ directory: URL) -> String {
+        directory.lastPathComponent.isEmpty ? directory.path : directory.lastPathComponent
+    }
+
+    private static func preference(_ key: String) -> Any? {
+        CFPreferencesCopyValue(
+            key as CFString,
+            applicationID as CFString,
+            kCFPreferencesCurrentUser,
+            kCFPreferencesAnyHost
+        )
     }
 
     private static func resolvedFileDirectory(location: String?, homeDirectory: URL) -> URL {

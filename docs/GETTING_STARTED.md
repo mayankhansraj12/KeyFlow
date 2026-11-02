@@ -3,20 +3,23 @@
 ## Requirements
 
 - macOS 15 or later
-- A built-in trackpad or Magic Trackpad for gesture features
+- A built-in trackpad or Magic Trackpad for gesture features (both can be used together in 0.2.0)
 
 Keyboard shortcuts do not require a trackpad. Window previews require the
 optional Screen Recording permission.
 
 ## Install from a DMG
 
-1. Download [KeyFlow 0.1.7](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.1.7/KeyFlow-0.1.7.dmg).
+1. Download the DMG from
+   [the latest published release](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
+   (currently KeyFlow 0.1.7, also available directly as
+   [KeyFlow-0.1.7.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.1.7/KeyFlow-0.1.7.dmg)).
 2. Open the DMG.
 3. Drag **KeyFlow** into **Applications**.
 4. Eject the KeyFlow installer.
 5. Open KeyFlow from Applications.
 
-The current free release is not Apple-notarized. If macOS blocks the
+KeyFlow 0.1.7 is not Apple-notarized. If macOS blocks the
 first launch, Control-click KeyFlow, choose **Open**, and confirm. You can also
 use **System Settings → Privacy & Security → Open Anyway**.
 
@@ -24,33 +27,38 @@ use **System Settings → Privacy & Security → Open Anyway**.
 
 Open KeyFlow's **Permissions** tab.
 
+Choose **Request Access** for a permission. macOS shows its prompt the first
+time; if no prompt appears, choose **Request Access** again to open System
+Settings, enable KeyFlow in the requested list, then return to KeyFlow and
+choose **Refresh Permission Status**. KeyFlow also retries its input shortly
+after a missing permission is granted.
+
 ### Accessibility
 
-Accessibility lets KeyFlow suppress configured shortcuts, post synthetic
-keyboard events, and raise a window selected through the switcher.
-
-Choose **Request Access**, enable KeyFlow in System Settings, then return to
-KeyFlow and refresh the permission status.
+Keyboard shortcuts run through Accessibility. It also lets KeyFlow post
+synthetic keyboard events and raise a window selected through the switcher.
 
 ### Input Monitoring
 
-Input Monitoring lets KeyFlow observe enabled global keyboard shortcuts and
-trackpad gestures.
-
-Choose **Request Access**, enable the exact KeyFlow application installed in
-Applications, and relaunch if macOS asks you to.
+Grant Input Monitoring too if KeyFlow reports that macOS still blocks global
+input. Enable the exact KeyFlow application installed in Applications, and
+relaunch if macOS asks you to.
 
 ### Screen Recording
 
 Screen Recording is optional. It adds live window thumbnails to the interactive
-switcher. Without it, KeyFlow continues to show application icons and window
-titles.
+switcher, and it is needed to save an additional screenshot copy when macOS
+sends screenshots to Clipboard, Preview, Mail, or Messages. Without it, KeyFlow
+continues to show application icons and window titles, and screenshots still
+work without the extra copy.
 
 ## Create an app shortcut
 
 1. Open **Shortcuts**.
 2. Choose the add button.
-3. Record a keyboard chord.
+3. Record a keyboard chord. It must include ⌘, ⌃, or ⌥; only F1–F20 may be
+   used on their own. Recording stops after 15 seconds or when KeyFlow is no
+   longer the active app.
 4. Select the application to open.
 5. Enable the shortcut and test it outside KeyFlow.
 
@@ -70,6 +78,10 @@ already using them.
 The interactive four-finger window switcher is enabled and customized
 separately in **Switcher**.
 
+Gesture Studio, custom gestures, and trackpad calibration are new in KeyFlow
+0.2.0, which is not yet published. They are available only when you
+[build from source](BUILDING.md); see the [feature guide](FEATURES.md).
+
 ## Safety and recovery
 
 - Use the menu-bar item to pause all mappings.
@@ -79,5 +91,12 @@ separately in **Switcher**.
   and refresh.
 - Configuration backups are stored beside the active configuration under
   `~/Library/Application Support/KeyFlow`.
+- If the configuration file is damaged, KeyFlow restores the newest usable
+  backup, tells you, and keeps the damaged file as
+  `configuration.corrupt-<UTC time>.json`.
+- If KeyFlow cannot load its configuration, it keeps running without saving
+  changes and shows a banner with **Retry**, **Restore Newest Backup**, and
+  **Reset to Defaults…**. Restoring or resetting keeps the previous file
+  beside the new one.
 
 For unresolved problems, read [Support](SUPPORT.md) before opening an issue.

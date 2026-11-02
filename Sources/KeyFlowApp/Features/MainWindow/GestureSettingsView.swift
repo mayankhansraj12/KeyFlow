@@ -3,7 +3,6 @@ import SwiftUI
 
 struct GestureSettingsView: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ScrollView {
@@ -86,25 +85,26 @@ struct GestureSettingsView: View {
                 )
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 2)
             }
             .frame(maxWidth: 960, alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.vertical, 26)
             .frame(maxWidth: .infinity)
         }
-        .defaultScrollAnchor(.top)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { model.refreshSystemScreenshotDestination() }
     }
 
     private var pageHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Gestures")
-                .font(.title2.weight(.semibold))
-            Text("Choose one purposeful trackpad gesture for each feature.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Gestures")
+                    .font(.title2.weight(.semibold))
+                Text("Choose one purposeful trackpad gesture for each feature.")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            GestureCalibrationStatusView()
         }
     }
 
@@ -166,9 +166,7 @@ struct GestureSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Configure Sound Bar…") {
-                        openWindow(id: "sound-bar-settings")
-                    }
+                    SoundBarSettingsEntryButton()
                 }
 
                 ViewThatFits(in: .horizontal) {

@@ -63,6 +63,7 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
     private let maximumCacheBytes: Int
     private let maximumCacheAge: Duration
     private let minimumRefreshInterval: Duration
+    private let screenCaptureAccess: @MainActor () -> Bool
     private var cache: [CGWindowID: CacheEntry] = [:]
     private var cacheByteCost = 0
     private var evictionTask: Task<Void, Never>?
@@ -70,11 +71,13 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
     init(
         maximumCacheBytes: Int = WindowThumbnailProvider.defaultMaximumCacheBytes,
         maximumCacheAge: Duration = WindowThumbnailProvider.defaultMaximumCacheAge,
-        minimumRefreshInterval: Duration = WindowThumbnailProvider.defaultMinimumRefreshInterval
+        minimumRefreshInterval: Duration = WindowThumbnailProvider.defaultMinimumRefreshInterval,
+        screenCaptureAccess: @escaping @MainActor () -> Bool = { CGPreflightScreenCaptureAccess() }
     ) {
         self.maximumCacheBytes = max(1, maximumCacheBytes)
         self.maximumCacheAge = max(.milliseconds(1), maximumCacheAge)
         self.minimumRefreshInterval = max(.zero, minimumRefreshInterval)
+        self.screenCaptureAccess = screenCaptureAccess
     }
 
     deinit {
@@ -82,6 +85,11 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
     }
 
     func cachedThumbnails(for windows: [SwitchableWindow]) -> [CGWindowID: NSImage] {
+        // Images captured while Screen Recording was granted must not outlive the grant.
+        guard screenCaptureAccess() else {
+            removeAllEntries()
+            return [:]
+        }
         let now = ContinuousClock.now
         removeExpiredEntries(now: now)
         removeEntriesMissingFromCurrentCatalog(windows)
@@ -110,7 +118,10 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
     ) async -> [CGWindowID: NSImage] {
         let performance = KeyFlowPerformance.begin("RefreshThumbnails", using: KeyFlowPerformance.thumbnails)
         defer { performance.end() }
-        guard CGPreflightScreenCaptureAccess() else { return [:] }
+        guard screenCaptureAccess() else {
+            removeAllEntries()
+            return [:]
+        }
         let now = ContinuousClock.now
         var result = cachedThumbnails(for: windows)
         let windowsNeedingRefresh = windows.filter { window in
@@ -129,11 +140,15 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
 
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
+            // ScreenCaptureKit and the catalog are separate snapshots; never trap on a
+            // duplicated window id from either of them.
             let requestedWindows = Dictionary(
-                uniqueKeysWithValues: windowsNeedingRefresh.map { ($0.windowID, $0) }
+                windowsNeedingRefresh.map { ($0.windowID, $0) },
+                uniquingKeysWith: { first, _ in first }
             )
             let shareableWindows = Dictionary(
-                uniqueKeysWithValues: content.windows.map { ($0.windowID, $0) }
+                content.windows.map { ($0.windowID, $0) },
+                uniquingKeysWith: { first, _ in first }
             )
             // Preserve the caller's order. The controller puts the selected window first,
             // so the preview the user is looking at is the first result published.
@@ -180,7 +195,7 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
             if !pendingUpdate.isEmpty { onUpdate?(pendingUpdate) }
             return result
         } catch {
-            KeyFlowLog.input.error("Window thumbnail capture failed: \(error.localizedDescription, privacy: .public)")
+            KeyFlowLog.input.error("Window thumbnail capture failed: \(error.localizedDescription, privacy: .private)")
             return result
         }
     }
@@ -234,13 +249,21 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
         scheduleNextExpiration()
     }
 
+    // Entries expire by capture age: reading a cached image must not keep it alive forever.
     private func removeExpiredEntries(now: ContinuousClock.Instant) {
         let expiredIDs = cache.compactMap { windowID, entry in
-            now - entry.lastAccess >= maximumCacheAge ? windowID : nil
+            now - entry.capturedAt >= maximumCacheAge ? windowID : nil
         }
         for windowID in expiredIDs {
             if let entry = cache.removeValue(forKey: windowID) { cacheByteCost -= entry.byteCost }
         }
+    }
+
+    private func removeAllEntries() {
+        cache.removeAll()
+        cacheByteCost = 0
+        evictionTask?.cancel()
+        evictionTask = nil
     }
 
     private func removeEntriesMissingFromCurrentCatalog(_ windows: [SwitchableWindow]) {
@@ -263,7 +286,7 @@ final class WindowThumbnailProvider: WindowThumbnailProviding {
     private func scheduleNextExpiration() {
         evictionTask?.cancel()
         evictionTask = nil
-        guard let deadline = cache.values.map({ $0.lastAccess + maximumCacheAge }).min() else {
+        guard let deadline = cache.values.map({ $0.capturedAt + maximumCacheAge }).min() else {
             return
         }
         let now = ContinuousClock.now

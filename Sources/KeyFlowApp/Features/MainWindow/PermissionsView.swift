@@ -19,14 +19,15 @@ struct PermissionsView: View {
                 PermissionRow(
                     title: "Screen Recording (Optional)",
                     detail:
-                        "Adds live window thumbnails to the interactive switcher. Window titles and app icons work without it.",
+                        "Adds live window thumbnails to the switcher. Also needed to save an additional screenshot copy when macOS sends screenshots to Clipboard, Preview, Mail or Messages. Titles, icons and normal screenshots work without it.",
                     granted: model.screenRecordingGranted,
                     requestTitle: "Enable Thumbnails",
                     request: { model.requestScreenRecordingPermission() }
                 )
                 PermissionRow(
                     title: "Input Monitoring",
-                    detail: "May be required by macOS to observe global keyboard and gesture input.",
+                    detail:
+                        "Keyboard shortcuts run through Accessibility. Grant this too if KeyFlow reports that macOS still blocks global input.",
                     granted: model.inputMonitoringGranted,
                     requestTitle: "Request Access",
                     request: { model.requestInputMonitoringPermission() }
@@ -43,7 +44,7 @@ struct PermissionsView: View {
                         model.resetAccessibilityRegistration()
                     }
                     .help(
-                        "Removes only KeyFlow's Accessibility registration, then opens System Settings so the current build can be added again."
+                        "Removes only KeyFlow's Accessibility and event-posting registrations (both listed under Accessibility), then opens System Settings so the current build can be added again."
                     )
                 }
                 if !model.inputMonitoringGranted {
@@ -65,7 +66,7 @@ struct PermissionsView: View {
                 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(
-                            "After System Settings opens, enable KeyFlow in the requested list. Screen Recording is optional and only affects thumbnails. Return here and relaunch KeyFlow if macOS still shows the old state."
+                            "Request Access shows the macOS prompt first; if no prompt appears, click it again to open System Settings, then enable KeyFlow in the requested list. Screen Recording is optional: it adds thumbnails and additional screenshot copies for non-file destinations. Relaunch KeyFlow if macOS still shows the old state."
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -90,6 +91,7 @@ struct PermissionsView: View {
                     "Launch KeyFlow at login",
                     isOn: Binding(get: { model.launchAtLoginEnabled }, set: { model.setLaunchAtLogin($0) })
                 )
+                LaunchAtLoginStatusNote(status: model.launchAtLoginStatus) { model.openLoginItemsSettings() }
                 Toggle(
                     "Hide KeyFlow from Dock",
                     isOn: Binding(
@@ -157,6 +159,11 @@ struct PermissionsView: View {
         }
         .formStyle(.grouped)
         .padding()
+        .onAppear { model.refreshLaunchAtLoginStatus() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Approval happens in System Settings, so re-read it when the user returns.
+            model.refreshLaunchAtLoginStatus()
+        }
     }
 
     private var engineStatusText: String {
@@ -258,6 +265,36 @@ private struct MenuBarIconPicker: View {
                 .accessibilityLabel("\(style.displayName) menu-bar icon")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
+        }
+    }
+}
+
+private struct LaunchAtLoginStatusNote: View {
+    let status: LoginItemStatus
+    let openSettings: () -> Void
+
+    var body: some View {
+        switch status {
+        case .requiresApproval:
+            HStack(alignment: .firstTextBaseline) {
+                Label(
+                    "macOS needs your approval: turn KeyFlow on in System Settings › General › Login Items.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption)
+                .foregroundStyle(.orange)
+                Spacer()
+                Button("Open Login Items…", action: openSettings)
+            }
+        case .unavailable:
+            Label(
+                "macOS could not register this copy of KeyFlow. Move KeyFlow to the Applications folder and try again.",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.caption)
+            .foregroundStyle(.orange)
+        case .enabled, .disabled:
+            EmptyView()
         }
     }
 }

@@ -4,53 +4,59 @@ import KeyFlowCore
 import SwiftUI
 
 @MainActor
-protocol WindowSwitching: AnyObject {
-    func setEnabled(_ enabled: Bool)
-    func update(preferences: WindowSwitcherPreferences)
-    func update(appearance: OverlayAppearancePreferences)
-    func begin(translationX: Double, translationY: Double) throws
-    func update(translationX: Double, translationY: Double)
-    func finish(translationX: Double, translationY: Double) throws
-    func cancel()
-}
-
-extension WindowSwitching {
-    func update(appearance _: OverlayAppearancePreferences) {}
-}
-
-@MainActor
-protocol WindowSwitcherPresenting: AnyObject {
-    func show(windowCount: Int, cardSize: WindowSwitcherCardSize)
-    func hide()
-}
-
-@MainActor
 final class WindowSwitcherController: WindowSwitching {
+    /// How long a finished gesture waits for a window list that is still loading.
+    static let defaultFinishTimeout: Duration = .milliseconds(300)
+
     private let model: WindowSwitcherModel
     private let catalog: any WindowCataloging
     private let thumbnails: any WindowThumbnailProviding
     private let presenter: any WindowSwitcherPresenting
-    private var isActive = false
+    private let edgeRepeatInterval: Duration
+    private let finishTimeout: Duration
+    private var activeSession: WindowSwitcherSession?
+    private var phase: WindowSwitcherSessionPhase?
+    private var isPanelShown = false
     private var thumbnailTask: Task<Void, Never>?
+    private var edgeRepeatTask: Task<Void, Never>?
+    private var finishTimeoutTask: Task<Void, Never>?
+    private var interruptionMonitor: WindowSwitcherInterruptionMonitor?
     private var isEnabled = false
     private var preferences: WindowSwitcherPreferences = .default
+
+    /// The window under the selection outline, if a session is open.
+    var selectedWindowID: CGWindowID? { activeSession == nil ? nil : model.selectedWindow?.windowID }
+
+    /// True while an open session waits for its window list.
+    var isListingWindows: Bool {
+        if case .listing = phase { return true }
+        return false
+    }
 
     init(
         catalog: any WindowCataloging = SystemWindowCatalog(),
         thumbnails: any WindowThumbnailProviding = WindowThumbnailProvider(),
-        presenter: (any WindowSwitcherPresenting)? = nil
+        presenter: (any WindowSwitcherPresenting)? = nil,
+        interruptionCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+        edgeRepeatInterval: Duration = .milliseconds(320),
+        finishTimeout: Duration = WindowSwitcherController.defaultFinishTimeout
     ) {
         let model = WindowSwitcherModel()
         self.model = model
         self.catalog = catalog
         self.thumbnails = thumbnails
         self.presenter = presenter ?? SystemWindowSwitcherPresenter(model: model)
+        self.edgeRepeatInterval = edgeRepeatInterval
+        self.finishTimeout = finishTimeout
+        interruptionMonitor = WindowSwitcherInterruptionMonitor(center: interruptionCenter) { [weak self] reason in
+            self?.interrupt(reason)
+        }
     }
 
     func update(preferences: WindowSwitcherPreferences) {
         self.preferences = preferences
         model.updatePreferences(preferences)
-        if isActive {
+        if isPanelShown {
             presenter.show(windowCount: model.windows.count, cardSize: preferences.cardSize)
         }
     }
@@ -61,148 +67,262 @@ final class WindowSwitcherController: WindowSwitching {
 
     func setEnabled(_ enabled: Bool) {
         isEnabled = enabled
-        if !enabled {
-            cancel()
+        if !enabled, activeSession != nil {
+            closePanel()
         }
     }
 
-    func begin(translationX: Double, translationY: Double) throws {
+    func begin(translationX: Double, translationY: Double) throws -> WindowSwitcherSession {
         let performance = KeyFlowPerformance.begin("BeginSwitcher", using: KeyFlowPerformance.windows)
         defer { performance.end() }
-        guard isEnabled else { return }
-        cancel()
-        let availableWindows = catalog.availableWindows(scope: preferences.windowScope)
-        guard !availableWindows.isEmpty else { throw WindowCatalogError.noWindows }
-        let arrangement = centeredArrangement(
-            windows: availableWindows,
-            initialTranslationX: translationX
+        guard isEnabled else { throw WindowSwitcherError.disabled }
+        if activeSession != nil {
+            KeyFlowLog.input.info("Window switcher session superseded by a new session")
+            closePanel()
+        }
+        let session = WindowSwitcherSession()
+        switch catalog.enumerateWindows(scope: preferences.windowScope) {
+        case let .ready(windows):
+            guard !windows.isEmpty else { throw WindowCatalogError.noWindows }
+            activeSession = session
+            present(windows, session: session, originX: translationX, originY: translationY)
+        case let .pending(request):
+            // The panel appears once the list arrives; movement until then is kept.
+            activeSession = session
+            phase = .listing(
+                WindowSwitcherPendingListing(request: request, originX: translationX, originY: translationY)
+            )
+            KeyFlowLog.input.info("Window gesture began; listing windows")
+            request.onCompletion { [weak self] windows in
+                self?.listingArrived(windows, for: session)
+            }
+        }
+        return session
+    }
+
+    func update(_ session: WindowSwitcherSession, translationX: Double, translationY: Double) {
+        guard activeSession == session, let phase else { return }
+        switch phase {
+        case .presented:
+            let previousIndex = model.selectedIndex
+            model.updateSelection(translationX: translationX, translationY: translationY)
+            if model.selectedIndex != previousIndex {
+                KeyFlowLog.input.debug("Window gesture moved selected=\(self.model.selectedIndex, privacy: .public)")
+            }
+            refreshEdgeRepeat()
+        case var .listing(pending):
+            // Navigation is relative to the gesture origin, so only the latest movement matters.
+            guard pending.finish == nil else { return }
+            pending.latestX = translationX
+            pending.latestY = translationY
+            self.phase = .listing(pending)
+        case .empty:
+            break
+        }
+    }
+
+    func finish(_ session: WindowSwitcherSession, translationX: Double, translationY: Double) throws -> Bool {
+        let performance = KeyFlowPerformance.begin("FinishSwitcher", using: KeyFlowPerformance.windows)
+        defer { performance.end() }
+        if let result = finishWithoutWaiting(session) { return try result.get() }
+        KeyFlowLog.input.info("Window gesture ended before the window list was ready; nothing activated")
+        closePanel()
+        return false
+    }
+
+    func finish(
+        _ session: WindowSwitcherSession,
+        translationX: Double,
+        translationY: Double,
+        completion: @escaping @MainActor (Result<Bool, any Error>) -> Void
+    ) {
+        let performance = KeyFlowPerformance.begin("FinishSwitcher", using: KeyFlowPerformance.windows)
+        defer { performance.end() }
+        if let result = finishWithoutWaiting(session) {
+            completion(result)
+            return
+        }
+        guard case var .listing(pending) = phase else { return }
+        pending.latestX = translationX
+        pending.latestY = translationY
+        pending.finish = completion
+        phase = .listing(pending)
+        KeyFlowLog.input.info("Window gesture ended before the window list was ready; waiting for it")
+        let timeout = finishTimeout
+        finishTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled else { return }
+            self?.abandonUnlistedFinish(session)
+        }
+    }
+
+    func cancel(_ session: WindowSwitcherSession) {
+        guard activeSession == session else { return }
+        closePanel()
+    }
+
+    /// Resolves a finish that needs no wait; nil while the session's window list is loading.
+    private func finishWithoutWaiting(_ session: WindowSwitcherSession) -> Result<Bool, any Error>? {
+        guard activeSession == session, let phase else {
+            KeyFlowLog.input.info("Window gesture ended for a session that is no longer active")
+            return .success(false)
+        }
+        switch phase {
+        case .presented:
+            // Activate the card represented by the visible blue outline. The recognizer has
+            // already delivered every meaningful movement through `update`; recomputing from a
+            // tiny final lift sample could silently cross a threshold after the UI last rendered.
+            return Result { try activateSelection() }
+        case .empty:
+            closePanel()
+            return .failure(WindowCatalogError.noWindows)
+        case .listing:
+            return nil
+        }
+    }
+
+    private func listingArrived(_ windows: [SwitchableWindow], for session: WindowSwitcherSession) {
+        guard activeSession == session, case let .listing(pending) = phase else { return }
+        finishTimeoutTask?.cancel()
+        finishTimeoutTask = nil
+        guard !windows.isEmpty else {
+            KeyFlowLog.input.info("Window switcher found no switchable windows")
+            phase = .empty
+            guard let finish = pending.finish else { return }
+            closePanel()
+            finish(.failure(WindowCatalogError.noWindows))
+            return
+        }
+        guard let finish = pending.finish else {
+            present(windows, session: session, originX: pending.originX, originY: pending.originY)
+            if pending.latestX != pending.originX || pending.latestY != pending.originY {
+                update(session, translationX: pending.latestX, translationY: pending.latestY)
+            }
+            return
+        }
+        // The fingers already lifted: activate the card the final translation selects without
+        // ever showing the panel.
+        let arrangement = centeredArrangement(windows: windows, initialTranslationX: pending.originX)
+        phase = .presented
+        model.configure(
+            windows: arrangement.windows,
+            initialIndex: arrangement.initialIndex,
+            translationX: pending.originX,
+            translationY: pending.originY
         )
+        model.updateSelection(translationX: pending.latestX, translationY: pending.latestY)
+        finish(Result { try activateSelection() })
+    }
+
+    private func abandonUnlistedFinish(_ session: WindowSwitcherSession) {
+        guard activeSession == session, case .listing = phase else { return }
+        KeyFlowLog.input.notice("Window list was not ready in time; the switcher closed without activating")
+        closePanel()
+    }
+
+    private func present(
+        _ availableWindows: [SwitchableWindow],
+        session: WindowSwitcherSession,
+        originX: Double,
+        originY: Double
+    ) {
+        let arrangement = centeredArrangement(windows: availableWindows, initialTranslationX: originX)
         var windows = arrangement.windows
-        let cachedImages = thumbnails.cachedThumbnails(for: windows)
+        // Application-only cards stand for an unidentified window, so they show no preview.
+        let cachedImages = thumbnails.cachedThumbnails(for: windows.filter { !$0.activatesApplicationOnly })
         for index in windows.indices {
             guard let image = cachedImages[windows[index].windowID] else { continue }
             windows[index].thumbnail = image
         }
-        isActive = true
+        phase = .presented
         model.configure(
             windows: windows,
             initialIndex: arrangement.initialIndex,
-            translationX: translationX,
-            translationY: translationY
+            translationX: originX,
+            translationY: originY
         )
         KeyFlowLog.input.info(
-            "Window gesture began x=\(translationX, privacy: .public) y=\(translationY, privacy: .public) windows=\(windows.count, privacy: .public) selected=\(self.model.selectedIndex, privacy: .public)"
+            "Window gesture began windows=\(windows.count, privacy: .public) selected=\(self.model.selectedIndex, privacy: .public)"
         )
         presenter.show(windowCount: windows.count, cardSize: preferences.cardSize)
+        isPanelShown = true
 
-        let captureOrder = prioritizedCaptureOrder(
-            windows: windows,
-            selectedIndex: arrangement.initialIndex
-        )
         // Cached thumbnails make presentation immediate; every launch still
         // reconciles them with current ScreenCaptureKit content in the background.
-        let captureTargets = captureOrder
+        let captureTargets = prioritizedCaptureOrder(
+            windows: windows,
+            selectedIndex: arrangement.initialIndex
+        ).filter { !$0.activatesApplicationOnly }
         thumbnailTask = Task { [weak self] in
             guard let self else { return }
             let images = await thumbnails.thumbnails(for: captureTargets) { [weak self] update in
-                guard let self, !Task.isCancelled, isActive else { return }
+                guard let self, !Task.isCancelled, activeSession == session else { return }
                 model.updateThumbnails(update)
             }
-            guard !Task.isCancelled, isActive else { return }
+            guard !Task.isCancelled, activeSession == session else { return }
             model.updateThumbnails(images)
         }
     }
 
-    func update(translationX: Double, translationY: Double) {
-        guard isActive else { return }
-        let previousIndex = model.selectedIndex
-        model.updateSelection(translationX: translationX, translationY: translationY)
-        if model.selectedIndex != previousIndex {
-            KeyFlowLog.input.debug(
-                "Window gesture moved x=\(translationX, privacy: .public) y=\(translationY, privacy: .public) selected=\(self.model.selectedIndex, privacy: .public)"
-            )
-        }
-    }
-
-    func finish(translationX: Double, translationY: Double) throws {
-        let performance = KeyFlowPerformance.begin("FinishSwitcher", using: KeyFlowPerformance.windows)
-        defer { performance.end() }
-        guard isActive else { return }
-        // Activate the card represented by the visible blue outline. The recognizer has
-        // already delivered every meaningful movement through `update`; recomputing from a
-        // tiny final lift sample could silently cross a threshold after the UI last rendered.
-        _ = (translationX, translationY)
+    /// Activates the card under the selection outline and closes the session.
+    private func activateSelection() throws -> Bool {
         let selectedWindow = model.selectedWindow
         KeyFlowLog.input.info(
-            "Window gesture ended x=\(translationX, privacy: .public) y=\(translationY, privacy: .public) selected=\(self.model.selectedIndex, privacy: .public) pid=\(selectedWindow?.processID ?? 0, privacy: .public)"
+            "Window gesture ended selected=\(self.model.selectedIndex, privacy: .public) pid=\(selectedWindow?.processID ?? 0, privacy: .public)"
         )
         closePanel()
         guard let selectedWindow else { throw WindowCatalogError.noWindows }
         try catalog.activate(selectedWindow)
+        return true
     }
 
-    func cancel() {
-        guard isActive else { return }
+    private func interrupt(_ reason: Notification.Name) {
+        guard activeSession != nil else { return }
+        KeyFlowLog.input.info("Window switcher closed by \(reason.rawValue, privacy: .public)")
         closePanel()
     }
 
+    private func refreshEdgeRepeat() {
+        guard activeSession != nil, model.isHoldingEdge else {
+            edgeRepeatTask?.cancel()
+            edgeRepeatTask = nil
+            return
+        }
+        guard edgeRepeatTask == nil else { return }
+        let interval = edgeRepeatInterval
+        edgeRepeatTask = Task { [weak self] in
+            while true {
+                do {
+                    try await Task.sleep(for: interval)
+                } catch {
+                    return
+                }
+                guard let self, activeSession != nil, model.isHoldingEdge else { return }
+                model.repeatHeldEdge()
+            }
+        }
+    }
+
     private func closePanel() {
-        isActive = false
+        var abandonedFinish: (@MainActor (Result<Bool, any Error>) -> Void)?
+        if case let .listing(pending) = phase {
+            pending.request.cancel()
+            abandonedFinish = pending.finish
+        }
+        activeSession = nil
+        phase = nil
+        finishTimeoutTask?.cancel()
+        finishTimeoutTask = nil
         thumbnailTask?.cancel()
         thumbnailTask = nil
-        presenter.hide()
+        edgeRepeatTask?.cancel()
+        edgeRepeatTask = nil
+        if isPanelShown { presenter.hide() }
+        isPanelShown = false
         model.clearContent()
+        // A driver still waiting for the window list learns that nothing was activated.
+        abandonedFinish?(.success(false))
     }
-}
-
-@MainActor
-final class SystemWindowSwitcherPresenter: WindowSwitcherPresenting {
-    private let model: WindowSwitcherModel
-    private lazy var panel: NSPanel = {
-        let panel = NSPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.level = .popUpMenu
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: WindowSwitcherView(model: model))
-        return panel
-    }()
-
-    init(model: WindowSwitcherModel) {
-        self.model = model
-    }
-
-    func show(windowCount: Int, cardSize: WindowSwitcherCardSize) {
-        let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main
-        guard let screen else { return }
-        let metrics = WindowSwitcherLayoutMetrics(cardSize)
-        let grid = WindowSwitcherGridLayout(itemCount: windowCount)
-        let horizontalMargin = min(72, max(32, screen.visibleFrame.width * 0.04))
-        let maximumWidth = max(420, screen.visibleFrame.width - horizontalMargin)
-        let preferredSize = metrics.preferredPanelSize(for: grid)
-        let width = min(preferredSize.width, maximumWidth)
-        let height = min(preferredSize.height, screen.visibleFrame.height - 56)
-        let frame = CGRect(
-            x: screen.visibleFrame.midX - width / 2,
-            y: screen.visibleFrame.midY - height / 2,
-            width: width,
-            height: height
-        )
-        panel.setFrame(frame, display: true)
-        panel.orderFrontRegardless()
-    }
-
-    func hide() {
-        panel.orderOut(nil)
-    }
-
 }
 
 private extension WindowSwitcherController {
@@ -241,5 +361,4 @@ private extension WindowSwitcherController {
         }
         return ordered
     }
-
 }

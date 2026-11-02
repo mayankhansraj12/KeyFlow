@@ -5,8 +5,11 @@ set -euo pipefail
 ROOT="${0:A:h:h}"
 cd "$ROOT"
 
+Scripts/audit-architecture.sh
+python3 Scripts/audit-documentation.py
+python3 Scripts/audit-tests.py
 swift format lint --strict --recursive Sources Tests Package.swift
-swift test
+Scripts/test.sh all
 swift build -c release -Xswiftc -warnings-as-errors -Xcc -Werror
 
 for script in Scripts/*.sh; do

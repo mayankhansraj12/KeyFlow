@@ -2,11 +2,61 @@ import AppKit
 import KeyFlowCore
 import SwiftUI
 
-struct ShortcutRecorder: NSViewRepresentable {
+/// Records a global shortcut and explains inline why a chord was rejected.
+struct ShortcutRecorder: View {
     let shortcutLabel: String
     let isRecording: Bool
     let onRecordingChanged: (Bool) -> Void
     let onCapture: (UInt16, ModifierKeys) -> Void
+    @State private var rejection: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ShortcutRecorderButton(
+                shortcutLabel: shortcutLabel,
+                isRecording: isRecording,
+                onRecordingChanged: { recording in
+                    rejection = nil
+                    onRecordingChanged(recording)
+                },
+                onCapture: onCapture,
+                onReject: { rejection = $0 }
+            )
+            .frame(maxWidth: .infinity)
+            if isRecording, let rejection {
+                Text(rejection)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The decision the recorder makes for one key press while recording.
+enum ShortcutRecordingDecision: Equatable {
+    case cancel
+    case capture(UInt16, ModifierKeys)
+    case reject(String)
+
+    static let cancelKeyCode: UInt16 = 53
+
+    static func evaluate(keyCode: UInt16, modifiers: ModifierKeys) -> Self {
+        if keyCode == cancelKeyCode { return .cancel }
+        guard KeyboardShortcutRules.isAllowed(keyCode: keyCode, modifiers: modifiers) else {
+            let reason = MappingValidationError.shortcutRequiresModifier.errorDescription ?? ""
+            return .reject("\(reason) Press another combination, or Esc to cancel.")
+        }
+        return .capture(keyCode, modifiers)
+    }
+}
+
+private struct ShortcutRecorderButton: NSViewRepresentable {
+    let shortcutLabel: String
+    let isRecording: Bool
+    let onRecordingChanged: (Bool) -> Void
+    let onCapture: (UInt16, ModifierKeys) -> Void
+    let onReject: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -17,13 +67,16 @@ struct ShortcutRecorder: NSViewRepresentable {
             title: shortcutLabel, target: context.coordinator, action: #selector(Coordinator.toggleRecording))
         button.bezelStyle = .rounded
         button.setButtonType(.momentaryPushIn)
+        context.coordinator.button = button
         return button
     }
 
     func updateNSView(_ button: NSButton, context: Context) {
         context.coordinator.parent = self
         if !isRecording, context.coordinator.isMonitoring {
-            context.coordinator.cancelRecording()
+            // The model already ended recording (timeout, resign-active or the menu);
+            // only release the monitor instead of reporting back during a view update.
+            context.coordinator.cancelRecording(notify: false)
         }
         button.title = isRecording ? "Press shortcut… (Esc to cancel)" : shortcutLabel
     }
@@ -34,12 +87,14 @@ struct ShortcutRecorder: NSViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject {
-        var parent: ShortcutRecorder
+        var parent: ShortcutRecorderButton
+        weak var button: NSButton?
         private var monitor: Any?
+        private var windowCloseObserver: NSObjectProtocol?
 
         var isMonitoring: Bool { monitor != nil }
 
-        init(parent: ShortcutRecorder) {
+        init(parent: ShortcutRecorderButton) {
             self.parent = parent
         }
 
@@ -51,26 +106,47 @@ struct ShortcutRecorder: NSViewRepresentable {
             parent.onRecordingChanged(true)
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
                 guard let self else { return event }
-                if event.keyCode == 53 {
+                switch ShortcutRecordingDecision.evaluate(
+                    keyCode: event.keyCode,
+                    modifiers: ModifierKeys(nsEventFlags: event.modifierFlags)
+                ) {
+                case .cancel:
                     finishRecording()
-                    return nil
+                case let .capture(keyCode, modifiers):
+                    parent.onCapture(keyCode, modifiers)
+                    finishRecording()
+                case let .reject(reason):
+                    // Keep recording so the user can try again; the key is not typed anywhere.
+                    parent.onReject(reason)
                 }
-                let modifiers = ModifierKeys(nsEventFlags: event.modifierFlags)
-                parent.onCapture(event.keyCode, modifiers)
-                finishRecording()
                 return nil
+            }
+            // A closed window can no longer deliver key events, so stop recording
+            // instead of leaving every mapping paused behind it.
+            if let window = button?.window {
+                windowCloseObserver = NotificationCenter.default.addObserver(
+                    forName: NSWindow.willCloseNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.cancelRecording() }
+                }
             }
         }
 
-        func cancelRecording() {
-            finishRecording()
+        func cancelRecording(notify: Bool = true) {
+            finishRecording(notify: notify)
         }
 
-        private func finishRecording() {
+        private func finishRecording(notify: Bool = true) {
+            if let windowCloseObserver {
+                NotificationCenter.default.removeObserver(windowCloseObserver)
+                self.windowCloseObserver = nil
+            }
             guard monitor != nil else { return }
             if let monitor { NSEvent.removeMonitor(monitor) }
             monitor = nil
-            parent.onRecordingChanged(false)
+            if notify { parent.onRecordingChanged(false) }
         }
     }
 }

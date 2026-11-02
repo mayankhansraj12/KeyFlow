@@ -5,7 +5,9 @@ on:
   # event metadata only and never checks out or executes pull-request code.
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # `edited` re-runs the check when an existing pull request is retargeted
+    # to main, so a retargeted pull request cannot skip validation.
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 # This workflow validates event metadata only. It deliberately has no
 # repository permissions.

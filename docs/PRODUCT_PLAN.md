@@ -1,12 +1,12 @@
-# KeyFlow product roadmap
+# KeyFlow product direction
 
-Updated: 2026-07-16
-Current release: `0.1.7` (`8`)
+Updated: 2026-11-03
+Latest published release: `0.1.7` (`8`)
+Source version: `0.2.0` (`9`), unreleased
 Distribution target: signed and notarized direct download for macOS 15 or later
 
-This roadmap describes KeyFlow's current direction. It replaces the original
-pre-implementation concept plan, whose estimates, hypothetical team structure,
-and first-build backlog no longer represented the repository.
+This document describes the product principles behind the shipped code. It is
+not a release schedule or a commitment to unreleased features.
 
 ## Product direction
 
@@ -34,7 +34,7 @@ proprietary presets. It develops its own focused workflows and architecture.
    appear in the editor until their runtime, migration, privacy, and failure
    behavior are implemented.
 
-## Current release
+## Latest published release
 
 KeyFlow `0.1.7` provides:
 
@@ -51,8 +51,9 @@ KeyFlow `0.1.7` provides:
 - local schema-versioned configuration with rolling backups;
 - privacy-redacted diagnostics and bounded in-memory activity.
 
-The exact supported behavior and limitations are maintained in
-[Features](FEATURES.md) and
+The unreleased `0.2.0` source tree adds Gesture Studio custom gestures and
+trackpad calibration. The exact supported behavior and limitations are
+maintained in [Features](FEATURES.md) and
 [Implementation status](IMPLEMENTATION_STATUS.md).
 
 ## Platform boundary
@@ -75,49 +76,18 @@ experimental. It must:
   [Multitouch compatibility](MULTITOUCH_COMPATIBILITY.md) before being called
   stable.
 
-## Release roadmap
+## Public planning policy
 
-### Signed distribution readiness
+The public repository documents current behavior, known limitations, stable
+architecture boundaries, and contribution requirements. Detailed feature
+sequencing, prototypes, estimates, and release-owner evidence are maintained
+outside the public tree because they change frequently and can be mistaken for
+product commitments.
 
-Before publishing a Developer ID signed and Apple-notarized binary:
-
-- complete physical Apple-silicon, Intel, built-in-trackpad, and Magic
-  Trackpad checks;
-- record active-gesture performance and frame-pacing traces;
-- sign with Developer ID, notarize, staple, and pass Gatekeeper;
-- verify a clean installation, permissions, sleep/wake, login launch, and
-  configuration upgrade;
-- publish the notarized DMG and immutable checksums.
-
-The current gate is tracked in
-[Production readiness](PRODUCTION_READINESS_PLAN.md).
-
-### `0.2` — mapping foundation
-
-Planned priorities:
-
-- app-specific contexts and deterministic conflict explanations;
-- keyboard sequences, tap/hold/double-tap behavior, modifier-only triggers,
-  and a configurable Hyper Key;
-- mouse-button and scroll triggers;
-- multiple ordered actions per mapping with cancellation and timeouts;
-- configuration export plus a visible backup/recovery browser;
-- stronger keyboard-layout and stuck-key recovery coverage.
-
-### Later workflow expansion
-
-Capabilities considered after the mapping foundation is stable:
-
-- supported window move, resize, snapping, and reusable layouts;
-- richer media, display, file, URL, Apple Shortcut, and notification actions;
-- explicit conditions and named workflows;
-- an isolated script runner with strict time, capability, and output limits;
-- import review with risky capabilities disabled until approved;
-- opt-in clipboard workflows with clear exclusions and retention controls;
-- documented automation interfaces that do not expose unauthenticated local
-  control.
-
-These are roadmap items, not current product claims.
+Potential features become public when they need community discussion, at which
+point they should be represented by a focused issue or proposal. A merged
+feature is documented in the feature guide, implementation status, changelog,
+and release notes.
 
 ## Explicit non-goals
 
@@ -131,7 +101,7 @@ KeyFlow will not require or ship:
   protected macOS surfaces;
 - a pixel-for-pixel copy of another application's product design.
 
-## Architecture direction
+## Architecture requirements
 
 The current architecture remains the base for future work:
 
@@ -146,9 +116,9 @@ The current architecture remains the base for future work:
 
 See [Architecture](ARCHITECTURE.md) for the enforced repository boundaries.
 
-## Quality and privacy gates
+## Quality and privacy requirements
 
-A roadmap capability is ready only when it includes:
+A capability is ready only when it includes:
 
 - user-facing behavior and failure-state documentation;
 - deterministic domain and migration tests;
@@ -162,11 +132,11 @@ A roadmap capability is ready only when it includes:
 The current performance expectations are documented in
 [Performance qualification](PERFORMANCE.md).
 
-## Planning and contributions
+## Contributions
 
 Focused bug fixes, tests, accessibility improvements, documentation, and
 performance work are welcome. Open an issue before implementing a large
-roadmap capability so its user workflow, platform support, and safety boundary
+capability so its user workflow, platform support, and safety boundary
 can be agreed before substantial code is written.
 
 See [Contributing](../CONTRIBUTING.md) for the development workflow.

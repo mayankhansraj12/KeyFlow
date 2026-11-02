@@ -4,6 +4,46 @@ Repository: `mayankhansraj12/KeyFlow`
 
 Source-controlled controls include least-privilege workflows, immutable action SHAs, full-history secret scanning, sanitizer/coverage/package gates, CODEOWNERS, a production-risk PR template, and weekly GitHub Actions/Swift dependency checks.
 
+## Workflows
+
+**CI** (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main`
+and `dev`. Every macOS job selects Xcode explicitly with
+`Scripts/select-xcode.sh` and restores a `.build` cache keyed on the Xcode
+version, `Package.swift`/`Package.resolved`, and a hash of `Sources` and
+`Tests`. Jobs run in parallel:
+
+| Job | Gate |
+|---|---|
+| Validate sources and tests | `Scripts/validate.sh`, actionlint, gitleaks over the worktree and full history |
+| Sanitizer (address), Sanitizer (thread) | functional suite under each sanitizer |
+| Coverage floors | `Scripts/coverage.sh`; uploads the per-file report |
+| Universal package | universal build, ad-hoc bundle, verification, isolated-home smoke launch, ZIP/DMG round trip, CI artifact |
+| **Build, test, and package** | the required status check; always runs and passes only if every job above succeeded |
+
+Superseded pull-request runs are cancelled; runs for pushes to `main` and
+`dev` are never cancelled, so every promoted commit has a completed result.
+
+**Promotion Policy** (`.github/workflows/promotion-policy.yml`) validates pull
+requests into `main`, including when an existing pull request is edited or
+retargeted.
+
+**Developer ID Release** (`.github/workflows/release.yml`) is a manual,
+serialized workflow (one release at a time, never cancelled):
+
+1. *Verify source and build* — no secrets, `contents: read`. Requires a
+   successful CI run for the exact commit (GitHub API, fails closed), verifies
+   the signed release tag against `.github/allowed_signers` or the
+   `RELEASE_TAG_GPG_PUBLIC_KEY` variable, runs the preflight and
+   `Scripts/validate.sh`, and builds the universal executable.
+2. *Sign and notarize* — `production` environment secrets. Checks out the
+   verified commit, checks the executable's SHA-256, imports the certificate
+   and API key into a temporary keychain and deletes both files immediately,
+   then runs only `Scripts/release.sh sign` (no tests or `swift build`). The
+   keychain is deleted when the job ends.
+3. *Publish GitHub release* — only when requested; the only job with
+   `contents: write`. It holds no signing secret and publishes the DMG, ZIP,
+   `SHA256SUMS`, and `docs/RELEASE_NOTES_<version>.md`.
+
 ## Public repository presentation
 
 Treat the repository landing page as part of the product. Configure these values
@@ -68,12 +108,18 @@ Configure these through an authenticated repository-owner session, then run `./S
 5. Create a protected `production` environment. Add a reviewer who is
    independent of the release initiator when the team permits it, restrict
    deployment to protected branches, and add only the secret names listed by
-   the audit script.
+   the audit script. Optionally add the OpenPGP release public key as the
+   repository variable `RELEASE_TAG_GPG_PUBLIC_KEY` (a variable, not a secret:
+   the verification job deliberately has no secrets).
 6. Enable private vulnerability reporting, secret scanning, and push protection.
 7. Keep Dependabot alerts and security updates enabled. Target dependency pull
    requests at `dev`, review them through normal CI, and do not auto-merge
    release/signing dependencies.
-8. Require signed commits/tags for release policy. The release script independently verifies the signed version tag and exact pushed commit.
+8. Require signed commits/tags for release policy. The release preflight
+   independently verifies the signed version tag against
+   `.github/allowed_signers` (SSH) or the published OpenPGP key, and the exact
+   pushed commit. Keep `.github/allowed_signers` limited to current release
+   signers; CODEOWNERS review applies to it.
 9. Do not allow the release workflow to publish until Developer ID/notarization, physical compatibility, privacy/support/legal, and clean-install gates are signed off.
 
 The audit reads setting state and secret names only. It never reads secret values. Repository settings are not treated as complete until its output is attached to the candidate evidence.
