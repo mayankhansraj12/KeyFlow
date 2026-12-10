@@ -34,7 +34,7 @@ struct MainWindowView: View {
 
     /// Pages that exist in this build, in sidebar order.
     static let availableSections: [MainSection] = [
-        .overview, .shortcuts, .gestures, .windowSwitcher, .activity, .permissions, .updates,
+        .overview, .shortcuts, .gestures, .soundBar, .windowSwitcher, .activity, .permissions, .updates,
     ]
 
     private var banners: some View {
@@ -53,6 +53,7 @@ struct MainWindowView: View {
             case .overview: OverviewView()
             case .shortcuts: MappingsView()
             case .gestures: GestureSettingsView()
+            case .soundBar: SoundBarSettingsView()
             case .windowSwitcher: WindowSwitcherSettingsView()
             case .activity: ActivityView()
             case .permissions: PermissionsView()

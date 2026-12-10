@@ -16,7 +16,7 @@ KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
-Keyboard; Gestures and Window Switcher under Trackpad; and Activity,
+Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and Activity,
 Permissions, and Updates under KeyFlow. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
 a button to pause or resume it. A notice at the top of a page explains when its
@@ -50,8 +50,10 @@ Configuration includes:
 - response delay from none through 500 ms;
 - volume step of 1%, 2%, or 5%;
 - movement speed;
-- a separately configured Sound Bar with theme, surface, background, progress
-  color, opacity, corner radius, border, and percentage alignment.
+- a separately configured Sound Bar, on its own **Sound Bar** page, with theme,
+  surface, background, level color (including a custom color), opacity, corner
+  radius, border, and percentage alignment, and a live preview you can also
+  show on screen.
 
 ### Mute / Unmute
 
@@ -321,8 +323,8 @@ already running, brings the running copy forward when it is the same app, and
 quits. Relaunching to change Dock visibility waits for the previous copy to
 exit.
 
-Configuration problems and recovery notices raised while the Sound Bar,
-Gesture Studio, or Trackpad Calibration window is frontmost are shown in that
+Configuration problems and recovery notices raised while the Gesture Studio or
+Trackpad Calibration window is frontmost are shown in that
 window as an alert, with **Open KeyFlow Window** where the main window offers
 more options. The banner at the top of the main window remains as well.
 

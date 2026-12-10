@@ -13,7 +13,7 @@ struct GestureSettingsView: View {
             "Gestures",
             intro: "Turn on the trackpad gestures you want. Each tap or click can belong to one feature."
         ) {
-            VolumeGestureSection(openSoundBar: { open(.soundBar, fallbackWindow: "sound-bar-settings") })
+            VolumeGestureSection(openSoundBar: { navigate(.soundBar) })
             SettingsSection("Media") {
                 DiscreteGestureRow(feature: .mute)
                 DiscreteGestureRow(feature: .playPause)
