@@ -16,9 +16,9 @@ struct GestureCreatorAttemptCompactView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(10)
+        .padding(KFSpacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(result.verdict.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .kfCard()
     }
 }
 
@@ -28,8 +28,8 @@ struct GestureCreatorAttemptEvidenceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Attempt Evidence", systemImage: "list.bullet.clipboard")
-                    .font(.headline)
+                Text("Recorded Attempts")
+                    .font(.kfSectionHeader)
                 Spacer()
                 Text("Last \(results.count)")
                     .font(.caption.monospacedDigit())
@@ -63,8 +63,9 @@ struct GestureCreatorAttemptEvidenceView: View {
                 }
             }
         }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
+        .padding(KFSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kfCard()
     }
 }
 
@@ -74,16 +75,14 @@ struct GestureTestLabEvidenceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Test Lab Evidence", systemImage: "checklist.checked")
-                    .font(.headline)
+                Text("Check Results")
+                    .font(.kfSectionHeader)
                 Spacer()
-                Text(report.outcome.label)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(report.outcome == .passed ? Color.green : Color.orange)
+                StatusBadge(report.outcome.label, tone: report.outcome == .passed ? .positive : .caution)
             }
             HStack(spacing: 24) {
                 evidenceMetric(
-                    "Positive passes",
+                    "Examples passed",
                     attempts: report.attempts.filter { $0.expectation == .shouldMatch }
                 )
                 evidenceMetric(
@@ -91,12 +90,12 @@ struct GestureTestLabEvidenceView: View {
                     value: report.attempts.contains { $0.wasAmbiguous } ? "Yes" : "No"
                 )
                 evidenceMetric(
-                    "Blocking conflicts",
+                    "Conflicts",
                     value:
                         "\(report.conflictReport.conflicts.count { $0.severity >= .needsChange })"
                 )
                 evidenceMetric(
-                    "Compatibility notes",
+                    "Notes",
                     value:
                         "\(report.conflictReport.conflicts.count { $0.severity < .needsChange })"
                 )
@@ -113,40 +112,17 @@ struct GestureTestLabEvidenceView: View {
             }
             conflictGuidance
         }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
+        .padding(KFSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kfCard()
     }
 
     @ViewBuilder
     private var conflictGuidance: some View {
         if !report.conflictReport.conflicts.isEmpty {
             Divider()
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Compatibility and conflict checks")
-                    .font(.callout.weight(.semibold))
-                ForEach(Array(report.conflictReport.conflicts.enumerated()), id: \.offset) {
-                    _, conflict in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Label(
-                            conflict.title,
-                            systemImage: conflict.severity >= .needsChange
-                                ? "exclamationmark.octagon.fill" : "info.circle.fill"
-                        )
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(
-                            conflict.severity >= .needsChange ? Color.orange : Color.secondary
-                        )
-                        Text(conflict.explanation)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Text(conflict.suggestion)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(
-                                conflict.severity >= .needsChange ? Color.orange : Color.secondary
-                            )
-                    }
-                }
-            }
+            Text("Conflicts and notes").font(.kfRowTitle.weight(.semibold))
+            GestureConflictList(conflicts: report.conflictReport.conflicts)
         }
     }
 
@@ -178,9 +154,9 @@ struct GestureTestLabEvidenceView: View {
     private func evidenceMetric(_ label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.headline.monospacedDigit())
+                .font(.kfMetric)
             Text(label)
-                .font(.caption)
+                .font(.kfRowDetail)
                 .foregroundStyle(.secondary)
         }
     }

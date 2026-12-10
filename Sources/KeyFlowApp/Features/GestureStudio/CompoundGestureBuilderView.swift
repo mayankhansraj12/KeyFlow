@@ -17,7 +17,7 @@ struct CompoundGestureBuilderView: View {
                     sequenceEditor
                     if builder.stage != .configure { qualificationWorkspace }
                     if builder.stage == .qualified || builder.stage == .saved {
-                        CompoundGestureActionView(builder: builder)
+                        ActionAssignmentCard(builder: builder)
                     }
                     privacyNotice
                 }
