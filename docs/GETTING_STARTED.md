@@ -77,7 +77,7 @@ Open **Gestures** and enable only the features you want. Each discrete trigger
 can belong to one feature at a time; unavailable triggers identify the feature
 already using them.
 
-- Volume Adjustment uses a continuous four- or five-finger vertical gesture.
+- Volume uses a continuous four- or five-finger vertical gesture.
 - Mute / Unmute and Play / Pause use a multi-finger tap or physical click.
 - Screenshot and Custom Screenshot use a multi-finger tap or physical click.
 
