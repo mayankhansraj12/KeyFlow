@@ -11,25 +11,16 @@ struct ConfigurationStatusBanner: View {
     var body: some View {
         switch model.configurationStatus {
         case .loading:
-            banner(systemImage: "hourglass", tint: .secondary) {
-                Text("Loading configuration…")
-            }
+            InlineBanner(tone: .info, title: "Loading configuration…", style: .window)
         case let .readOnly(reason):
-            banner(systemImage: "exclamationmark.triangle.fill", tint: .orange) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(reason.message)
-                        .fixedSize(horizontal: false, vertical: true)
-                    actions(for: reason)
-                }
+            InlineBanner(tone: .critical, title: "Changes Aren't Being Saved", message: reason.message, style: .window)
+            {
+                actions(for: reason)
             }
         case .ready:
             if let notice = model.configurationNotice {
-                banner(systemImage: "info.circle.fill", tint: .accentColor) {
-                    HStack(alignment: .top) {
-                        Text(notice).fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        Button("Dismiss") { model.configurationNotice = nil }
-                    }
+                InlineBanner(tone: .info, title: "Configuration Notice", message: notice, style: .window) {
+                    Button("Dismiss") { model.configurationNotice = nil }
                 }
             }
         }
@@ -67,22 +58,5 @@ struct ConfigurationStatusBanner: View {
             await operation()
             isWorking = false
         }
-    }
-
-    private func banner(
-        systemImage: String,
-        tint: Color,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemImage).foregroundStyle(tint)
-            content()
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.08))
-        .overlay(alignment: .bottom) { Divider() }
     }
 }

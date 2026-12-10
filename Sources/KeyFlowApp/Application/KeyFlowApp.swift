@@ -5,20 +5,23 @@ import SwiftUI
 struct KeyFlowApp: App {
     @NSApplicationDelegateAdaptor(KeyFlowApplicationDelegate.self) private var applicationDelegate
     @StateObject private var gestureCalibrationLaunch = GestureCalibrationLaunchContext()
+    @StateObject private var navigator = MainWindowNavigator()
 
     var body: some Scene {
-        Window("KeyFlow", id: "main") {
-            ContentView()
+        Window("KeyFlow", id: KeyFlowWindowID.main) {
+            MainWindowView()
                 .environmentObject(applicationDelegate.model)
                 .environmentObject(applicationDelegate.softwareUpdate)
+                .environmentObject(navigator)
                 .keyFlowWindow(.main, alerts: applicationDelegate.windowAlerts)
         }
-        .defaultSize(width: 1040, height: 680)
+        .defaultSize(width: 1000, height: 680)
         .commands {
-            CommandGroup(after: .newItem) {
-                Button("New Shortcut") { applicationDelegate.model.addKeyboardMapping() }
-                    .keyboardShortcut("n", modifiers: [.command])
-            }
+            KeyFlowCommands(
+                model: applicationDelegate.model,
+                navigator: navigator,
+                updates: applicationDelegate.softwareUpdate
+            )
         }
 
         Window("Sound Bar", id: "sound-bar-settings") {
@@ -29,7 +32,7 @@ struct KeyFlowApp: App {
         .defaultSize(width: 700, height: 520)
         .windowResizability(.contentSize)
 
-        Window("Gesture Calibration", id: "gesture-calibration") {
+        Window("Gesture Calibration", id: KeyFlowWindowID.calibration) {
             GestureCalibrationWindow(
                 appModel: applicationDelegate.model,
                 mode: gestureCalibrationLaunch.requestedMode
@@ -39,7 +42,7 @@ struct KeyFlowApp: App {
         }
         .defaultSize(width: 760, height: 600)
 
-        Window("Gesture Studio", id: "gesture-studio") {
+        Window("Gesture Studio", id: KeyFlowWindowID.gestureStudio) {
             GestureStudioWindow(appModel: applicationDelegate.model)
                 .environmentObject(applicationDelegate.model)
                 .environmentObject(gestureCalibrationLaunch)
@@ -110,13 +113,7 @@ private struct KeyFlowMenu: View {
     }
 
     private func showMainWindow() {
-        // Unlike searching NSApp.windows, this recreates the singleton scene
-        // after its last window has been closed.
-        openWindow(id: "main")
-        DispatchQueue.main.async {
-            NSApp.unhide(nil)
-            NSApp.activate(ignoringOtherApps: true)
-        }
+        MainWindowOpener.open(using: openWindow)
     }
 
     private var engineStatusSummary: String {

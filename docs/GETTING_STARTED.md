@@ -20,7 +20,7 @@ optional Screen Recording permission.
 5. Open KeyFlow from Applications.
 
 Starting with 0.2.0, KeyFlow updates itself: keep it in **Applications** and
-it offers new versions from its menu and its **Updates** tab, so this download
+it offers new versions from its menu and its **Updates** page, so this download
 is needed only once.
 
 KeyFlow is signed but not Apple-notarized. If macOS blocks the
@@ -29,7 +29,7 @@ use **System Settings → Privacy & Security → Open Anyway**.
 
 ## Grant permissions
 
-Open KeyFlow's **Permissions** tab.
+Open KeyFlow's **Permissions** page in the sidebar.
 
 Choose **Request Access** for a permission. macOS shows its prompt the first
 time; if no prompt appears, choose **Request Access** again to open System

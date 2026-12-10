@@ -160,7 +160,7 @@ private struct GestureCalibrationOverview: View {
             }
             Button("Start Trackpad Calibration…") {
                 calibrationLaunch.prepareLaunch()
-                openWindow(id: "gesture-calibration")
+                openWindow(id: KeyFlowWindowID.calibration)
             }
             .buttonStyle(.borderedProminent)
             .disabled(model.multitouchStatus != .running || model.isPaused)

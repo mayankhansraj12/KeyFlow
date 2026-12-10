@@ -101,10 +101,10 @@ and troubleshooting.
 
 You download KeyFlow once. From 0.2.0 on, it updates itself:
 
-- **Check for Updates…** in the menu-bar menu or the **Updates** tab looks for
+- **Check for Updates…** in the menu-bar menu or the **Updates** page looks for
   a new release right away.
 - By default KeyFlow checks once a day and **asks before installing**. The
-  Updates tab can instead download automatically and ask to relaunch, install
+  Updates page can instead download automatically and ask to relaunch, install
   automatically, or never check on its own.
 - Every update must carry an Ed25519-signed manifest, match its published
   SHA-256, and be signed by the same certificate as your copy before it

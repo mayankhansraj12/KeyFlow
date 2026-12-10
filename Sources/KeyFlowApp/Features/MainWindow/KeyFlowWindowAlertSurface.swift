@@ -66,7 +66,7 @@ final class KeyFlowWindowAlertSurface: ConfigurationAlertSurface {
     }
 
     func showMainWindow() {
-        openWindow?(id: "main")
+        openWindow?(id: KeyFlowWindowID.main)
         NSApp?.unhide(nil)
         NSApp?.activate()
     }
