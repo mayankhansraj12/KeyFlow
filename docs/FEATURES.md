@@ -40,14 +40,14 @@ contexts.
 
 ## Audio and media gestures
 
-### Volume Adjustment
+### Volume
 
 Use a four- or five-finger vertical gesture to change system output volume
 continuously.
 
 Configuration includes:
 
-- response time from immediate through 500 ms;
+- response delay from none through 500 ms;
 - volume step of 1%, 2%, or 5%;
 - movement speed;
 - a separately configured Sound Bar with theme, surface, background, progress
