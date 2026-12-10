@@ -28,10 +28,7 @@ struct PermissionTroubleshootingSection: View {
                         Button("Reset Input Monitoring Entry…") { pendingReset = .inputMonitoring }
                         Button("Reset Screen Recording Entry…") { pendingReset = .screenRecording }
                     }
-                    HStack(spacing: KFSpacing.s) {
-                        Button("Show KeyFlow in Finder") { model.revealApplicationInFinder() }
-                        Button("Export Diagnostics…") { model.exportDiagnostics() }
-                    }
+                    Button("Show KeyFlow in Finder") { model.revealApplicationInFinder() }
                 }
                 .padding(.top, KFSpacing.s)
             }

@@ -33,10 +33,7 @@ struct MainWindowView: View {
     }
 
     /// Pages that exist in this build, in sidebar order.
-    static let availableSections: [MainSection] = [
-        .overview, .shortcuts, .gestures, .soundBar, .windowSwitcher, .customGestures, .calibration, .general,
-        .permissions, .activity, .updates,
-    ]
+    static let availableSections = MainSection.allCases
 
     private var banners: some View {
         VStack(spacing: 0) {
@@ -62,8 +59,7 @@ struct MainWindowView: View {
             case .activity: ActivityView()
             case .permissions: PermissionsView()
             case .updates: UpdatesSettingsView()
-            default:
-                ContentUnavailableView(section.title, systemImage: section.systemImage)
+            case .about: AboutView()
             }
         }
         // Editors are unavailable until the configuration has loaded, or while

@@ -16,6 +16,9 @@ struct KeyFlowCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command])
         }
+        CommandGroup(replacing: .appInfo) {
+            Button("About KeyFlow") { show(.about) }
+        }
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") { updates.checkForUpdates() }
                 .disabled(!updates.isAvailable)
