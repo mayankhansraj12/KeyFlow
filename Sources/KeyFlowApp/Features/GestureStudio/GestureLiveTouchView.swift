@@ -8,22 +8,19 @@ struct GestureLiveTouchView: View {
     @Environment(\.controlActiveState) private var controlActiveState
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
-
-                HStack(alignment: .top, spacing: 18) {
+        StudioPage(
+            "Live Touch",
+            subtitle: "See how KeyFlow reads a multi-finger gesture before creating one.",
+            status: { TouchInputStatusLabel(isListening: studio.isInspecting) },
+            content: {
+                StudioWorkspace {
                     trackpadCard
-                        .frame(maxWidth: .infinity)
+                } panel: {
                     metricsCard
-                        .frame(width: 250)
                 }
-
-                privacyNotice
+                StudioPrivacyFootnote()
             }
-            .padding(24)
-        }
-        .background(Color(nsColor: .windowBackgroundColor))
+        )
         .onAppear {
             studio.setWindowActive(controlActiveState != .inactive)
             studio.start(maximumFramesPerSecond: reduceMotion ? 30 : 60)
@@ -37,32 +34,13 @@ struct GestureLiveTouchView: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Live Touch")
-                    .font(.title2.weight(.semibold))
-                Text("See how KeyFlow reads a multi-finger gesture before creating one.")
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Label(
-                studio.isInspecting ? "Inspecting" : "Unavailable",
-                systemImage: studio.isInspecting ? "waveform.path.ecg" : "exclamationmark.triangle"
-            )
-            .font(.callout.weight(.medium))
-            .foregroundStyle(studio.isInspecting ? Color.green : Color.orange)
-        }
-    }
-
     private var trackpadCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Virtual Trackpad", systemImage: "rectangle.and.hand.point.up.left")
-                    .font(.headline)
+                Text("Trackpad").font(.kfSectionHeader)
                 Spacer()
-                Text("1–5 contacts")
-                    .font(.caption.monospacedDigit())
+                Text("1–5 fingers")
+                    .font(.kfRowDetail.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
 
@@ -73,77 +51,37 @@ struct GestureLiveTouchView: View {
                 accessibilityDescription: studio.accessibilityDescription
             )
 
-            Text("The surface is normalized; marker spacing does not represent the trackpad's physical size.")
-                .font(.caption)
+            Text("The surface is normalized; marker spacing does not show the trackpad's physical size.")
+                .font(.kfRowDetail)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 8) {
-                Circle()
-                    .fill(studio.isInspecting ? Color.green : Color.orange)
-                    .frame(width: 7, height: 7)
-                Text(studio.statusMessage)
-                    .font(.callout)
+                StatusLabel(studio.statusMessage, tone: studio.isInspecting ? .positive : .caution)
+                    .font(.kfRowDetail)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
+        .padding(KFSpacing.l)
+        .kfCard()
     }
 
     private var metricsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Label("Live Measurements", systemImage: "gauge.with.dots.needle.50percent")
-                .font(.headline)
-                .padding(.bottom, 14)
-            metric("Contacts", value: "\(studio.snapshot?.contacts.count ?? 0)")
-            Divider()
-            metric("Engine", value: studio.snapshot?.engineState.displayName ?? "Idle")
-            Divider()
-            metric("Candidates", value: candidateDescription)
-            Divider()
-            metric("Direction", value: studio.snapshot?.features?.principalAxis.label ?? "—")
-            Divider()
-            metric("Centroid", value: point(studio.snapshot?.features?.centroid))
-            Divider()
-            metric("Distance", value: formatted(studio.snapshot?.features?.translation.magnitude))
-            Divider()
-            metric("Velocity", value: formatted(studio.snapshot?.features?.centroidVelocity.magnitude, suffix: "/s"))
-            Divider()
-            metric("Spread", value: formatted(studio.snapshot?.features?.spread))
-            Divider()
-            metric("Scale", value: formatted(studio.snapshot?.features?.scale, suffix: "×"))
-            Divider()
-            metric("Rotation", value: degrees(studio.snapshot?.features?.rotationRadians))
-            Divider()
-            metric("Zone", value: studio.snapshot?.features?.currentZone.label ?? "—")
-        }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var privacyNotice: some View {
-        Label {
-            Text(
-                "Inspection is temporary. KeyFlow does not execute actions, save coordinates, or request Screen Recording here."
+        SettingsSection("Measurements") {
+            SettingsValueRow(title: "Fingers", value: "\(studio.snapshot?.contacts.count ?? 0)")
+            SettingsValueRow(title: "Recognizer", value: studio.snapshot?.engineState.displayName ?? "Idle")
+            SettingsValueRow(title: "Possible matches", value: candidateDescription)
+            SettingsValueRow(title: "Direction", value: studio.snapshot?.features?.principalAxis.label ?? "—")
+            SettingsValueRow(title: "Centroid", value: point(studio.snapshot?.features?.centroid))
+            SettingsValueRow(title: "Distance", value: formatted(studio.snapshot?.features?.translation.magnitude))
+            SettingsValueRow(
+                title: "Velocity",
+                value: formatted(studio.snapshot?.features?.centroidVelocity.magnitude, suffix: "/s")
             )
-        } icon: {
-            Image(systemName: "hand.raised.fill")
-                .foregroundStyle(Color.accentColor)
+            SettingsValueRow(title: "Spread", value: formatted(studio.snapshot?.features?.spread))
+            SettingsValueRow(title: "Scale", value: formatted(studio.snapshot?.features?.scale, suffix: "×"))
+            SettingsValueRow(title: "Rotation", value: degrees(studio.snapshot?.features?.rotationRadians))
+            SettingsValueRow(title: "Zone", value: studio.snapshot?.features?.currentZone.label ?? "—")
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-    }
-
-    private func metric(_ title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.callout.monospacedDigit().weight(.medium))
-                .lineLimit(1)
-        }
-        .padding(.vertical, 11)
     }
 
     private func formatted(_ value: Double?, suffix: String = "") -> String {
