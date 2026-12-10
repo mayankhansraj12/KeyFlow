@@ -1,0 +1,86 @@
+import KeyFlowCore
+import SwiftUI
+
+/// One shortcut in the list: its app, keys, status, and switch, expanding in
+/// place into its editor. Only the expanded row contains a recorder.
+struct ShortcutListRow: View {
+    let mapping: Mapping
+    let application: ApplicationSelection?
+    let hasConflict: Bool
+    let isExpanded: Bool
+    let onToggleExpanded: () -> Void
+    let isEnabled: Binding<Bool>
+
+    private var status: ShortcutStatus {
+        ShortcutPresentation.status(for: mapping, hasConflict: hasConflict)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            summary
+            if let message = status.message, !isExpanded {
+                Label(message, systemImage: status.tone == .caution ? status.tone.symbol : "info.circle")
+                    .font(.kfRowDetail)
+                    .foregroundStyle(status.tone == .caution ? Color.orange : Color.secondary)
+                    .padding(.horizontal, KFLayout.rowPaddingH)
+                    .padding(.bottom, KFLayout.rowPaddingV)
+                    .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
+            }
+            if isExpanded {
+                ShortcutEditorRows(mapping: mapping, application: application, hasConflict: hasConflict)
+                    .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: KFSpacing.m) {
+            Button(action: onToggleExpanded) {
+                HStack(spacing: KFSpacing.m) {
+                    ApplicationIconView(selection: application, size: 28)
+                    VStack(alignment: .leading, spacing: KFSpacing.xxs) {
+                        Text(application?.name ?? "Choose an App")
+                            .font(.kfRowTitle)
+                            .foregroundStyle(application == nil ? Color.secondary : Color.primary)
+                            .lineLimit(1)
+                        StatusBadge(status.badgeText, tone: status.tone)
+                    }
+                    Spacer(minLength: KFSpacing.m)
+                    if let keys = ShortcutPresentation.shortcutText(for: mapping) {
+                        KeyChip(keys)
+                    } else {
+                        KeyChip("", isPlaceholder: true)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(accessibilitySummary)
+            .accessibilityHint(isExpanded ? "Collapses the shortcut editor" : "Expands the shortcut editor")
+
+            Toggle("Turn on \(application?.name ?? "shortcut")", isOn: isEnabled)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+            Button(action: onToggleExpanded) {
+                Image(systemName: "chevron.down")
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(isExpanded ? "Hide details" : "Show details")
+            .accessibilityLabel(isExpanded ? "Hide details" : "Show details")
+        }
+        .padding(.horizontal, KFLayout.rowPaddingH)
+        .padding(.vertical, KFLayout.rowPaddingV)
+        .frame(minHeight: KFLayout.rowMinHeight + 8)
+    }
+
+    private var accessibilitySummary: String {
+        let keys = ShortcutPresentation.shortcutText(for: mapping) ?? "no shortcut"
+        return "\(application?.name ?? "No app chosen"), \(keys), \(status.badgeText)"
+    }
+}

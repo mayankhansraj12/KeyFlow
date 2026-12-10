@@ -59,15 +59,17 @@ work without the extra copy.
 ## Create an app shortcut
 
 1. Open **Shortcuts**.
-2. Choose the add button.
-3. Record a keyboard chord. It must include ⌘, ⌃, or ⌥; only F1–F20 may be
-   used on their own. Recording stops after 15 seconds or when KeyFlow is no
-   longer the active app.
-4. Select the application to open.
-5. Enable the shortcut and test it outside KeyFlow.
+2. Choose **Add Shortcut** (the + button in the toolbar). The new shortcut opens
+   in the list, ready to edit.
+3. Choose **Choose App…** and select the application to open.
+4. Click the **Shortcut** control and press a keyboard chord. It must include
+   ⌘, ⌃, or ⌥; only F1–F20 may be used on their own. Recording stops after 15
+   seconds or when KeyFlow is no longer the active app.
+5. Turn the shortcut on with its switch and try it outside KeyFlow.
 
-Shortcut names are derived from the selected application so the list remains
-consistent.
+Each shortcut shows its app, keys, and status (On, Off, Set Up, or Conflict).
+Click a shortcut to show or hide its settings. **Reserve for KeyFlow** keeps the
+active app from also receiving the shortcut.
 
 ## Configure gestures
 

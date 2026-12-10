@@ -5,7 +5,6 @@
 # larger. Remove an entry once the file is decomposed below the normal limit.
 Sources/KeyFlowApp/Application/AppModel.swift|580|legacy application coordinator
 Sources/KeyFlowApp/Features/MainWindow/WindowSwitcherSettingsView.swift|765|legacy switcher settings composition
-Sources/KeyFlowApp/Features/MainWindow/MappingsView.swift|505|legacy shortcut editor composition
 Sources/KeyFlowApp/Features/MainWindow/GestureSettingsView.swift|488|legacy gesture settings composition
 Tests/KeyFlowCoreTests/KeyFlowCoreTests.swift|832|legacy core regression suite
 Tests/KeyFlowAppTests/AppModelTests.swift|1856|legacy application regression suite
