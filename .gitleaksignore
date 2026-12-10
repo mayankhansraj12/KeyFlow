@@ -1,0 +1,7 @@
+# Verified false positives only. Each line is a gitleaks fingerprint
+# (commit:path:rule:line) and suppresses exactly that finding.
+#
+# The Swift parameter declaration of SignedUpdateManifest.signed(_:with:) in
+# KeyFlowCore matched generic-api-key: its type name looked like a key value.
+# It holds no secret, and the parameter was renamed in a later commit.
+185c355cdfa331b81c7111ecf8d059ba09369b23:Sources/KeyFlowCore/Updates/UpdateManifest.swift:generic-api-key:81

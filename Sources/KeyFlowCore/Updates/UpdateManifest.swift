@@ -78,10 +78,10 @@ public struct SignedUpdateManifest: Codable, Equatable, Sendable {
     /// this keeps the format defined beside its verifier.
     public static func signed(
         _ manifest: UpdateManifest,
-        with privateKey: Curve25519.Signing.PrivateKey
+        with signer: Curve25519.Signing.PrivateKey
     ) throws -> Data {
         let payload = try UpdateManifestCoding.encoder().encode(manifest)
-        let signature = try privateKey.signature(for: payload)
+        let signature = try signer.signature(for: payload)
         let envelope = SignedUpdateManifest(
             payload: payload.base64EncodedString(),
             signature: signature.base64EncodedString()
