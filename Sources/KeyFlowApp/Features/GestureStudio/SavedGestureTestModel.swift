@@ -6,7 +6,7 @@ enum SavedGestureTestExpectation: String, CaseIterable, Identifiable {
     case shouldNotMatch
 
     var id: Self { self }
-    var title: String { self == .shouldMatch ? "Should Match" : "Should Not Match" }
+    var title: String { self == .shouldMatch ? "Gesture" : "Near Miss" }
 }
 
 struct SavedGestureTestAttempt: Identifiable, Equatable {

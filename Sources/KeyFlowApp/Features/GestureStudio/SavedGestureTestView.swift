@@ -1,38 +1,56 @@
+import KeyFlowCore
 import SwiftUI
+
+/// A saved gesture Test Lab can open, for the header's gesture picker.
+struct TestLabGestureChoice: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+}
 
 struct SavedGestureTestView: View {
     @StateObject private var test: SavedGestureTestModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.controlActiveState) private var controlActiveState
+    private let definitionID: UUID
+    private let choices: [TestLabGestureChoice]
+    private let onChoose: (UUID) -> Void
 
-    init(appModel: AppModel, definitionID: UUID) {
+    init(
+        appModel: AppModel,
+        definitionID: UUID,
+        choices: [TestLabGestureChoice] = [],
+        onChoose: @escaping (UUID) -> Void = { _ in }
+    ) {
         _test = StateObject(
             wrappedValue: SavedGestureTestModel(
                 appModel: appModel,
                 definitionID: definitionID
             )
         )
+        self.definitionID = definitionID
+        self.choices = choices
+        self.onChoose = onChoose
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
-                if test.needsRequalification {
-                    requalificationNotice
-                }
-                workspace
-                attemptLog
-                Label(
-                    "Test Lab uses exclusive non-executing input. It stores only the bounded results shown below, never touch paths.",
-                    systemImage: "hand.raised.fill"
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        StudioPage(
+            "Test Lab",
+            subtitle: "Try a saved gesture and a near miss. Nothing runs while you test.",
+            status: { headerStatus }
+        ) {
+            if test.needsRequalification {
+                requalificationNotice
             }
-            .padding(24)
+            StudioWorkspace {
+                canvas
+            } panel: {
+                panel
+            }
+            attemptLog
+            StudioPrivacyFootnote(
+                text: "Test Lab keeps only the results listed here, never touch paths, and runs no actions."
+            )
         }
-        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
             test.setWindowActive(controlActiveState != .inactive)
             test.start(maximumFramesPerSecond: reduceMotion ? 30 : 60)
@@ -46,149 +64,138 @@ struct SavedGestureTestView: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Test Lab").font(.title2.weight(.semibold))
+    private var headerStatus: some View {
+        VStack(alignment: .trailing, spacing: KFSpacing.s) {
+            if choices.count > 1 {
+                Picker("Gesture", selection: Binding(get: { definitionID }, set: { onChoose($0) })) {
+                    ForEach(choices) { choice in
+                        Text(choice.name).tag(choice.id)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(width: KFLayout.menuControlWidth)
+            } else {
                 Text(test.definition?.displayName ?? "Unavailable gesture")
-                    .foregroundStyle(.secondary)
+                    .font(.kfRowTitle.weight(.medium))
             }
-            Spacer()
-            Label(
-                test.isInspecting ? "Actions disabled" : "Unavailable",
-                systemImage: test.isInspecting ? "checkmark.shield" : "exclamationmark.triangle"
-            )
-            .foregroundStyle(test.isInspecting ? Color.green : Color.orange)
+            TouchInputStatusLabel(isListening: test.isInspecting)
         }
     }
 
     private var requalificationNotice: some View {
         let negatives = test.requiredRequalificationNegatives
-        return Label {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Needs Retest").font(.callout.weight(.semibold))
+        let positives = test.requiredRequalificationPositives
+        let completed = test.requalificationPositivePasses + test.requalificationNegativePasses
+        return InlineBanner(
+            tone: .caution,
+            title: "Needs Retest",
+            message: negatives == 0
+                ? "Recognition changed since this gesture last passed. Pass \(positives) tests of the gesture in a row to turn it back on."
+                : "Recognition changed since this sequence last passed. Pass \(positives) tests of the gesture and \(negatives) near misses in a row to turn it back on."
+        ) {
+            VStack(alignment: .trailing, spacing: KFSpacing.xxs) {
+                ProgressView(value: Double(completed), total: Double(max(positives + negatives, 1)))
+                    .frame(width: 140)
+                    .accessibilityLabel("Retest progress")
                 Text(
-                    negatives == 0
-                        ? "Recognition changed since this gesture was last qualified. Pass \(test.requiredRequalificationPositives) intended tests in a row to qualify it again."
-                        : "Recognition changed since this sequence was last qualified. Pass \(test.requiredRequalificationPositives) intended tests and \(negatives) near misses in a row to qualify it again."
+                    "\(test.requalificationPositivePasses) of \(positives) gestures"
+                        + (negatives == 0 ? "" : ", \(test.requalificationNegativePasses) of \(negatives) near misses")
                 )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                Text(
-                    "Progress: \(test.requalificationPositivePasses) of \(test.requiredRequalificationPositives) intended"
-                        + (negatives == 0 ? "" : " • \(test.requalificationNegativePasses) of \(negatives) near misses")
-                )
-                .font(.caption.monospacedDigit())
+                .font(.kfRowDetail.monospacedDigit())
                 .foregroundStyle(.secondary)
             }
-        } icon: {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .foregroundStyle(Color.orange)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var workspace: some View {
-        HStack(alignment: .top, spacing: 18) {
-            VStack(alignment: .leading, spacing: 12) {
-                VirtualTrackpadView(
-                    snapshot: test.snapshot,
-                    trails: test.trails,
-                    showsTrails: !reduceMotion,
-                    accessibilityDescription: test.accessibilityDescription
-                )
-                Text(test.statusMessage)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            VStack(alignment: .leading, spacing: 14) {
-                Label(test.liveState, systemImage: "waveform.path.ecg")
-                    .font(.headline)
-                liveMetric
-                Divider()
-                Button("Test Intended Gesture") { test.arm(.shouldMatch) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!test.isInspecting || test.isArmed)
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: KFSpacing.m) {
+            VirtualTrackpadView(
+                snapshot: test.snapshot,
+                trails: test.trails,
+                showsTrails: !reduceMotion,
+                accessibilityDescription: test.accessibilityDescription
+            )
+            Text(test.statusMessage)
+                .font(.kfRowDetail)
+                .foregroundStyle(.secondary)
+        }
+        .padding(KFSpacing.l)
+        .kfCard()
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: KFSpacing.m) {
+            Text(test.liveState).font(.kfSectionHeader)
+            liveMetric
+            Divider()
+            Button("Test the Gesture") { test.arm(.shouldMatch) }
+                .buttonStyle(.borderedProminent)
+                .disabled(!test.isInspecting || test.isArmed)
+            VStack(alignment: .leading, spacing: KFSpacing.xxs) {
                 Button("Test a Near Miss") { test.arm(.shouldNotMatch) }
                     .disabled(!test.isInspecting || test.isArmed)
+                Text("Try something similar that should not trigger it.")
+                    .font(.kfRowDetail)
+                    .foregroundStyle(.secondary)
             }
-            .padding(18)
-            .frame(width: 250)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 15))
         }
+        .padding(KFSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kfCard()
     }
 
     private var attemptLog: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Attempt Log", systemImage: "list.bullet.clipboard")
-                    .font(.headline)
-                Spacer()
-                if !test.attempts.isEmpty {
-                    Button("Clear", action: test.clearAttempts)
-                }
-            }
+        SettingsSection("Attempts") {
             if test.attempts.isEmpty {
-                Text("No attempts yet.")
-                    .foregroundStyle(.secondary)
+                SettingsRow("No attempts yet", detail: "Results appear here after each test.")
             } else {
                 ForEach(Array(test.attempts.enumerated()), id: \.element.id) { index, attempt in
-                    HStack {
-                        Text("\(index + 1)").monospacedDigit().frame(width: 28, alignment: .leading)
-                        Text(attempt.expectation.title).frame(width: 130, alignment: .leading)
-                        Label(
-                            attempt.passed ? "Pass" : "Fail",
-                            systemImage: attempt.passed ? "checkmark.circle.fill" : "xmark.circle.fill"
-                        )
-                        .foregroundStyle(attempt.passed ? Color.green : Color.orange)
-                        Spacer()
-                        if let assessment = attempt.shapeAssessment {
-                            Text(
-                                "Similarity \(percent(assessment.similarity)) • needs \(percent(assessment.requiredSimilarity))"
-                            )
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                        } else {
-                            Text("Peak activation \(percent(attempt.peakProgress))")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                        if attempt.wasAmbiguous {
-                            Text("Ambiguous").font(.caption).foregroundStyle(Color.orange)
+                    SettingsRow("\(index + 1). \(attempt.expectation.title)", detail: score(attempt)) {
+                        HStack(spacing: KFSpacing.s) {
+                            if attempt.wasAmbiguous {
+                                StatusBadge("Ambiguous", tone: .caution)
+                            }
+                            StatusBadge(attempt.passed ? "Pass" : "Fail", tone: attempt.passed ? .positive : .caution)
                         }
                     }
                 }
             }
+        } accessory: {
+            if !test.attempts.isEmpty {
+                Button("Clear", action: test.clearAttempts).controlSize(.small)
+            }
         }
-        .padding(18)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 15))
     }
 
     @ViewBuilder
     private var liveMetric: some View {
         if test.usesReleaseTimeShapeEvaluation {
             if let assessment = test.liveShapeAssessment {
-                ProgressView(value: assessment.similarity)
-                    .tint(assessment.didMatch ? Color.green : Color.orange)
-                Text(
-                    "Shape similarity \(percent(assessment.similarity)) • pass at \(percent(assessment.requiredSimilarity))"
-                )
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                ProgressView(value: assessment.similarity) {
+                    Text("Shape match")
+                } currentValueLabel: {
+                    Text("\(percent(assessment.similarity)), passes at \(percent(assessment.requiredSimilarity))")
+                }
+                .tint(assessment.didMatch ? Color.green : Color.orange)
             } else {
-                Label("Complete the trace, then lift to evaluate", systemImage: "hand.raised")
-                    .font(.caption)
+                Text("Finish the shape, then lift your fingers to check it.")
+                    .font(.kfRowDetail)
                     .foregroundStyle(.secondary)
             }
         } else {
-            ProgressView(value: test.liveProgress)
-            Text("\(percent(test.liveProgress)) activation progress")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+            ProgressView(value: test.liveProgress) {
+                Text("Recognition progress")
+            } currentValueLabel: {
+                Text(percent(test.liveProgress))
+            }
         }
+    }
+
+    private func score(_ attempt: SavedGestureTestAttempt) -> String {
+        if let assessment = attempt.shapeAssessment {
+            return "Match \(percent(assessment.similarity)), needs \(percent(assessment.requiredSimilarity))"
+        }
+        return "Peak progress \(percent(attempt.peakProgress))"
     }
 
     private func percent(_ value: Double) -> String {
