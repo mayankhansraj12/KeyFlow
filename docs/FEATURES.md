@@ -300,13 +300,17 @@ mappings or during calibration are never handed back.
 
 ## Menu bar and runtime controls
 
-The menu-bar item can:
+The menu-bar menu starts with a status line, such as **KeyFlow Is Active** or
+**KeyFlow Is Paused** (with **Grant Accessibility Access…** when a permission is
+missing), and can:
 
-- open the existing KeyFlow window;
-- pause or resume all mappings;
+- pause or resume KeyFlow, or stop recording a shortcut;
+- open KeyFlow, its Shortcuts or Gestures page, or Gesture Studio;
 - check for updates, and offer an available or installed update;
-- reflect a selected touch/pointer-themed icon;
-- keep KeyFlow available when its Dock icon is hidden.
+- open Support, the Privacy Policy, or About KeyFlow.
+
+Its icon is the style chosen in General, and switches to a pause symbol while
+KeyFlow is paused. It keeps KeyFlow available when its Dock icon is hidden.
 
 When **Launch KeyFlow at login** is enabled, application launch initializes the
 saved configuration and input runtime directly from the application lifecycle.

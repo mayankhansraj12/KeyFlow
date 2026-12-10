@@ -86,6 +86,23 @@ struct RuntimeStatusPresentation: Equatable {
         }
     }
 
+    /// The disabled status line at the top of the menu-bar menu.
+    var menuTitle: String {
+        switch kind {
+        case .active, .activeWithoutTrackpad: "KeyFlow Is Active"
+        case .paused: "KeyFlow Is Paused"
+        case .recordingShortcut: "Paused While Recording a Shortcut"
+        case .loading, .starting: "Starting…"
+        case let .permissionRequired(permission): "Needs \(permission) Permission"
+        case .keyboardFailed: "Shortcuts Unavailable"
+        case .readOnly: "Settings Can't Be Saved"
+        }
+    }
+
+    /// The menu-bar icon while KeyFlow is paused or recording, replacing the
+    /// chosen icon so the state is visible without opening the menu.
+    static let pausedMenuBarSymbol = "pause.circle"
+
     var tone: KFStatusTone {
         switch kind {
         case .loading, .starting, .recordingShortcut: .info

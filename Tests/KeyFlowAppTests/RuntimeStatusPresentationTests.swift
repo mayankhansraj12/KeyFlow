@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 
 @testable import KeyFlowApp
@@ -71,5 +72,21 @@ struct RuntimeStatusPresentationTests {
         #expect(!status(recording: true).canTogglePause)
         #expect(!status(configuration: .loading).canTogglePause)
         #expect(status(paused: true).canTogglePause)
+    }
+
+    @Test("The menu status line uses Title Case and the paused icon exists on macOS 15")
+    func menuTitles() {
+        #expect(status().menuTitle == "KeyFlow Is Active")
+        #expect(status(trackpad: .unavailable(.defaultDeviceUnavailable)).menuTitle == "KeyFlow Is Active")
+        #expect(status(paused: true).menuTitle == "KeyFlow Is Paused")
+        #expect(status(recording: true).menuTitle == "Paused While Recording a Shortcut")
+        #expect(status(engine: .permissionRequired("Accessibility")).menuTitle == "Needs Accessibility Permission")
+        #expect(status(engine: .failed("x")).menuTitle == "Shortcuts Unavailable")
+        #expect(status(configuration: .readOnly(.changedByAnotherProcess)).menuTitle == "Settings Can't Be Saved")
+        #expect(status(configuration: .loading).menuTitle == "Starting…")
+        #expect(
+            NSImage(systemSymbolName: RuntimeStatusPresentation.pausedMenuBarSymbol, accessibilityDescription: nil)
+                != nil
+        )
     }
 }
