@@ -7,6 +7,12 @@ import SwiftUI
 struct MainWindowView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var navigator: MainWindowNavigator
+    @State private var isShowingOnboarding = false
+    private let onboardingState: any OnboardingStateStoring
+
+    init(onboardingState: any OnboardingStateStoring = UserDefaultsOnboardingState()) {
+        self.onboardingState = onboardingState
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -25,7 +31,20 @@ struct MainWindowView: View {
         .frame(minWidth: 860, minHeight: 560)
         .environment(\.keyFlowNavigate, KeyFlowNavigateAction { [navigator] in navigator.show($0) })
         .textSelection(.disabled)
-        .onAppear(perform: selectAvailablePage)
+        .onAppear(perform: evaluateOnboarding)
+        .onChange(of: model.configurationStatus) { _, _ in evaluateOnboarding() }
+        .sheet(isPresented: $isShowingOnboarding) {
+            OnboardingView(
+                finish: {
+                    onboardingState.hasCompleted = true
+                    isShowingOnboarding = false
+                },
+                addShortcut: {
+                    navigator.show(.shortcuts)
+                    model.addKeyboardMapping()
+                }
+            )
+        }
         // The single place that refreshes permissions; it restarts input after a change.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshPermissions()
@@ -59,7 +78,7 @@ struct MainWindowView: View {
             case .activity: ActivityView()
             case .permissions: PermissionsView()
             case .updates: UpdatesSettingsView()
-            case .about: AboutView()
+            case .about: AboutView(showWelcomeGuide: { isShowingOnboarding = true })
             }
         }
         // Editors are unavailable until the configuration has loaded, or while
@@ -67,11 +86,18 @@ struct MainWindowView: View {
         .disabled(locked)
     }
 
-    private func selectAvailablePage() {
-        guard !MainWindowView.availableSections.contains(navigator.selection),
-            let first = MainWindowView.availableSections.first
-        else { return }
-        navigator.show(first)
+    private func evaluateOnboarding() {
+        let decision = OnboardingPolicy.decision(
+            hasCompleted: onboardingState.hasCompleted,
+            configurationIsReady: model.configurationStatus == .ready,
+            isUntouchedConfiguration: model.revision == 0 && model.mappings.isEmpty
+                && model.gestureSettings == .default
+        )
+        switch decision {
+        case .present: isShowingOnboarding = true
+        case .markCompleted: onboardingState.hasCompleted = true
+        case .undecided, .none: break
+        }
     }
 }
 

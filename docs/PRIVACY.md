@@ -53,7 +53,7 @@ The app bundle declares why Screen Recording is requested through `NSScreenCaptu
 
 | API category | Reason | Use |
 |---|---|---|
-| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility and the software-update mode |
+| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility, the software-update mode, and whether the welcome guide was completed |
 | System boot time | `35F9.1` | `systemUptime` timestamps that time gestures and stamp synthesized media-key events |
 | File timestamps | `3B52.1` | Creation and modification dates in the screenshot folder you configured in macOS, to find the screenshot you just triggered and copy it to the folder you chose |
 
