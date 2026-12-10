@@ -81,8 +81,9 @@ already using them.
 - Mute / Unmute and Play / Pause use a multi-finger tap or physical click.
 - Screenshot and Custom Screenshot use a multi-finger tap or physical click.
 
-The interactive four-finger window switcher is enabled and customized
-separately in **Switcher**.
+The interactive four-finger window switcher is turned on and customized
+separately in **Window Switcher**. **Restore Defaults** in its toolbar resets
+its layout and appearance after you confirm.
 
 Gesture Studio, custom gestures, and trackpad calibration are new in KeyFlow
 0.2.0, which is not yet published. They are available only when you
