@@ -16,8 +16,9 @@ KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
-Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and Activity,
-Permissions, and Updates under KeyFlow. **Go** in the menu bar (⌘1–⌘9) opens a
+Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
+Permissions, Activity, and Updates under KeyFlow. **General** holds launch at
+login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
 a button to pause or resume it. A notice at the top of a page explains when its
 feature is waiting for a permission or the trackpad.
