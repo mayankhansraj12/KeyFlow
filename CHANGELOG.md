@@ -6,6 +6,14 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## Unreleased — 0.3.0
+
+### Changed
+
+- A redesigned interface: a sidebar main window with an Overview page,
+  consistent settings pages, a first-run welcome guide, and a clearer
+  menu-bar menu.
+
 ## 0.2.0 — 2026-12-11
 
 ### Added
