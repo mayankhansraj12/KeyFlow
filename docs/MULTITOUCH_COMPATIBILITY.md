@@ -61,7 +61,7 @@ Required outcomes:
 
 Do not label raw gestures stable until the matrix passes on physical hardware. A macOS beta or update that changes the private ABI blocks the raw provider for that OS until revalidated. Keyboard shortcuts and public gestures may still ship with raw gestures marked unavailable.
 
-A future remote compatibility service is intentionally not part of this
-manually updated release. Until a separately reviewed implementation is
+A remote compatibility service is intentionally not part of this release; a
+compatibility change ships as a new release through the in-app updater. Until a separately reviewed implementation is
 qualified, raw gestures remain explicitly experimental and compatibility is
 controlled by the bundled policy in each release.

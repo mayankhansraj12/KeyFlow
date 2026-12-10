@@ -20,7 +20,7 @@ outside the public repository.
   in the latest published release.
 - [Release notes for 0.2.0 (unreleased draft)](RELEASE_NOTES_0.2.0.md) — what
   the version in development adds.
-- [Update policy](UPDATE_POLICY.md) — how manual updates work.
+- [Update policy](UPDATE_POLICY.md) — how KeyFlow updates itself, and what it verifies first.
 
 ## For contributors
 

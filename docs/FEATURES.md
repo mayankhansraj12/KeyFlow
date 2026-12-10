@@ -285,6 +285,7 @@ The menu-bar item can:
 
 - open the existing KeyFlow window;
 - pause or resume all mappings;
+- check for updates, and offer an available or installed update;
 - reflect a selected touch/pointer-themed icon;
 - keep KeyFlow available when its Dock icon is hidden.
 
@@ -313,6 +314,35 @@ Configuration problems and recovery notices raised while the Sound Bar,
 Gesture Studio, or Trackpad Calibration window is frontmost are shown in that
 window as an alert, with **Open KeyFlow Window** where the main window offers
 more options. The banner at the top of the main window remains as well.
+
+## Software updates
+
+*New in 0.2.0 (unreleased).* KeyFlow updates itself from GitHub Releases, so a
+new version does not need a manual download. **Check for Updates…** in the
+menu-bar menu or the **Updates** tab looks right away; the Software Update
+window shows the new version and its release notes with **Install and
+Relaunch**, **Remind Me Later**, and **Skip This Version**.
+
+The Updates tab chooses what happens when a scheduled daily check finds a
+release:
+
+- **Don't check automatically** — only Check for Updates contacts GitHub.
+- **Check daily and ask before installing** (default) — the window appears
+  without taking focus from the app you are using; nothing is downloaded until
+  you choose Install.
+- **Download automatically, ask to relaunch** — the update is downloaded and
+  verified in the background, then KeyFlow asks to relaunch.
+- **Install updates automatically** — the update is downloaded, verified, and
+  installed in the background; the new version starts the next time KeyFlow
+  launches, or now if you choose **Relaunch to Finish Updating** in the menu.
+
+Before installing, KeyFlow verifies the release's Ed25519 signature, the
+download's SHA-256 checksum, and that the new app is signed by the same
+developer as the installed one, then swaps the two apps atomically. Settings,
+macOS permissions, and launch at login carry over; the replaced version is kept
+in `~/Library/Application Support/KeyFlow/Updates/Previous`. KeyFlow updates
+itself only from a folder you can write to, such as Applications; otherwise it
+explains how to update manually. See the [update policy](UPDATE_POLICY.md).
 
 ## Persistence and diagnostics
 

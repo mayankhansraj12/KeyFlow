@@ -51,6 +51,12 @@ coordinate remediation and disclosure through the private advisory.
   secrets, signs in a separate job that deletes the imported key files
   immediately, and accepts only release tags signed by a key listed in
   `.github/allowed_signers` (or the published OpenPGP release key).
+- The in-app updater installs only releases whose manifest is signed by a key
+  listed in the app's `KeyFlowUpdatePublicKeys`, whose download matches the
+  signed SHA-256, and whose app satisfies the installed copy's designated
+  requirement. It uses HTTPS only and sends no user data. Report a way to make
+  it install anything else as a vulnerability. See the
+  [update policy](docs/UPDATE_POLICY.md).
 - Raw multitouch uses an isolated compatibility bridge around an undocumented
   Apple framework and must fail open when unavailable.
 - Generated signing identities, credentials, build products, diagnostics, and

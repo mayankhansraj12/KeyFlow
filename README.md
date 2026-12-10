@@ -61,7 +61,13 @@ and ScreenCaptureKit.
   with a persistent four-finger gesture.
 - **Custom overlays** — personalize the Sound Bar and window-switcher
   appearance without mixing their settings.
+- **In-app updates** *(new in 0.2.0, unreleased)* — KeyFlow checks GitHub
+  Releases daily, shows what is new, and installs and relaunches itself after
+  verifying the release signature, checksum, and code signature. Choose in the
+  Updates tab whether it asks first (the default), downloads or installs
+  automatically, or never checks on its own.
 - **Local-first operation** — no account, analytics, advertising, or telemetry.
+  The only network request is the update check, which you can turn off.
 - **Safety by design** — input interception fails open, synthesized events are
   tagged, and all mappings can be paused from the menu bar.
 

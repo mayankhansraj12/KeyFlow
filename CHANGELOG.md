@@ -10,6 +10,13 @@ a download until it receives a date.
 
 ### Added
 
+- In-app software updates: KeyFlow checks GitHub Releases daily (or on
+  Check for Updates…), shows the release notes, and installs and relaunches
+  itself without a manual download. An Updates tab offers four modes, from no
+  automatic checks to fully automatic installs; the default asks first. Each
+  update must carry an Ed25519-signed manifest, match its SHA-256, and be
+  signed by the same certificate as the installed app before it replaces it
+  atomically; the previous version is kept.
 - Gesture Studio: capture-first creation of one-to-five-finger custom gestures
   (tap, physical click, hold, movement, pinch/spread, rotation, sequential lift,
   and free-form paths), Live Touch, a non-executing Test Lab, two/three-stage
@@ -32,6 +39,13 @@ a download until it receives a date.
 - Configuration schemas 21–24: optional calibration profile, custom-gesture
   definitions, verification level, and explicit per-shape match requirement
   (see `docs/decisions/0003-gesture-configuration-schemas-21-24.md`).
+
+### Release process
+
+- Releases publish a signed `KeyFlow-update.json` with the DMG and ZIP. The
+  Release workflow can sign with the KeyFlow release certificate (self-signed)
+  or a Developer ID, and the release policy now declares the GitHub Releases
+  update channel.
 
 ### Fixes
 
