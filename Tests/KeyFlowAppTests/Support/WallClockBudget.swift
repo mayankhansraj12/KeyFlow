@@ -11,3 +11,14 @@ let wallClockBudgetScale: Double = ProcessInfo.processInfo.environment["CI"] == 
 func wallClockBudget(_ duration: Duration) -> Duration {
     duration * wallClockBudgetScale
 }
+
+/// Times `body` `runs` times and returns the fastest run, so a busy machine
+/// slows some runs while a real regression slows every one.
+func fastestWallClockRun(runs: Int, _ body: () throws -> Void) rethrows -> Duration {
+    let clock = ContinuousClock()
+    var fastest = try clock.measure(body)
+    for _ in 1..<max(runs, 1) {
+        fastest = min(fastest, try clock.measure(body))
+    }
+    return fastest
+}

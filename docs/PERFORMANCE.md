@@ -1,6 +1,6 @@
 # Performance qualification
 
-Updated: 2026-11-03
+Updated: 2026-12-11
 
 ## Budgets
 
@@ -15,9 +15,10 @@ Updated: 2026-11-03
 | Native screenshot waiting | event-driven directory notification; no periodic polling wakeups |
 | In-memory thumbnails | 32 MB maximum and deadline-driven eviction 120 seconds after capture |
 | Input health | one lightweight check every 15 seconds (every 5 seconds while the keyboard tap is not running) that refreshes permission state and restarts input that stopped; wake and device-change restarts are debounced |
+| Keyboard shortcut matching | one dictionary lookup per key press through a prebuilt trigger index; no allocation, I/O, logging, or actor hop on the event tap thread |
 | Gesture Studio creation | one bounded family/path inference after the first complete release, then one bounded replay per accepted example after derivation; no native-callback classification, training loop, or polling |
 
-Automated tests enforce a generous two-second ceiling for 50,000 combined input/navigation policy iterations and 10,000 cached Core Audio adjustments. Recognizer-update, arbitration, and calibration-capture budgets are checked on the fastest of several short runs: parallel tests and other processes slow some runs, while a real regression slows every run, the fastest included. On GitHub-hosted runners (`CI=true`), whose shared virtual machines vary by tens of percent between runs, these wall-clock budgets get a fixed threefold allowance. These are regression tripwires, not substitutes for Instruments measurements on release hardware.
+Keyboard matching has two tripwires: 100,000 mixed events through the Core trigger engine in under 200 ms, and 10,000 real key events through the event tap handler in under 200 ms in a debug build. Automated tests enforce a generous two-second ceiling for 50,000 combined input/navigation policy iterations and 10,000 cached Core Audio adjustments. Recognizer-update, arbitration, and calibration-capture budgets are checked on the fastest of several short runs: parallel tests and other processes slow some runs, while a real regression slows every run, the fastest included. On GitHub-hosted runners (`CI=true`), whose shared virtual machines vary by tens of percent between runs, these wall-clock budgets get a fixed threefold allowance. These are regression tripwires, not substitutes for Instruments measurements on release hardware.
 
 Wall-clock budget tests are named with the `performanceBudget` prefix. They run
 only in the normal, uninstrumented suite (`Scripts/test.sh all`). The
