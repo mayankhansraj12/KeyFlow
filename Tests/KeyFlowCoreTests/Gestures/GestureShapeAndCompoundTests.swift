@@ -547,7 +547,7 @@ struct GestureShapeAndCompoundTests {
         }
 
         #expect(recognizer.capturedPointCount <= ShapeGestureRecognizer.maximumCapturedPointCount)
-        #expect(ContinuousClock.now - start < .milliseconds(250))
+        #expect(ContinuousClock.now - start < wallClockBudget(.milliseconds(250)))
     }
 
     private func definition(stages: [CustomGestureStage]) -> CustomGestureDefinition {

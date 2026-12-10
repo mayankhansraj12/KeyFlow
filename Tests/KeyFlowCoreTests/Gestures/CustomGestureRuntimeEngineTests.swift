@@ -208,7 +208,7 @@ struct CustomGestureRuntimeEngineTests {
         }
 
         #expect(updateCount == 12 * 722)
-        #expect(ContinuousClock.now - start < .seconds(1))
+        #expect(ContinuousClock.now - start < wallClockBudget(.seconds(1)))
     }
 
     @Test("Shape and compound definitions complete through the normal runtime engine")

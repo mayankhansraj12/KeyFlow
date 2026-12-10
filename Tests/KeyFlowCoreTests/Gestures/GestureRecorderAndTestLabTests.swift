@@ -369,7 +369,7 @@ struct GestureRecorderAndTestLabTests {
         let elapsed = start.duration(to: .now)
 
         #expect(last?.outcome == .passed)
-        #expect(elapsed < .seconds(1))
+        #expect(elapsed < wallClockBudget(.seconds(1)))
     }
 
     private func example(

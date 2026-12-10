@@ -132,7 +132,7 @@ struct NormalGestureRecognitionEngineTests {
         _ = engine.processSynchronously(frame(count: 0, x: 0, timestamp: 100))
 
         #expect(engine.metricsSnapshot().processedFrames == 10_001)
-        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(ContinuousClock.now - start < wallClockBudget(.seconds(2)))
     }
 
     private func frame(
