@@ -21,7 +21,7 @@ final class KeyboardEngine: @unchecked Sendable {
     private var customGestureSuppressionFingerCount: Int?
     private var suppressedMouseUps = MouseUpSuppressionTable()
     private var clickRedelivery = ConsumedClickRedelivery()
-    private var consumedKeyCodes: Set<UInt16> = []
+    private var keyboardTrigger = KeyboardTriggerEngine()
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
     var eventTap: CFMachPort?
@@ -128,9 +128,15 @@ final class KeyboardEngine: @unchecked Sendable {
             guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
                 return passThrough
             }
-            let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-            let wasConsumed = lock.withLock { consumedKeyCodes.remove(keyCode) != nil }
-            return wasConsumed ? nil : passThrough
+            let input = KeyInputEvent(
+                phase: .up,
+                keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
+                timestamp: now
+            )
+            let decision = lock.withLock {
+                keyboardTrigger.handle(input, index: snapshot.keyboardIndex, mappings: [], isPaused: paused)
+            }
+            return decision.disposition == .swallow ? nil : passThrough
         }
 
         if Self.systemGestureEventTypes.contains(type.rawValue) {
@@ -182,29 +188,27 @@ final class KeyboardEngine: @unchecked Sendable {
         }
 
         guard type == .keyDown else { return passThrough }
-        lock.withLock { clickRedelivery.invalidate() }
-
-        let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
-            // Autorepeat never fires a mapping again; a consumed chord stays
-            // swallowed for as long as its key is held.
-            let isHeld = lock.withLock { consumedKeyCodes.contains(keyCode) }
-            return isHeld ? nil : passThrough
+        let input = KeyInputEvent(
+            phase: .down,
+            keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
+            modifiers: ModifierKeys(cgEventFlags: event.flags),
+            isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+            timestamp: now
+        )
+        let decision = lock.withLock {
+            clickRedelivery.invalidate()
+            return keyboardTrigger.handle(
+                input,
+                index: state.snapshot.keyboardIndex,
+                mappings: state.snapshot.keyboardMappings,
+                isPaused: false
+            )
         }
-        let modifiers = ModifierKeys(cgEventFlags: event.flags)
-        guard let mapping = state.snapshot.matchKeyboard(keyCode: keyCode, modifiers: modifiers)
-        else {
-            lock.withLock { _ = consumedKeyCodes.remove(keyCode) }
-            return passThrough
+        if let position = decision.firedRuleIndex {
+            let mapping = state.snapshot.keyboardMappings[Int(position)]
+            executionQueue.async { [onMatch] in onMatch(mapping) }
         }
-
-        executionQueue.async { [onMatch] in onMatch(mapping) }
-        guard mapping.consumesKeyboardInput else {
-            lock.withLock { _ = consumedKeyCodes.remove(keyCode) }
-            return passThrough
-        }
-        lock.withLock { _ = consumedKeyCodes.insert(keyCode) }
-        return nil
+        return decision.disposition == .swallow ? nil : passThrough
     }
 
     /// The custom candidate the most recent consumed gesture click went to
@@ -318,7 +322,7 @@ final class KeyboardEngine: @unchecked Sendable {
     func clearTransientSuppression() {
         suppressedMouseUps.removeAll()
         clickRedelivery.invalidate()
-        consumedKeyCodes.removeAll()
+        keyboardTrigger.resetTransientState()
         systemGestureLatch.reset()
     }
 }
