@@ -13,30 +13,37 @@ struct SoftwareUpdatePromptView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
+        VStack(alignment: .leading, spacing: KFSpacing.l) {
+            HStack(alignment: .top, spacing: KFSpacing.l) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: 56, height: 56)
+                    .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(presentation.title)
-                        .font(.title3.weight(.semibold))
-                    Text(presentation.message)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: KFSpacing.xs) {
+                    Text(presentation.title).font(.kfHero)
+                    if !isFailed {
+                        Text(presentation.message)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+            }
+            if case let .failed(reason) = updates.state {
+                InlineBanner(tone: .critical, title: "The update was not installed", message: reason)
             }
             progress
             if let notes = SoftwareUpdatePresentation.releaseNotes(for: updates.state) {
-                ScrollView {
-                    Text(notes)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .padding(10)
+                VStack(alignment: .leading, spacing: KFSpacing.s) {
+                    Text("What's New").font(.kfSectionHeader)
+                    ScrollView {
+                        Text(notes)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .padding(KFSpacing.m)
+                    }
+                    .frame(minHeight: 140, maxHeight: 260)
+                    .kfCard()
                 }
-                .frame(minHeight: 140, maxHeight: 260)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
             }
             HStack {
                 leadingActions
@@ -44,17 +51,27 @@ struct SoftwareUpdatePromptView: View {
                 trailingActions
             }
         }
-        .padding(20)
+        .padding(KFSpacing.xl)
         .frame(width: 520)
+    }
+
+    private var isFailed: Bool {
+        if case .failed = updates.state { return true }
+        return false
     }
 
     @ViewBuilder
     private var progress: some View {
         switch updates.state {
         case .checking, .installing:
-            ProgressView().progressViewStyle(.linear)
+            ProgressView(presentation.title).progressViewStyle(.linear)
         case let .downloading(_, fraction):
-            ProgressView(value: fraction).progressViewStyle(.linear)
+            ProgressView(value: fraction) {
+                Text("Downloading")
+            } currentValueLabel: {
+                Text("\(Int((fraction * 100).rounded()))%").monospacedDigit()
+            }
+            .progressViewStyle(.linear)
         default:
             EmptyView()
         }

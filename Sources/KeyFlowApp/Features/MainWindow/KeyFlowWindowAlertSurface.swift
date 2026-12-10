@@ -47,8 +47,10 @@ final class KeyFlowWindowAlertSurface: ConfigurationAlertSurface {
     ) -> Bool {
         guard let target = keyKeyFlowWindow else { return false }
         let panel = NSAlert()
-        panel.messageText = "KeyFlow"
-        panel.informativeText = alert.message
+        let text = AlertTextLayout.split(alert.message)
+        panel.alertStyle = alert.source == .error ? .warning : .informational
+        panel.messageText = text.title
+        panel.informativeText = text.detail
         panel.addButton(withTitle: "OK")
         let offersMainWindow = alert.offersMainWindow && target.role == .auxiliary
         if offersMainWindow {
