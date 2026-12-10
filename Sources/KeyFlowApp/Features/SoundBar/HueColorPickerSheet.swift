@@ -37,23 +37,32 @@ struct HueColorPickerSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 3) {
-                Text("Custom Sound Bar Hue")
-                    .font(.headline)
+                Text("Custom Color")
+                    .font(.kfSectionHeader)
                 Text("Choose a hue and saturation, then adjust brightness.")
-                    .font(.caption)
+                    .font(.kfRowDetail)
                     .foregroundStyle(.secondary)
             }
 
             HueSaturationWheel(hue: $hue, saturation: $saturation, brightness: brightness)
                 .frame(width: 230, height: 230)
+                .accessibilityHidden(true)
 
-            HStack(spacing: 10) {
-                Image(systemName: "sun.min")
-                    .foregroundStyle(.secondary)
-                Slider(value: $brightness, in: 0.15...1)
-                Image(systemName: "sun.max.fill")
-                    .foregroundStyle(.secondary)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text("Hue").foregroundStyle(.secondary)
+                    Slider(value: $hue, in: 0...1).accessibilityLabel("Hue")
+                }
+                GridRow {
+                    Text("Saturation").foregroundStyle(.secondary)
+                    Slider(value: $saturation, in: 0...1).accessibilityLabel("Saturation")
+                }
+                GridRow {
+                    Text("Brightness").foregroundStyle(.secondary)
+                    Slider(value: $brightness, in: 0.15...1).accessibilityLabel("Brightness")
+                }
             }
+            .font(.kfRowDetail)
 
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 7)

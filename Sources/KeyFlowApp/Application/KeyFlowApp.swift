@@ -24,14 +24,6 @@ struct KeyFlowApp: App {
             )
         }
 
-        Window("Sound Bar", id: "sound-bar-settings") {
-            SoundBarSettingsView()
-                .environmentObject(applicationDelegate.model)
-                .keyFlowWindow(.auxiliary, alerts: applicationDelegate.windowAlerts)
-        }
-        .defaultSize(width: 700, height: 520)
-        .windowResizability(.contentSize)
-
         Window("Gesture Calibration", id: KeyFlowWindowID.calibration) {
             GestureCalibrationWindow(
                 appModel: applicationDelegate.model,
