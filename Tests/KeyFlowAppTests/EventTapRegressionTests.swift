@@ -45,6 +45,31 @@ struct EventTapRegressionTests {
         #expect(engine.handle(type: .rightMouseUp, event: try mouse(.rightMouseUp, number: 10)) != nil)
     }
 
+    @Test("A mouse-up KeyFlow posted itself passes and leaves the real click's pairing armed")
+    func syntheticMouseUpPassesFirst() throws {
+        let engine = clickEngine(consumingFingerCount: 3)
+        engine.setGestureContactCount(3)
+        #expect(engine.handle(type: .leftMouseDown, event: try mouse(.leftMouseDown, number: 50)) == nil)
+        let synthetic = try mouse(.leftMouseUp, number: 50)
+        synthetic.setIntegerValueField(.eventSourceUserData, value: 9_700)
+        #expect(engine.handle(type: .leftMouseUp, event: synthetic) != nil)
+        #expect(engine.handle(type: .leftMouseUp, event: try mouse(.leftMouseUp, number: 50)) == nil)
+    }
+
+    @Test("A tap disabled by user input also forgets held chords and pairings")
+    func userInputDisableResets() throws {
+        let engine = KeyboardEngine(
+            syntheticMarker: 9_704,
+            onMatch: { _ in },
+            onStatus: { _ in },
+            onGestureClick: { _, _ in false }
+        )
+        engine.update(snapshot: RuntimeSnapshot(configuration: .init(mappings: [shortcut()])))
+        #expect(engine.handle(type: .keyDown, event: try key(40, down: true)) == nil)
+        _ = engine.handle(type: .tapDisabledByUserInput, event: try key(40, down: true))
+        #expect(engine.handle(type: .keyUp, event: try key(40, down: false)) != nil)
+    }
+
     @Test("A stale pairing expires and a new press replaces it")
     func pairingExpiry() {
         var table = MouseUpSuppressionTable()

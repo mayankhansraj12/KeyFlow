@@ -121,13 +121,16 @@ final class KeyboardEngine: @unchecked Sendable {
             return passThrough
         }
 
+        // Events KeyFlow posts itself pass before any pairing or matching, so a
+        // replayed mouse-up can never take the pairing of a real click.
+        guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
+            return passThrough
+        }
+
         if type == .leftMouseUp || type == .rightMouseUp {
             return handleMouseUp(type: type, event: event, timestamp: now)
         }
         if type == .keyUp {
-            guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
-                return passThrough
-            }
             let input = KeyInputEvent(
                 phase: .up,
                 keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
@@ -150,10 +153,6 @@ final class KeyboardEngine: @unchecked Sendable {
                 fingerCount: contactLatch.effectiveFingerCount(at: now),
                 calibrationPolicy: calibrationInputPolicy
             )
-        }
-
-        guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
-            return passThrough
         }
 
         guard !state.paused else { return passThrough }
