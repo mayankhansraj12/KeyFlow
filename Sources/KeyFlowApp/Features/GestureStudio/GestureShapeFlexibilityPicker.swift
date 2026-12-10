@@ -38,6 +38,9 @@ enum GestureShapeFlexibility: String, CaseIterable, Identifiable {
         }
     }
 
+    /// One sentence describing the current choice, for a section footer.
+    var summary: String { "\(title): \(explanation.prefix(1).lowercased())\(explanation.dropFirst())" }
+
     var systemImage: String {
         switch self {
         case .taught: "ruler"
@@ -48,70 +51,47 @@ enum GestureShapeFlexibility: String, CaseIterable, Identifiable {
     }
 }
 
+/// Position, size, and angle as three rows for a `SettingsSection`. Pair it
+/// with `GestureShapeFlexibility.summary` as the section footer.
 struct GestureShapeFlexibilityPicker: View {
     @Binding var selection: GestureShapeFlexibility
     var unavailable: Set<GestureShapeFlexibility> = []
     var onUnavailableSelection: ((GestureShapeFlexibility) -> Void)?
 
     var body: some View {
-        VStack(spacing: 0) {
-            propertyRow(
-                title: "Position",
-                explanation: "Recognize the path anywhere on the trackpad.",
-                systemImage: "location.slash",
-                restriction: nil
-            ) {
-                Label("Anywhere", systemImage: "checkmark.circle.fill")
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(Color.green)
-            }
-            Divider().padding(.leading, 44)
-            propertyRow(
-                title: "Size",
-                explanation: "Choose whether the path must keep its taught dimensions.",
-                systemImage: "arrow.up.left.and.arrow.down.right",
-                restriction: scaleRestriction
-            ) {
-                Picker("Size", selection: scaleInvariant) {
-                    Text("Taught size").tag(false)
-                    Text("Any size").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 220)
-            }
-            Divider().padding(.leading, 44)
-            propertyRow(
-                title: "Orientation",
-                explanation: "Choose whether the path matches at its taught angle or across the full 360°.",
-                systemImage: "rotate.right",
-                restriction: rotationRestriction
-            ) {
-                Picker("Orientation", selection: rotationInvariant) {
-                    Text("Taught angle").tag(false)
-                    Text("Any angle (360°)").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 250)
-            }
+        SettingsRow(
+            "Position",
+            detail: "Recognized anywhere on the trackpad.",
+            systemImage: "location.slash"
+        ) {
+            StatusLabel("Anywhere", tone: .positive)
         }
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.secondary.opacity(0.18), lineWidth: 1)
+        SettingsRow(
+            "Size",
+            detail: scaleRestriction ?? "Whether the path must keep its taught size.",
+            systemImage: "arrow.up.left.and.arrow.down.right"
+        ) {
+            Picker("Size", selection: scaleInvariant) {
+                Text("As Taught").tag(false)
+                Text("Any Size").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: KFLayout.segmentedMaxWidth)
         }
-        HStack(spacing: 8) {
-            Image(systemName: selection.systemImage)
-                .foregroundStyle(Color.accentColor)
-            Text(selection.title)
-                .font(.callout.weight(.semibold))
-            Text("— \(selection.explanation)")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Spacer()
+        SettingsRow(
+            "Angle",
+            detail: rotationRestriction ?? "Whether the path must keep its taught angle.",
+            systemImage: "rotate.right"
+        ) {
+            Picker("Angle", selection: rotationInvariant) {
+                Text("As Taught").tag(false)
+                Text("Any Angle").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: KFLayout.segmentedMaxWidth)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var scaleInvariant: Binding<Bool> {
@@ -133,7 +113,7 @@ struct GestureShapeFlexibilityPicker: View {
             isScaleInvariant: false,
             isRotationInvariant: selection.isRotationInvariant
         )
-        return unavailable.contains(taughtSize) ? "Taught size requires re-teaching" : nil
+        return unavailable.contains(taughtSize) ? "Keeping the taught size needs new examples." : nil
     }
 
     private var rotationRestriction: String? {
@@ -141,7 +121,7 @@ struct GestureShapeFlexibilityPicker: View {
             isScaleInvariant: selection.isScaleInvariant,
             isRotationInvariant: false
         )
-        return unavailable.contains(taughtOrientation) ? "Taught angle requires re-teaching" : nil
+        return unavailable.contains(taughtOrientation) ? "Keeping the taught angle needs new examples." : nil
     }
 
     private var rotationInvariant: Binding<Bool> {
@@ -164,36 +144,5 @@ struct GestureShapeFlexibilityPicker: View {
         } else {
             selection = option
         }
-    }
-
-    private func propertyRow<Control: View>(
-        title: String,
-        explanation: String,
-        systemImage: String,
-        restriction: String?,
-        @ViewBuilder control: () -> Control
-    ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.medium))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 32, height: 32)
-                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.callout.weight(.semibold))
-                Text(explanation)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if let restriction {
-                    Text(restriction)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Color.orange)
-                }
-            }
-            Spacer(minLength: 12)
-            control()
-        }
-        .padding(12)
     }
 }

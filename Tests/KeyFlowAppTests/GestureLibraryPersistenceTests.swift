@@ -232,6 +232,35 @@ struct GestureLibraryPersistenceTests {
         #expect(ImageRenderer(content: editor).cgImage != nil)
     }
 
+    @Test("The Library inspector renders enabled, off, and shape gestures in every variant")
+    func inspectorVariants() async throws {
+        var off = qualifiedDefinition()
+        off.id = UUID()
+        off.displayName = "Off Gesture"
+        off.isEnabled = false
+        var settings = GestureSettings.default
+        settings.customGestures = [qualifiedDefinition(), off, try qualifiedShapeDefinition()]
+        let appModel = AppModel(
+            repository: GestureLibraryConfigurationStore(
+                configuration: KeyFlowConfiguration(gestureSettings: settings)),
+            permissionService: ActionAreaPermissionService(),
+            loginItemService: ActionAreaLoginItemService(),
+            runtime: MockRuntimeController()
+        )
+        await appModel.startIfNeeded()
+        let library = GestureLibraryModel(appModel: appModel)
+        library.reload()
+        #expect(library.definitions.count == 3)
+        for definition in library.definitions {
+            library.selectedDefinitionID = definition.id
+            let view = GestureLibraryView(library: library, onCreate: {}, onTest: { _ in }, onReteach: { _ in })
+            for variant in renderVariants {
+                let size = renderedFittingSize(of: view, size: variant.size, appearance: variant.appearance)
+                #expect(size.height > 0)
+            }
+        }
+    }
+
     @Test("Only one enabled gesture can own an early reservation domain")
     func earlyReservationOwnership() async throws {
         var owner = qualifiedDefinition()
