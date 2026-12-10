@@ -20,6 +20,19 @@ a download until it receives a date.
   separate Sound Bar settings window is gone.
 - Trackpad Calibration, Software Update, and alert windows share the new
   layout; release notes render headings and bullets.
+- Keyboard shortcuts are matched through a prebuilt index in a tested Core
+  engine, with key-path performance budgets.
+
+### Added
+
+- KeyFlow explains when another app's Secure Input (a password field or
+  Terminal's Secure Keyboard Entry) stops keyboard shortcuts, on Overview and
+  in General, and clears any half-finished shortcut when it turns on.
+
+### Fixed
+
+- A click KeyFlow hands back to an app can no longer take the place of a
+  real click's release.
 
 ## 0.2.0 — 2026-12-11
 

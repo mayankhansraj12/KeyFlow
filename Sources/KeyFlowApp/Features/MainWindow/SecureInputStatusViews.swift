@@ -1,0 +1,39 @@
+import SwiftUI
+
+extension EnvironmentValues {
+    /// The app's Secure Input monitor. Absent in previews and render tests,
+    /// where the Secure Input views draw nothing.
+    @Entry var secureInputMonitor: SecureInputMonitor?
+}
+
+/// The Overview notice shown while Secure Input hides key presses.
+struct SecureInputBanner: View {
+    @ObservedObject var monitor: SecureInputMonitor
+
+    var body: some View {
+        if monitor.isSecureInputOn {
+            InlineBanner(
+                tone: .caution,
+                title: "Keyboard shortcuts unavailable",
+                message: "Another app turned on Secure Input, for example a password field or Terminal's "
+                    + "Secure Keyboard Entry, so macOS hides key presses. Shortcuts work again when it turns off."
+            )
+        }
+    }
+}
+
+/// The General page's Secure Input row.
+struct SecureInputStatusRow: View {
+    @ObservedObject var monitor: SecureInputMonitor
+
+    var body: some View {
+        SettingsRow(
+            "Secure Input",
+            detail: monitor.isSecureInputOn
+                ? "On in another app. Keyboard shortcuts can't see key presses until it turns off."
+                : "Off. KeyFlow checks once a second and learns only whether it is on."
+        ) {
+            StatusLabel(monitor.isSecureInputOn ? "On" : "Off", tone: monitor.isSecureInputOn ? .caution : .positive)
+        }
+    }
+}

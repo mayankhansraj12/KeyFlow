@@ -21,6 +21,12 @@
 - **Calmer windows.** Trackpad Calibration, Software Update, and alerts share
   the same layout, with readable release notes and labelled progress.
 
+- **Secure Input, explained.** When a password field or Terminal's Secure
+  Keyboard Entry hides key presses, Overview says so instead of leaving
+  shortcuts silently unresponsive, and no half-pressed shortcut stays stuck.
+- **A faster, measured keyboard path.** Shortcuts are looked up through a
+  prebuilt index, with performance budgets enforced by tests.
+
 ## Changes worth knowing
 
 - The Sound Bar and Gesture Studio settings now open as pages in the main
