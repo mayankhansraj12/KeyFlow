@@ -34,7 +34,7 @@ struct MainWindowView: View {
 
     /// Pages that exist in this build, in sidebar order.
     static let availableSections: [MainSection] = [
-        .shortcuts, .gestures, .windowSwitcher, .activity, .permissions, .updates,
+        .overview, .shortcuts, .gestures, .windowSwitcher, .activity, .permissions, .updates,
     ]
 
     private var banners: some View {
@@ -50,6 +50,7 @@ struct MainWindowView: View {
         let locked = section.requiresEditableConfiguration && !model.isConfigurationEditable
         Group {
             switch section {
+            case .overview: OverviewView()
             case .shortcuts: MappingsView()
             case .gestures: GestureSettingsView()
             case .windowSwitcher: WindowSwitcherSettingsView()

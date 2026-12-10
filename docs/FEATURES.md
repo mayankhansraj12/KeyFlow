@@ -11,7 +11,11 @@ models are implemented.
 
 ## Main window
 
-*New in 0.3.0.* The main window lists its pages in a sidebar: Shortcuts under
+*New in 0.3.0.* The main window opens on **Overview**, which shows whether
+KeyFlow is active, anything that needs your attention (such as a missing
+permission or a shortcut conflict) with a button to fix it, a card for each
+feature, quick switches for the most-used settings, and recent activity. The
+other pages are listed in a sidebar: Shortcuts under
 Keyboard; Gestures and Window Switcher under Trackpad; and Activity,
 Permissions, and Updates under KeyFlow. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
