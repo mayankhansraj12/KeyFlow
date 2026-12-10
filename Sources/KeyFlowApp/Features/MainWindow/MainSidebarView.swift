@@ -38,7 +38,7 @@ struct MainSidebarView: View {
     private func badge(for section: MainSection) -> Int {
         switch section {
         case .permissions:
-            !model.accessibilityGranted || !model.postEventGranted ? 1 : 0
+            PermissionPresentation.missingRequiredCount(for: model.permissionStatus)
         case .updates:
             SoftwareUpdatePresentation.menuItemTitle(for: updates.state) == nil ? 0 : 1
         default:

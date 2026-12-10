@@ -31,10 +31,10 @@ use **System Settings → Privacy & Security → Open Anyway**.
 
 Open KeyFlow's **Permissions** page in the sidebar.
 
-Choose **Request Access** for a permission. macOS shows its prompt the first
-time; if no prompt appears, choose **Request Access** again to open System
+Choose **Grant Access…** for a permission. macOS shows its prompt the first
+time; if no prompt appears, choose **Grant Access…** again to open System
 Settings, enable KeyFlow in the requested list, then return to KeyFlow and
-choose **Refresh Permission Status**. KeyFlow also retries its input shortly
+choose **Refresh Status** in the toolbar. KeyFlow also retries its input shortly
 after a missing permission is granted.
 
 ### Accessibility
