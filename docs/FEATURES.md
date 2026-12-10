@@ -248,7 +248,8 @@ never miss one.
 
 Trackpad Calibration tunes the thresholds of KeyFlow's fixed gestures to your
 trackpad and hand. It can make swipes more responsive as well as more
-deliberate.
+deliberate. Start it from the **Calibration** page: choose Quick or Full, then
+**Start Calibration** opens the guided Trackpad Calibration window.
 
 - **Full** runs 22 controls: resting one to five fingers, three- to
   five-finger taps and clicks, four sweeps per axis, two diagonal controls,
@@ -275,8 +276,12 @@ thresholds in place. Removing a saved calibration is a separate, explicit
 usable sample, the session stops there and offers the same choices; nothing is
 applied.
 
-Gesture settings show the calibration status and quality, recommend a review
-after a macOS update, and offer **Reset Calibration to Defaults**.
+The Calibration page shows the calibration status and quality, recommends a
+review after a macOS update, and offers **Reset Calibration to Defaults**.
+
+The **Custom Gestures** page lists every saved gesture with its fingers,
+behavior, and status (Ready, Off, Needs Retest, Draft, or Unavailable). Choosing
+a gesture opens it in Gesture Studio, and **New Gesture** opens the creator.
 
 Raw examples and calibration frames remain in bounded memory; only validated
 gesture definitions or derived calibration thresholds are saved.

@@ -6,6 +6,7 @@ struct KeyFlowApp: App {
     @NSApplicationDelegateAdaptor(KeyFlowApplicationDelegate.self) private var applicationDelegate
     @StateObject private var gestureCalibrationLaunch = GestureCalibrationLaunchContext()
     @StateObject private var navigator = MainWindowNavigator()
+    @StateObject private var studioLaunch = GestureStudioLaunchContext()
 
     var body: some Scene {
         Window("KeyFlow", id: KeyFlowWindowID.main) {
@@ -13,6 +14,8 @@ struct KeyFlowApp: App {
                 .environmentObject(applicationDelegate.model)
                 .environmentObject(applicationDelegate.softwareUpdate)
                 .environmentObject(navigator)
+                .environmentObject(gestureCalibrationLaunch)
+                .environmentObject(studioLaunch)
                 .keyFlowWindow(.main, alerts: applicationDelegate.windowAlerts)
         }
         .defaultSize(width: 1000, height: 680)
@@ -24,7 +27,7 @@ struct KeyFlowApp: App {
             )
         }
 
-        Window("Gesture Calibration", id: KeyFlowWindowID.calibration) {
+        Window("Trackpad Calibration", id: KeyFlowWindowID.calibration) {
             GestureCalibrationWindow(
                 appModel: applicationDelegate.model,
                 mode: gestureCalibrationLaunch.requestedMode
@@ -35,7 +38,7 @@ struct KeyFlowApp: App {
         .defaultSize(width: 760, height: 600)
 
         Window("Gesture Studio", id: KeyFlowWindowID.gestureStudio) {
-            GestureStudioWindow(appModel: applicationDelegate.model)
+            GestureStudioWindow(appModel: applicationDelegate.model, launch: studioLaunch)
                 .environmentObject(applicationDelegate.model)
                 .environmentObject(gestureCalibrationLaunch)
                 .keyFlowWindow(.auxiliary, alerts: applicationDelegate.windowAlerts)

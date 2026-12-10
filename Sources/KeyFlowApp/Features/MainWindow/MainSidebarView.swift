@@ -39,6 +39,10 @@ struct MainSidebarView: View {
         switch section {
         case .permissions:
             PermissionPresentation.missingRequiredCount(for: model.permissionStatus)
+        case .customGestures:
+            model.gestureSettings.customGestures.filter {
+                CustomGesturesSettingsView.status(for: $0).text == "Needs Retest"
+            }.count
         case .updates:
             SoftwareUpdatePresentation.menuItemTitle(for: updates.state) == nil ? 0 : 1
         default:

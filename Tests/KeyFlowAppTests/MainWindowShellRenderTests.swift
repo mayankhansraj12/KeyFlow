@@ -12,6 +12,8 @@ struct MainWindowShellRenderTests {
             .environmentObject(model)
             .environmentObject(SoftwareUpdateController.unavailable("Tests."))
             .environmentObject(navigator)
+            .environmentObject(GestureCalibrationLaunchContext())
+            .environmentObject(GestureStudioLaunchContext())
     }
 
     @Test("Every available page renders inside the shell in light and dark at both sizes")
