@@ -16,7 +16,7 @@ struct CalibrationSessionRegressionTests {
 
         _ = machine.handle(.start(sessionID: sessionID))
         _ = machine.handle(.preflightSucceeded(machine.state.context!))
-        complete(&machine, with: accepted)
+        try complete(&machine, with: accepted)
         _ = machine.handle(.continueAfterFeedback(machine.state.context!))
         _ = machine.handle(.beginCollection(machine.state.context!))
         let failed = try GestureCalibrationMeasurement(trial: lastTry, frames: [])
@@ -35,14 +35,14 @@ struct CalibrationSessionRegressionTests {
     }
 
     @Test("Keeping current settings never persists and reports its own outcome (CA-6, CA-13)")
-    func keepCurrentIsDistinctFromDefaults() {
-        var machine = reviewingMachine()
+    func keepCurrentIsDistinctFromDefaults() throws {
+        var machine = try reviewingMachine()
         let kept = machine.handle(.keepCurrent(machine.state.context!))
 
         #expect(kept.state == .completed(kept.state.context!, .keptCurrentSettings))
         #expect(!kept.effects.contains { if case .persist = $0 { true } else { false } })
 
-        var applying = reviewingMachine()
+        var applying = try reviewingMachine()
         _ = applying.handle(.applyCandidate(applying.state.context!))
         let applied = applying.handle(.persistenceSucceeded(applying.state.context!))
         #expect(applied.state == .completed(applied.state.context!, .appliedCalibration))
@@ -110,26 +110,30 @@ struct CalibrationSessionRegressionTests {
         }
     }
 
-    private func reviewingMachine() -> GestureCalibrationStateMachine {
+    private func reviewingMachine() throws -> GestureCalibrationStateMachine {
         let measurement = Trace.measurement(kind: .tap, rest: 0.05)
         var machine = GestureCalibrationStateMachine(trials: [measurement.trial])
         _ = machine.handle(.start(sessionID: UUID()))
-        _ = machine.handle(.preflightSucceeded(machine.state.context!))
-        complete(&machine, with: measurement)
-        _ = machine.handle(.continueAfterFeedback(machine.state.context!))
+        _ = machine.handle(.preflightSucceeded(try context(of: machine)))
+        try complete(&machine, with: measurement)
+        _ = machine.handle(.continueAfterFeedback(try context(of: machine)))
         let analysis = GestureCalibrationAnalyzer.analyze(
             measurements: [measurement], requirements: .init(minimumAcceptedAttempts: [:]))
-        _ = machine.handle(.analysisCompleted(machine.state.context!, analysis))
+        _ = machine.handle(.analysisCompleted(try context(of: machine), analysis))
         return machine
+    }
+
+    private func context(of machine: GestureCalibrationStateMachine) throws -> GestureCalibrationContext {
+        try #require(machine.state.context)
     }
 
     private func complete(
         _ machine: inout GestureCalibrationStateMachine, with measurement: GestureCalibrationMeasurement
-    ) {
-        _ = machine.handle(.beginCollection(machine.state.context!))
-        _ = machine.handle(.measurementReceived(machine.state.context!, measurement))
+    ) throws {
+        _ = machine.handle(.beginCollection(try context(of: machine)))
+        _ = machine.handle(.measurementReceived(try context(of: machine), measurement))
         _ = machine.handle(
-            .evaluationCompleted(machine.state.context!, GestureCalibrationTrialEvaluator.evaluate(measurement))
+            .evaluationCompleted(try context(of: machine), GestureCalibrationTrialEvaluator.evaluate(measurement))
         )
     }
 }
