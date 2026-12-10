@@ -51,7 +51,7 @@ on your Mac, and updates itself from signed GitHub releases.
 
 > [!IMPORTANT]
 > Latest published release: KeyFlow `0.2.0`.
-> This source tree: KeyFlow `0.2.0` (released). Raw multi-finger gestures use
+> This source tree: KeyFlow `0.3.0` (unreleased). Raw multi-finger gestures use
 > an isolated compatibility layer built on an undocumented macOS framework and
 > remain experimental.
 
