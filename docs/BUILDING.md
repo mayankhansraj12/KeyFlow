@@ -49,6 +49,8 @@ script and property-list linting, and the production metadata audit.
 - `./Scripts/test.sh functional` skips the wall-clock budgets (tests whose
   names start with `performanceBudget`). Sanitizer and coverage runs use it.
 - `./Scripts/test.sh performance` runs only the wall-clock budgets.
+- `./Scripts/validate.sh` runs the functional tests in parallel, then the
+  wall-clock budgets serially, so other tests cannot distort their timing.
 
 Test totals change with almost every pull request, so the documentation does
 not record them. To count:

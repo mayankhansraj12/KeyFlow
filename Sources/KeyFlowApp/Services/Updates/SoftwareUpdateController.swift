@@ -304,9 +304,9 @@ final class SoftwareUpdateController: ObservableObject {
                 Task { @MainActor in self?.downloadProgressed(fraction, build: manifest.build) }
             }
             try Task.checkCancellation()
-            let prepared = try await Task.detached(priority: .utility) {
+            let prepared = try await Self.performFileWork {
                 try installer.prepare(archiveAt: archive, manifest: manifest)
-            }.value
+            }
             if let staged { installer.discard(staged) }
             staged = prepared
             state = .readyToInstall(manifest)
@@ -330,7 +330,7 @@ final class SoftwareUpdateController: ObservableObject {
         guard let installer, let staged else { return }
         state = .installing(staged.manifest)
         do {
-            try await Task.detached(priority: .userInitiated) { try installer.install(staged) }.value
+            try await Self.performFileWork { try installer.install(staged) }
             self.staged = nil
             installedManifest = staged.manifest
             state = .installed(staged.manifest)
@@ -341,6 +341,19 @@ final class SoftwareUpdateController: ObservableObject {
             self.staged = nil
             state = .failed(Self.describe(error))
             KeyFlowLog.updates.error("Update install failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Checksums, `ditto`, code-signature checks, and the bundle swap block
+    /// while they run, so they use their own queue rather than a Swift
+    /// concurrency thread that input and UI work may be waiting for.
+    private static let fileWorkQueue = DispatchQueue(label: "app.keyflow.updates.files", qos: .utility)
+
+    private static func performFileWork<Value: Sendable>(
+        _ work: @escaping @Sendable () throws -> Value
+    ) async throws -> Value {
+        try await withCheckedThrowingContinuation { continuation in
+            fileWorkQueue.async { continuation.resume(with: Result { try work() }) }
         }
     }
 
