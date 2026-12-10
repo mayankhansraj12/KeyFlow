@@ -38,7 +38,11 @@ struct UpdateManifestTests {
             build: build,
             minimumSystemVersion: "15.0",
             publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
-            archive: .init(url: URL(string: archiveURL)!, size: 1_024, sha256: String(repeating: "ab", count: 32)),
+            archive: .init(
+                url: URL(string: archiveURL) ?? URL(fileURLWithPath: "/invalid"),
+                size: 1_024,
+                sha256: String(repeating: "ab", count: 32)
+            ),
             releaseNotes: "Fixes the screenshot drag.",
             releaseNotesURL: URL(string: "https://github.com/mayankhansraj12/KeyFlow/releases/tag/v0.3.0")
         )
