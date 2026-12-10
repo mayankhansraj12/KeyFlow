@@ -1,10 +1,8 @@
 # Feature guide
 
-This guide describes KeyFlow `0.2.0` (unreleased), the version this source tree
-builds. Latest published release: `0.1.7`. Sections marked
-*New in 0.2.0* are not part of the 0.1.7 download. The other features exist in
-0.1.7, but this guide describes their 0.2.0 behavior; the
-[changelog](../CHANGELOG.md) lists what changed.
+This guide describes KeyFlow `0.2.0` (released), the version this source tree
+builds. Latest published release: `0.2.0`. Sections marked *New in 0.2.0* were
+not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
 window-switching workflows. The project intentionally keeps unsupported
@@ -125,7 +123,7 @@ are excluded.
 
 ## Gesture Studio and trackpad calibration
 
-*New in 0.2.0 (unreleased).* Not available in the published 0.1.7 release.
+*New in 0.2.0.*
 
 ### Teaching a gesture
 
@@ -317,7 +315,7 @@ more options. The banner at the top of the main window remains as well.
 
 ## Software updates
 
-*New in 0.2.0 (unreleased).* KeyFlow updates itself from GitHub Releases, so a
+*New in 0.2.0.* KeyFlow updates itself from GitHub Releases, so a
 new version does not need a manual download. **Check for Updates…** in the
 menu-bar menu or the **Updates** tab looks right away; the Software Update
 window shows the new version and its release notes with **Install and

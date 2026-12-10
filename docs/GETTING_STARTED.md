@@ -12,8 +12,8 @@ optional Screen Recording permission.
 
 1. Download the DMG from
    [the latest published release](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
-   (currently KeyFlow 0.1.7, also available directly as
-   [KeyFlow-0.1.7.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.1.7/KeyFlow-0.1.7.dmg)).
+   (currently KeyFlow 0.2.0, also available directly as
+   [KeyFlow-0.2.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.2.0/KeyFlow-0.2.0.dmg)).
 2. Open the DMG.
 3. Drag **KeyFlow** into **Applications**.
 4. Eject the KeyFlow installer.
@@ -23,7 +23,7 @@ Starting with 0.2.0, KeyFlow updates itself: keep it in **Applications** and
 it offers new versions from its menu and its **Updates** tab, so this download
 is needed only once.
 
-KeyFlow 0.1.7 is not Apple-notarized. If macOS blocks the
+KeyFlow is signed but not Apple-notarized. If macOS blocks the
 first launch, Control-click KeyFlow, choose **Open**, and confirm. You can also
 use **System Settings → Privacy & Security → Open Anyway**.
 

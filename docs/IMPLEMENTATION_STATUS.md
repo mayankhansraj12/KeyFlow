@@ -1,12 +1,12 @@
 # Implementation Status
 
-Updated: 2026-11-03
-Source version: `0.2.0` (`9`), unreleased
-Latest published release: `0.1.7`
+Updated: 2026-12-11
+Source version: `0.2.0` (`9`), released
+Latest published release: `0.2.0`
 
 This document describes the source tree. Gesture Studio, custom gestures,
-trackpad calibration, and configuration schemas 21–24 are new in 0.2.0 and are
-not in the published 0.1.7 release; see the [changelog](../CHANGELOG.md).
+trackpad calibration, in-app updates, and configuration schemas 21–24 are new
+in 0.2.0; see the [changelog](../CHANGELOG.md).
 
 ## Completed vertical slice
 

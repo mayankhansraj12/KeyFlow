@@ -2,8 +2,8 @@
 
 This public documentation covers shipped behavior, stable architecture,
 contribution requirements, privacy, and reproducible release procedures. It
-describes this source tree, KeyFlow 0.2.0, which is not yet published; features
-new in 0.2.0 are marked as such. The latest published release is KeyFlow 0.1.7.
+describes KeyFlow 0.2.0, the latest published release; features new in 0.2.0
+are marked as such.
 Frequently changing internal plans and release-owner working notes are kept
 outside the public repository.
 
@@ -16,10 +16,9 @@ outside the public repository.
 - [Privacy](PRIVACY.md) — local data, permissions, diagnostics, and thumbnail
   handling.
 - [Support](SUPPORT.md) — troubleshooting and what to include in an issue.
-- [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — changes and limitations
+- [Release notes for 0.2.0](RELEASE_NOTES_0.2.0.md) — changes and limitations
   in the latest published release.
-- [Release notes for 0.2.0 (unreleased draft)](RELEASE_NOTES_0.2.0.md) — what
-  the version in development adds.
+- [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — the previous release.
 - [Update policy](UPDATE_POLICY.md) — how KeyFlow updates itself, and what it verifies first.
 
 ## For contributors
