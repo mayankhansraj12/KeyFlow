@@ -89,10 +89,28 @@ RELEASE_POLICY_SCHEMA="$(/usr/libexec/PlistBuddy -c 'Print :SchemaVersion' "$REL
 RELEASE_CHANNEL="$(/usr/libexec/PlistBuddy -c 'Print :ReleaseChannel' "$RELEASE_POLICY")"
 AUTOMATIC_UPDATES="$(/usr/libexec/PlistBuddy -c 'Print :AutomaticUpdatesEnabled' "$RELEASE_POLICY")"
 RAW_MULTITOUCH_STABILITY="$(/usr/libexec/PlistBuddy -c 'Print :RawMultitouchStability' "$RELEASE_POLICY")"
-[[ "$RELEASE_POLICY_SCHEMA" == "1" ]] || fail "unsupported release-policy schema: $RELEASE_POLICY_SCHEMA"
-[[ "$RELEASE_CHANNEL" == "manual" ]] || fail "release must remain on the manual update channel"
-[[ "$AUTOMATIC_UPDATES" == "false" ]] || fail "automatic updates are not qualified"
+[[ "$RELEASE_POLICY_SCHEMA" == "2" ]] || fail "unsupported release-policy schema: $RELEASE_POLICY_SCHEMA"
+[[ "$RELEASE_CHANNEL" == "github-releases" ]] || fail "releases must use the GitHub Releases update channel"
+[[ "$AUTOMATIC_UPDATES" == "true" ]] || fail "the release policy must declare the in-app updater"
 [[ "$RAW_MULTITOUCH_STABILITY" == "experimental" ]] || fail "raw multitouch must remain experimental"
+
+# The in-app updater: the feed is the latest release's signed manifest, and
+# every trusted key must be a raw 32-byte Ed25519 public key.
+UPDATE_ASSET="$(/usr/libexec/PlistBuddy -c 'Print :UpdateManifestAsset' "$RELEASE_POLICY")"
+UPDATE_MANIFEST_URL="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowUpdateManifestURL' "$INFO_PLIST")"
+[[ "$UPDATE_MANIFEST_URL" == "https://github.com/mayankhansraj12/KeyFlow/releases/latest/download/$UPDATE_ASSET" ]] \
+    || fail "KeyFlowUpdateManifestURL must be the latest release's $UPDATE_ASSET: $UPDATE_MANIFEST_URL"
+UPDATE_KEYS="$(plutil -extract KeyFlowUpdatePublicKeys json -o - "$INFO_PLIST" 2>/dev/null)" \
+    || fail "Info.plist has no KeyFlowUpdatePublicKeys"
+jq -e 'type == "array" and length > 0' <<<"$UPDATE_KEYS" >/dev/null \
+    || fail "KeyFlowUpdatePublicKeys must list at least one key"
+while IFS= read -r update_key; do
+    [[ "$(print -rn -- "$update_key" | base64 -D 2>/dev/null | wc -c | tr -d ' ')" == "32" ]] \
+        || fail "KeyFlowUpdatePublicKeys contains a value that is not a base64 Ed25519 public key"
+done < <(jq -r '.[]' <<<"$UPDATE_KEYS")
+SELF_SIGNED_REQUIREMENT="$(/usr/libexec/PlistBuddy -c 'Print :SelfSignedDesignatedRequirement' "$RELEASE_POLICY")"
+[[ "$SELF_SIGNED_REQUIREMENT" == 'identifier "app.keyflow.desktop" and '* ]] \
+    || fail "SelfSignedDesignatedRequirement must constrain the KeyFlow bundle identifier"
 
 # Required-reason APIs: every category used in Sources must be declared with
 # at least one approved reason. The reasons themselves are reviewed in

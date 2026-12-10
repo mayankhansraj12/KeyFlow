@@ -1,13 +1,23 @@
-name: Developer ID Release
+name: Release
 
 on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: Publish the notarized artifacts as a GitHub release
+        description: Publish the signed artifacts as a GitHub release
         required: true
         default: false
         type: boolean
+      signing:
+        description: >-
+          self-signed uses the KeyFlow release certificate (no notarization);
+          developer-id signs and notarizes with an Apple Developer ID
+        required: true
+        default: self-signed
+        type: choice
+        options:
+          - self-signed
+          - developer-id
 
 # Every job declares the narrowest permissions it needs.
 permissions: {}
@@ -107,7 +117,7 @@ jobs:
   sign:
     # Holds the signing secrets. It runs only trusted release scripts from the
     # verified commit: no tests, no `swift build`, and no package plug-ins.
-    name: Sign and notarize
+    name: Sign and package
     needs: build
     runs-on: macos-26
     timeout-minutes: 45
@@ -139,15 +149,22 @@ jobs:
           echo "$EXPECTED_SHA256  release/KeyFlowApp-universal" | shasum -a 256 --check
           chmod 755 release/KeyFlowApp-universal
 
-      - name: Import Developer ID certificate
+      - name: Import signing certificate
         env:
-          CERTIFICATE_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          # Only the secrets of the chosen signing mode are non-empty.
+          CERTIFICATE_BASE64: >-
+            ${{ inputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_BASE64 || secrets.KEYFLOW_SELF_SIGNED_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: >-
+            ${{ inputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_PASSWORD || secrets.KEYFLOW_SELF_SIGNED_P12_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.RELEASE_KEYCHAIN_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "$CERTIFICATE_BASE64" || -z "$KEYCHAIN_PASSWORD" ]]; then
+            echo "The signing certificate secrets for this mode are missing from the production environment." >&2
+            exit 1
+          fi
           KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
-          CERTIFICATE="$RUNNER_TEMP/developer-id.p12"
+          CERTIFICATE="$RUNNER_TEMP/signing-certificate.p12"
           umask 077
           trap 'rm -f "$CERTIFICATE"' EXIT
           printf '%s' "$CERTIFICATE_BASE64" | base64 -D > "$CERTIFICATE"
@@ -173,6 +190,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Store App Store Connect API credentials
+        if: ${{ inputs.signing == 'developer-id' }}
         env:
           API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -190,11 +208,14 @@ jobs:
             --keychain "$NOTARY_KEYCHAIN"
           rm -f "$API_KEY"
 
-      - name: Sign, notarize, and staple
+      - name: Sign, package, and sign the update manifest
         env:
+          KEYFLOW_SIGNING_MODE: ${{ inputs.signing }}
           DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
           DEVELOPER_TEAM_ID: ${{ secrets.DEVELOPER_TEAM_ID }}
           NOTARY_PROFILE: KeyFlow CI Notary
+          KEYFLOW_UPDATE_SIGNING_KEY: ${{ secrets.KEYFLOW_UPDATE_SIGNING_KEY }}
+          KEYFLOW_RELEASE_REPOSITORY: ${{ github.repository }}
           KEYFLOW_RELEASE_VERIFIED_COMMIT: ${{ needs.build.outputs.commit }}
         run: ./Scripts/release.sh sign release/KeyFlowApp-universal
 
@@ -204,13 +225,14 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.p8
 
-      - name: Upload notarized artifacts
+      - name: Upload signed artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: KeyFlow-notarized
+          name: KeyFlow-signed
           path: |
             release/*.dmg
             release/*.zip
+            release/KeyFlow-update.json
             release/SHA256SUMS
             release/notarization-*.json
           if-no-files-found: error
@@ -238,17 +260,19 @@ jobs:
             docs
           sparse-checkout-cone-mode: true
 
-      - name: Download notarized artifacts
+      - name: Download signed artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          gh run download "$RUN_ID" --repo "$REPOSITORY" --name KeyFlow-notarized --dir release
+          gh run download "$RUN_ID" --repo "$REPOSITORY" --name KeyFlow-signed --dir release
           (cd release && sha256sum --check SHA256SUMS)
 
-      - name: Publish DMG, ZIP, and checksums
+      # --latest matters: installed copies read the update manifest from
+      # releases/latest/download/KeyFlow-update.json.
+      - name: Publish DMG, ZIP, update manifest, and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -259,6 +283,7 @@ jobs:
           gh release create "v$VERSION" \
             "release/KeyFlow-$VERSION.dmg" \
             "release/KeyFlow-$VERSION.zip" \
+            release/KeyFlow-update.json \
             release/SHA256SUMS \
             --repo "$REPOSITORY" \
             --target "$COMMIT" \

@@ -3,11 +3,17 @@
 <plist version="1.0">
 <dict>
     <key>SchemaVersion</key>
-    <integer>1</integer>
+    <integer>2</integer>
     <key>ReleaseChannel</key>
-    <string>manual</string>
+    <string>github-releases</string>
     <key>AutomaticUpdatesEnabled</key>
-    <false/>
+    <true/>
+    <key>UpdateManifestAsset</key>
+    <string>KeyFlow-update.json</string>
+    <key>UpdateVerification</key>
+    <string>ed25519-manifest+sha256-archive+designated-requirement</string>
+    <key>SelfSignedDesignatedRequirement</key>
+    <string>identifier "app.keyflow.desktop" and certificate root = H"06c1ae60d47de0d90624ec21a167ddcc46aa56b1"</string>
     <key>RawMultitouchStability</key>
     <string>experimental</string>
 </dict>
