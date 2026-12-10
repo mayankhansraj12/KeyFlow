@@ -294,7 +294,7 @@ struct GestureArbiterTests {
             return
         }
         #expect(summaries.count == GestureArbiter.maximumPublishedCandidateCount)
-        #expect(fastest < .milliseconds(50))
+        #expect(fastest < wallClockBudget(.milliseconds(50)))
     }
 
     private func gesture(

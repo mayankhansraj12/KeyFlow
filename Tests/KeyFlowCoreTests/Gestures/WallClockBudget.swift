@@ -15,3 +15,15 @@ func fastestWallClockRun(runs: Int, _ body: () throws -> Void) rethrows -> Durat
     }
     return fastest
 }
+
+/// GitHub-hosted macOS runners are shared virtual machines whose speed varies
+/// by tens of percent between runs, even for the fastest of several runs. When
+/// `CI=true`, budgets get a fixed threefold allowance; the documented budget
+/// still applies everywhere else, and an order-of-magnitude regression fails
+/// either way.
+let wallClockBudgetScale: Double = ProcessInfo.processInfo.environment["CI"] == "true" ? 3 : 1
+
+/// The budget to enforce for `duration` on the machine running the tests.
+func wallClockBudget(_ duration: Duration) -> Duration {
+    duration * wallClockBudgetScale
+}

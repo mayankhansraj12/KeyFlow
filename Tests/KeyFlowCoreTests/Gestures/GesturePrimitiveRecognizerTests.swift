@@ -285,7 +285,7 @@ struct GesturePrimitiveRecognizerTests {
             }
         }
 
-        #expect(fastest < .milliseconds(50))
+        #expect(fastest < wallClockBudget(.milliseconds(50)))
     }
 
     private func featureVectors(
