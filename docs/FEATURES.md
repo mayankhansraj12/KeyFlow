@@ -208,8 +208,13 @@ temporal families such as Tap and Hold.
 
 ### Editing, retesting, and re-teaching
 
-Every saved gesture can be opened from My Gestures with **Edit Gesture**. The
-editor keeps its identity, action, and ordering.
+Select a saved gesture in My Gestures to see its status, name and action,
+recognition summary, and any conflicts. The switch beside its name turns it on
+or off, and the toolbar holds **New Gesture**, **Test in Test Lab**,
+**Duplicate**, and **Delete**. Name and action changes are saved with **Save**
+and can be undone with **Revert** until then. **Edit…** in the Recognition
+section opens the editor, which keeps the gesture's identity, action, and
+ordering.
 
 - Changing the name or the assigned action keeps the gesture qualified.
 - Changing how it recognizes contacts (finger count, macOS coexistence, path
@@ -221,7 +226,9 @@ editor keeps its identity, action, and ordering.
   examples pass replay and the replacement is saved.
 
 **Test Lab** tries a saved gesture without running its action and reports the
-release-time match and the saved threshold. For a gesture that needs a retest,
+release-time match and the saved threshold. A menu in its header switches
+between gestures that can be tested, and **Test a Near Miss** checks that a
+similar movement does not trigger it. For a gesture that needs a retest,
 including gestures qualified by an earlier KeyFlow recognizer, it writes a new
 qualification after an unbroken run of passing attempts: three intended
 attempts for a single-stage gesture, and five intended plus three

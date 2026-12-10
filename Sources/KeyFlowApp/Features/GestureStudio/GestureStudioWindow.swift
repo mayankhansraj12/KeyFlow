@@ -76,14 +76,18 @@ struct GestureStudioWindow: View {
                 if let definitionID = testGestureID ?? library.selectedDefinitionID {
                     SavedGestureTestView(
                         appModel: library.appModel,
-                        definitionID: definitionID
+                        definitionID: definitionID,
+                        choices: library.definitions.filter(\.canOpenInTestLab).map {
+                            TestLabGestureChoice(id: $0.id, name: $0.displayName)
+                        },
+                        onChoose: { testGestureID = $0 }
                     )
                     .id(definitionID)
                 } else {
                     ContentUnavailableView {
                         Label("Choose a Gesture", systemImage: "testtube.2")
                     } description: {
-                        Text("Create and qualify a gesture before opening Test Lab.")
+                        Text("Teach a gesture and let it pass its checks before testing it here.")
                     }
                 }
             }
