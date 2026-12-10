@@ -68,6 +68,15 @@ check_bridge_owner() {
 check_bridge_owner KeyFlowMultitouchBridge Sources/KeyFlowApp/Platform/Input/RawMultitouchProvider.swift
 check_bridge_owner KeyFlowWindowServerBridge Sources/KeyFlowApp/Platform/Windows/WindowCatalog.swift
 
+# The design system takes plain values and bindings so every page can reuse
+# it; it must not reach into application state or the domain model.
+design_system_coupling="$(search -R -n -E --include='*.swift' \
+    "\\bAppModel\\b|$(import_pattern KeyFlowCore)" Sources/KeyFlowApp/DesignSystem)" \
+    || report "could not scan the design system"
+if [[ -n "${design_system_coupling:-}" ]]; then
+    report "Sources/KeyFlowApp/DesignSystem must not use AppModel or import KeyFlowCore:\n$design_system_coupling"
+fi
+
 exception_limit() {
     local relative_path="$1"
     awk -F'|' -v relative_path="$relative_path" '$1 == relative_path { print $2; exit }' Config/ArchitectureExceptions.txt

@@ -6,6 +6,7 @@
 Sources/
 ├── KeyFlowApp/
 │   ├── Application/       lifecycle, observable state, runtime coordination
+│   ├── DesignSystem/      tokens and reusable SwiftUI components (no app state)
 │   ├── Features/          SwiftUI feature surfaces
 │   ├── Platform/          direct macOS integration
 │   │   ├── Actions/
@@ -31,7 +32,7 @@ Tests/
 └── KeyFlowAppTests/
 ```
 
-`KeyFlowCore` must not import AppKit, Cocoa, Carbon, SwiftUI, ApplicationServices, CoreGraphics, Quartz, QuartzCore, ServiceManagement, ScreenCaptureKit, AVFoundation, CoreAudio, AudioToolbox, IOKit, or either platform bridge, in any import form (with attributes such as `@preconcurrency`, an access level, or a scoped `import struct Module.Symbol`). Only `RawMultitouchProvider.swift` and `WindowCatalog.swift` may import their respective bridge; tests may not import a bridge directly. `KeyFlowApp` may depend on Core and the bridges. The bridges must not know about mappings, actions, persistence, networking, or UI.
+`KeyFlowCore` must not import AppKit, Cocoa, Carbon, SwiftUI, ApplicationServices, CoreGraphics, Quartz, QuartzCore, ServiceManagement, ScreenCaptureKit, AVFoundation, CoreAudio, AudioToolbox, IOKit, or either platform bridge, in any import form (with attributes such as `@preconcurrency`, an access level, or a scoped `import struct Module.Symbol`). Only `RawMultitouchProvider.swift` and `WindowCatalog.swift` may import their respective bridge; tests may not import a bridge directly. `KeyFlowApp` may depend on Core and the bridges. `KeyFlowApp/DesignSystem` takes plain values and bindings only: it must not use `AppModel` or import `KeyFlowCore`, so every page can share it. The bridges must not know about mappings, actions, persistence, networking, or UI.
 
 ## Runtime flow
 
