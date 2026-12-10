@@ -195,7 +195,23 @@ scroll, zoom, rotation, and secondary-click behavior.
 
 ## Release boundaries
 
-Development builds use an ignored local keychain and stable self-signed identity. Production builds must use the universal-build and Developer ID release pipeline. Private keys and notarization credentials are accepted only through the macOS keychain or protected CI secrets.
+Development builds use an ignored local keychain and stable self-signed identity. Production builds use the universal-build release pipeline, signed with that same release certificate (whose designated requirement `ReleasePolicy.plist` pins) or with a Developer ID. Private keys, the update-signing key, and notarization credentials are accepted only through the macOS keychain, the ignored `.local-signing` folder, or protected CI secrets.
+
+## Software updates
+
+`KeyFlowCore/Updates` owns the portable part: the signed manifest format and
+its verifier (Ed25519 via CryptoKit, field validation, trusted hosts), the
+update modes, the daily schedule, and the decision whether a manifest is an
+update for this build and macOS version. `KeyFlowApp/Services/Updates` owns the
+platform part: `SoftwareUpdateController` (main-actor state machine and
+scheduler), an ephemeral HTTPS-only `URLSession` transport with size limits,
+the Security-framework code-signature checks, and `UpdateInstaller`, which
+verifies the archive's SHA-256, extracts it with `ditto` on the installed
+app's volume, re-checks identity and signature, and exchanges the bundles with
+`renamex_np(RENAME_SWAP)`. Network and file work never runs on the input
+callbacks or the main thread; the updater starts only in the copy holding the
+single-instance lock, after input has started, and does nothing in
+development, ad-hoc signed, or unpackaged builds.
 
 ## Parallel-development rules
 

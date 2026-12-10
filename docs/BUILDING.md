@@ -163,16 +163,42 @@ An optional first argument selects another output path:
 
 ## Credentialed release pipeline
 
-Official public binaries use a Developer ID Application certificate, Hardened
-Runtime, notarization, and stapling. `Scripts/release.sh` has two phases:
+Public binaries are signed with Hardened Runtime in one of two modes, chosen
+with `KEYFLOW_SIGNING_MODE`:
+
+- **`self-signed`** — the `KeyFlow Local Development` release certificate from
+  `Scripts/setup-local-signing.sh`. Not notarized, so the first manual install
+  needs **Open Anyway**; later versions arrive through the in-app updater. The
+  app's designated requirement must equal `SelfSignedDesignatedRequirement` in
+  `Resources/ReleasePolicy.plist`, or the release stops: installed copies
+  would reject it and lose their permissions.
+- **`developer-id`** (default) — a Developer ID Application certificate,
+  notarized and stapled.
+
+Every release also writes `KeyFlow-update.json`, the Ed25519-signed manifest
+the in-app updater reads (see the [update policy](UPDATE_POLICY.md)). Create
+the signing key once with `./Scripts/setup-update-signing.sh`, which keeps it
+in `.local-signing/update-signing-key` and adds its public key to
+`Resources/Info.plist`; back the key up.
+
+`Scripts/release.sh` has two phases:
 
 | Phase | Needs credentials | Does |
 |---|---|---|
 | `release.sh build` | No | release preflight, `validate.sh`, universal executable |
-| `release.sh sign [executable]` | Yes | app bundle, signing, notarization, stapling, DMG, ZIP, `SHA256SUMS` |
+| `release.sh sign [executable]` | Yes | app bundle, signing (and notarization for Developer ID), DMG, ZIP, `KeyFlow-update.json`, `SHA256SUMS` |
 | `release.sh` | Yes | both phases in order |
 
-Local release from a maintainer Mac:
+Local self-signed release from the maintainer Mac that holds the certificate:
+
+```sh
+KEYFLOW_SIGNING_MODE=self-signed \
+CODE_SIGN_KEYCHAIN="$(./Scripts/setup-local-signing.sh)" \
+KEYFLOW_UPDATE_SIGNING_KEY_FILE=.local-signing/update-signing-key \
+  ./Scripts/release.sh
+```
+
+Local Developer ID release:
 
 ```sh
 ./Scripts/store-notarization-credentials.sh \
@@ -181,15 +207,18 @@ Local release from a maintainer Mac:
 DEVELOPER_ID_APPLICATION="Developer ID Application: Example Developer (TEAM_ID)" \
 DEVELOPER_TEAM_ID="TEAM_ID" \
 NOTARY_PROFILE="KeyFlow Notarization" \
+KEYFLOW_UPDATE_SIGNING_KEY_FILE=.local-signing/update-signing-key \
   ./Scripts/release.sh
 ```
 
 `CODE_SIGN_KEYCHAIN` and `NOTARY_KEYCHAIN` name a specific keychain when the
 identity or notary profile is not in the default search list.
 
-The GitHub release workflow runs the `build` phase in a job without secrets,
+The GitHub Release workflow runs the `build` phase in a job without secrets,
 then the `sign` phase in the protected `production` environment on the
-verified executable, and publishes from a third job. See
+verified executable, and publishes from a third job, marking the release
+Latest so installed copies find its `KeyFlow-update.json`. Store the
+self-signed release secrets once with `./Scripts/store-release-secrets.sh`. See
 [GitHub production controls](GITHUB_PRODUCTION_CONTROLS.md).
 
 ### Signed release tags

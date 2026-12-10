@@ -1,6 +1,6 @@
 # Privacy
 
-KeyFlow operates locally on the Mac. It does not contain analytics, advertising, telemetry, or network-based account services.
+KeyFlow operates locally on the Mac. It does not contain analytics, advertising, telemetry, or network-based account services. Its only network access is the software-update check described in [Software updates](#software-updates), which you can turn off.
 
 This policy describes the current source tree (KeyFlow 0.2.0, unreleased). Calibration profiles and saved custom gestures are new in 0.2.0; the published 0.1.7 release stores neither.
 
@@ -35,17 +35,25 @@ Unified Logging messages are kept by macOS on this Mac according to its normal l
 - **Logged as private (redacted):** error descriptions, which can contain application, file, or folder names, and file paths. These values use the `private` log privacy level, so macOS records them as `<private>` unless private-data logging has been enabled on the Mac, for example by a configuration profile.
 - **Never logged:** typed text, keyboard shortcut contents, mapping names, action values, raw trackpad frames, contact coordinates or gesture movement, recorded gesture examples, screenshots, and window titles or content.
 
+## Software updates
+
+Starting with 0.2.0, KeyFlow checks GitHub Releases for a newer version: by default once a day, and whenever you choose Check for Updates. Choose **Don't check automatically** in the Updates tab to stop scheduled checks.
+
+- A check downloads one small signed file (`KeyFlow-update.json`) from `github.com`; installing downloads the release ZIP from GitHub. Requests use no cookies, cache, or stored credentials, and send only a `KeyFlow/<version>` user agent. KeyFlow sends no account, usage, configuration, or device information. GitHub receives your IP address with each request, as with any download, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- KeyFlow's own preferences store the chosen update mode, the time of the last check, and a version you chose to skip.
+- Downloads are kept in `~/Library/Application Support/KeyFlow/Updates` only until they are installed or discarded. The version an update replaced is kept in `Updates/Previous` so it can be restored.
+
 ## Window thumbnails
 
 Window thumbnails are never written to disk or transmitted. They are held in a bounded 32 MB in-memory cache, removed when their source window leaves the current catalog, expire 120 seconds after capture, and are all discarded as soon as KeyFlow sees that Screen Recording is no longer granted.
 
 ## App bundle declarations
 
-The app bundle declares why Screen Recording is requested through `NSScreenCaptureUsageDescription`. The bundled privacy manifest declares no tracking, tracking domains, or collected-data categories because KeyFlow has no analytics or network telemetry. It declares the required-reason APIs KeyFlow uses, none of which leave the Mac:
+The app bundle declares why Screen Recording is requested through `NSScreenCaptureUsageDescription`. The bundled privacy manifest declares no tracking, tracking domains, or collected-data categories because KeyFlow has no analytics or network telemetry; the update check collects nothing. It declares the required-reason APIs KeyFlow uses, none of which leave the Mac:
 
 | API category | Reason | Use |
 |---|---|---|
-| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility |
+| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility and the software-update mode |
 | System boot time | `35F9.1` | `systemUptime` timestamps that time gestures and stamp synthesized media-key events |
 | File timestamps | `3B52.1` | Creation and modification dates in the screenshot folder you configured in macOS, to find the screenshot you just triggered and copy it to the folder you chose |
 

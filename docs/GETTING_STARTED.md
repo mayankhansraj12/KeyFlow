@@ -19,6 +19,10 @@ optional Screen Recording permission.
 4. Eject the KeyFlow installer.
 5. Open KeyFlow from Applications.
 
+Starting with 0.2.0, KeyFlow updates itself: keep it in **Applications** and
+it offers new versions from its menu and its **Updates** tab, so this download
+is needed only once.
+
 KeyFlow 0.1.7 is not Apple-notarized. If macOS blocks the
 first launch, Control-click KeyFlow, choose **Open**, and confirm. You can also
 use **System Settings → Privacy & Security → Open Anyway**.

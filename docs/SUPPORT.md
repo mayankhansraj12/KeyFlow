@@ -13,7 +13,8 @@ trackpad calibration, are development builds. Bug reports about them are
 welcome; say that you built from source and include the commit.
 
 Raw multitouch is experimental until the physical matrix is complete.
-Automatic updates, Mac App Store distribution, arbitrary scripts, imports,
+The in-app updater starts with 0.2.0; 0.1.7 is updated by downloading the new
+release. Mac App Store distribution, arbitrary scripts, imports,
 and a wider BetterTouchTool-scale feature set are outside this release's
 support boundary.
 

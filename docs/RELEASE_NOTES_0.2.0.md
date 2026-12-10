@@ -7,6 +7,14 @@
 
 ## Highlights
 
+- **Updates from inside KeyFlow.** KeyFlow checks GitHub Releases once a day
+  (or when you choose Check for Updates…), shows what is new, and installs and
+  relaunches itself — no more downloading the DMG for each release. Choose in
+  the new Updates tab whether it asks first (the default), downloads
+  automatically, installs automatically, or never checks on its own. Every
+  update is signature- and checksum-verified and must be signed by the same
+  developer as your copy, so your settings and macOS permissions carry over.
+  Updating from 0.1.7 to 0.2.0 is the last manual download.
 - **Gesture Studio.** Teach one-to-five-finger custom gestures by performing
   them. KeyFlow infers tap, physical click, hold, movement, pinch/spread,
   rotation, sequential-lift, or free-form path behavior from the first
@@ -83,8 +91,9 @@ development build.
   actions with late suppression.
 - Window thumbnails require optional Screen Recording permission; the switcher
   falls back to app icons and titles.
-- No automatic updater, Mac App Store build, scripts, import/export, mouse
-  remapping, or app-specific action graphs are included.
+- No Mac App Store build, scripts, import/export, mouse remapping, or
+  app-specific action graphs are included. The updater installs only into a
+  folder your account can write to, such as Applications.
 
 See [Features](FEATURES.md), [Privacy](PRIVACY.md),
 [Implementation status](IMPLEMENTATION_STATUS.md), and the
