@@ -11,7 +11,8 @@ models are implemented.
 
 ## Main window
 
-*New in 0.3.0.* The main window opens on **Overview**, which shows whether
+*New in 0.3.0.* A first launch shows a short welcome guide (see
+[Getting started](GETTING_STARTED.md#first-launch)). The main window opens on **Overview**, which shows whether
 KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The

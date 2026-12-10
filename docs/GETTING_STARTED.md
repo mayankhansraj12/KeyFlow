@@ -27,6 +27,15 @@ KeyFlow is signed but not Apple-notarized. If macOS blocks the
 first launch, Control-click KeyFlow, choose **Open**, and confirm. You can also
 use **System Settings → Privacy & Security → Open Anyway**.
 
+## First launch
+
+A new installation opens with a short welcome guide: what KeyFlow does, the
+permissions it needs (you can grant them now or later), and switches for the
+volume gesture, the Window Switcher, and launch at login. Choose **Done**, or
+**Add a Shortcut** to create your first shortcut right away. Reopen the guide
+anytime from **About › Show Welcome Guide**. Upgrading from an earlier version
+does not show it.
+
 ## Grant permissions
 
 Open KeyFlow's **Permissions** page in the sidebar.

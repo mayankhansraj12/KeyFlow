@@ -8,7 +8,7 @@ import Testing
 @Suite("Main window shell rendering", .serialized)
 struct MainWindowShellRenderTests {
     private func shell(model: AppModel, navigator: MainWindowNavigator) -> some View {
-        MainWindowView()
+        MainWindowView(onboardingState: InMemoryOnboardingState(hasCompleted: true))
             .environmentObject(model)
             .environmentObject(SoftwareUpdateController.unavailable("Tests."))
             .environmentObject(navigator)
