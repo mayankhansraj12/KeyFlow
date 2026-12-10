@@ -35,21 +35,16 @@ struct GestureCalibrationWindow: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Trackpad Calibration", systemImage: "hand.point.up.left.fill")
-                    .font(.title3.weight(.semibold))
-                Text(calibration.mode.displayName)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+        VStack(alignment: .leading, spacing: KFSpacing.m) {
+            HStack(spacing: KFSpacing.s) {
+                Text("Trackpad Calibration").font(.kfCardTitle)
+                StatusBadge(calibration.mode.displayName, tone: .info)
                 Spacer()
                 if calibration.progress.total > 0 {
                     Text(
                         "Step \(min(calibration.progress.completed + 1, calibration.progress.total)) of \(calibration.progress.total)"
                     )
-                    .font(.callout.monospacedDigit())
+                    .font(.kfValue)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -61,8 +56,8 @@ struct GestureCalibrationWindow: View {
                 .accessibilityLabel("Calibration progress")
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 18)
+        .padding(.horizontal, KFSpacing.xxl)
+        .padding(.vertical, KFSpacing.l)
     }
 
     @ViewBuilder
@@ -80,14 +75,14 @@ struct GestureCalibrationWindow: View {
             )
         case .cancelled:
             terminalView(
-                title: "Calibration cancelled",
+                title: "Calibration Cancelled",
                 detail: "Your existing gesture behavior was not changed.",
                 icon: "xmark.circle",
                 color: .secondary
             )
         case let .failed(_, failure):
             terminalView(
-                title: "Calibration stopped",
+                title: "Calibration Stopped",
                 detail: failure.description,
                 icon: "exclamationmark.triangle.fill",
                 color: .orange
@@ -109,123 +104,12 @@ struct GestureCalibrationWindow: View {
     }
 
     private var trialView: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                if let trial = calibration.currentTrial {
-                    VStack(spacing: 7) {
-                        Text(trial.instructionTitle)
-                            .font(.title2.weight(.semibold))
-                            .multilineTextAlignment(.center)
-                        Text(trial.instructionDetail)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 520)
-                    }
-
-                    CalibrationContactView(
-                        expectedCount: trial.expectedFingerCount,
-                        detectedCount: calibration.contactCount,
-                        phase: calibration.recognitionPhase
-                    )
-                    .frame(maxWidth: 520)
-
-                    if trial.kind.isNegativeControl {
-                        Label(
-                            "This is a safety measurement, not a gesture you must make KeyFlow recognize. Perform the instruction naturally; any recognizer reaction is recorded as tuning evidence.",
-                            systemImage: "shield.lefthalf.filled"
-                        )
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(12)
-                        .frame(maxWidth: 600, alignment: .leading)
-                        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
-                    }
-
-                    VStack(spacing: 10) {
-                        HStack(spacing: 18) {
-                            diagnostic("Attempt", "\(trial.attempt) / \(GestureCalibrationTrial.maximumAttempt)")
-                            diagnostic("Contacts", "\(calibration.contactCount) / \(trial.expectedFingerCount)")
-                            diagnostic(
-                                "Elapsed",
-                                "\(calibration.elapsed.formatted(.number.precision(.fractionLength(2)))) / \(trial.maximumDuration.formatted(.number.precision(.fractionLength(1)))) s"
-                            )
-                            diagnostic(
-                                "Max movement",
-                                "\((calibration.maximumMovement * 100).formatted(.number.precision(.fractionLength(1))))%"
-                            )
-                            diagnostic("Recognizer", calibration.recognitionPhase.displayName)
-                        }
-                        Text(calibration.statusMessage)
-                            .font(.callout.weight(.medium))
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: 600)
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-                } else {
-                    ProgressView(calibration.statusMessage)
-                        .controlSize(.large)
-                }
-
-                if let reason = calibration.retryReason {
-                    Label(reason.guidance, systemImage: "arrow.counterclockwise.circle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .padding(12)
-                        .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
-                } else if let detectedActivity = calibration.acceptedNegativeControlDetectedActivity {
-                    Label(
-                        detectedActivity
-                            ? "Safety sample accepted. The current recognizer reacted, so KeyFlow will use this evidence to tighten the calibrated boundary."
-                            : "Safety sample accepted. The recognizer correctly stayed inactive.",
-                        systemImage: detectedActivity ? "slider.horizontal.3" : "checkmark.shield.fill"
-                    )
-                    .font(.callout)
-                    .foregroundStyle(detectedActivity ? Color.orange : Color.green)
-                    .padding(12)
-                    .background(
-                        (detectedActivity ? Color.orange : Color.green).opacity(0.09),
-                        in: RoundedRectangle(cornerRadius: 10)
-                    )
-                } else if case .feedback(_, _, .accepted, _, _) = calibration.state {
-                    Label(
-                        calibration.canAdvance
-                            ? "Trial accepted. Continue when ready."
-                            : "Trial accepted. Lift the gesture's fingers to continue.",
-                        systemImage: "checkmark.circle.fill"
-                    )
-                    .foregroundStyle(.green)
-                }
-
-                if calibration.suppressionIsDegraded {
-                    Label(
-                        "System-gesture suppression is unavailable; macOS may also react during a sweep.",
-                        systemImage: "exclamationmark.triangle"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(28)
-        }
-    }
-
-    private func diagnostic(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 3) {
-            Text(value)
-                .font(.callout.weight(.semibold).monospacedDigit())
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
+        GestureCalibrationTrialView(calibration: calibration)
     }
 
     private func blockedView(_ reason: GestureCalibrationBlockReason) -> some View {
         terminalView(
-            title: "Calibration unavailable",
+            title: "Calibration Unavailable",
             detail: reason.description,
             icon: "hand.raised.slash.fill",
             color: .orange
