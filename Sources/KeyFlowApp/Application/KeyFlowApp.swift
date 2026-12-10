@@ -10,6 +10,7 @@ struct KeyFlowApp: App {
         Window("KeyFlow", id: "main") {
             ContentView()
                 .environmentObject(applicationDelegate.model)
+                .environmentObject(applicationDelegate.softwareUpdate)
                 .keyFlowWindow(.main, alerts: applicationDelegate.windowAlerts)
         }
         .defaultSize(width: 1040, height: 680)
@@ -47,7 +48,7 @@ struct KeyFlowApp: App {
         .defaultSize(width: 920, height: 640)
 
         MenuBarExtra {
-            KeyFlowMenu(model: applicationDelegate.model)
+            KeyFlowMenu(model: applicationDelegate.model, updates: applicationDelegate.softwareUpdate)
         } label: {
             KeyFlowMenuBarLabel(model: applicationDelegate.model)
         }
@@ -67,9 +68,19 @@ private struct KeyFlowMenuBarLabel: View {
 private struct KeyFlowMenu: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var model: AppModel
+    @ObservedObject var updates: SoftwareUpdateController
 
     var body: some View {
         Button("Open KeyFlow") { showMainWindow() }
+        if let title = SoftwareUpdatePresentation.menuItemTitle(for: updates.state) {
+            Button(title) {
+                if case .installed = updates.state {
+                    updates.relaunchNow()
+                } else {
+                    updates.presenter?.present(activating: true)
+                }
+            }
+        }
         Divider()
         Toggle(
             "Pause All Mappings",
@@ -86,6 +97,8 @@ private struct KeyFlowMenu: View {
             Text("Configuration notice — open KeyFlow for details")
         }
         Divider()
+        Button("Check for Updates…") { updates.checkForUpdates() }
+            .disabled(!updates.isAvailable)
         if let supportURL = KeyFlowExternalLinks.supportURL {
             Link("Support…", destination: supportURL)
         }
