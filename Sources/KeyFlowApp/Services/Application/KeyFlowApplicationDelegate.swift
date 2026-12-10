@@ -11,6 +11,8 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     /// Checks GitHub Releases for signed updates once input has started.
     let softwareUpdate: SoftwareUpdateController
     private var softwareUpdatePresenter: SoftwareUpdateWindowPresenter?
+    /// Watches for Secure Input, which hides key presses from keyboard shortcuts.
+    let secureInput = SecureInputMonitor()
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -84,8 +86,15 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             await model.startIfNeeded()
+            startSecureInputMonitoring()
             startSoftwareUpdates()
         }
+    }
+
+    private func startSecureInputMonitoring() {
+        let runtime = model.runtime
+        secureInput.onActivated = { runtime.resetTransientInput() }
+        secureInput.start()
     }
 
     /// Only the copy that owns the instance lock checks for updates, after its
