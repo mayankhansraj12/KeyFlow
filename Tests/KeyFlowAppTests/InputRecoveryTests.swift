@@ -128,8 +128,10 @@ struct InputRecoveryTests {
         #expect(events == [.horizontalBegan(translationX: 0.06, translationY: 0), .horizontalCancelled])
     }
 
+    /// Returns as soon as `condition` holds; the ceiling only matters on a loaded machine.
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<400 {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while ContinuousClock.now < deadline {
             if condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

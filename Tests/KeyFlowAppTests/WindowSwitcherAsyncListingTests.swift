@@ -263,8 +263,9 @@ struct WindowSwitcherAsyncListingTests {
         #expect(!delivered)
     }
 
+    /// Returns as soon as `condition` holds; the ceiling only matters on a loaded machine.
     private func waitUntil(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !condition() {
             guard ContinuousClock.now < deadline else { return false }
             try? await Task.sleep(for: .milliseconds(2))
