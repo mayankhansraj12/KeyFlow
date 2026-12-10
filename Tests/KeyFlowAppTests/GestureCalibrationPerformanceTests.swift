@@ -45,6 +45,6 @@ struct GestureCalibrationPerformanceTests {
         #expect(capture?.didReachCapacity == true)
         #expect(frames.count == GestureCalibrationMeasurement.maximumFrameCount - 1)
         #expect(metricPayloadBytes < 2 * 1_024 * 1_024)
-        #expect(fastest < .milliseconds(500))
+        #expect(fastest < wallClockBudget(.milliseconds(500)))
     }
 }

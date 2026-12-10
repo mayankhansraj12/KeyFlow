@@ -19,6 +19,6 @@ struct GestureCalibrationPerformanceTests {
 
         let elapsed = ContinuousClock.now - start
         #expect(readyCount == 100)
-        #expect(elapsed < .seconds(2))
+        #expect(elapsed < wallClockBudget(.seconds(2)))
     }
 }

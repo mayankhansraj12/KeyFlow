@@ -249,7 +249,7 @@ struct GestureLiveTouchTests {
 
         #expect(lastSnapshot?.contacts.count == 5)
         #expect(lastSnapshot?.sequence == 10_000)
-        #expect(elapsed < .milliseconds(500))
+        #expect(elapsed < wallClockBudget(.milliseconds(500)))
     }
 
     @Test("The virtual trackpad renders without a screen-capture dependency")
