@@ -9,6 +9,15 @@ window-switching workflows. The project intentionally keeps unsupported
 BetterTouchTool-scale features out of the editor until their runtime and safety
 models are implemented.
 
+## Main window
+
+*New in 0.3.0.* The main window lists its pages in a sidebar: Shortcuts under
+Keyboard; Gestures and Window Switcher under Trackpad; and Activity,
+Permissions, and Updates under KeyFlow. **Go** in the menu bar (⌘1–⌘9) opens a
+page directly. The bottom of the sidebar shows whether KeyFlow is active, with
+a button to pause or resume it. A notice at the top of a page explains when its
+feature is waiting for a permission or the trackpad.
+
 ## Keyboard shortcuts
 
 Keyboard mappings record a global chord using Command, Option, Control, Shift,
@@ -317,11 +326,11 @@ more options. The banner at the top of the main window remains as well.
 
 *New in 0.2.0.* KeyFlow updates itself from GitHub Releases, so a
 new version does not need a manual download. **Check for Updates…** in the
-menu-bar menu or the **Updates** tab looks right away; the Software Update
+menu-bar menu or the **Updates** page looks right away; the Software Update
 window shows the new version and its release notes with **Install and
 Relaunch**, **Remind Me Later**, and **Skip This Version**.
 
-The Updates tab chooses what happens when a scheduled daily check finds a
+The Updates page chooses what happens when a scheduled daily check finds a
 release:
 
 - **Don't check automatically** — only Check for Updates contacts GitHub.

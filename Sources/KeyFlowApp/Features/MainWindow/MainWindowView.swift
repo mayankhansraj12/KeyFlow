@@ -1,0 +1,110 @@
+import AppKit
+import KeyFlowCore
+import SwiftUI
+
+/// The main window: a grouped sidebar of pages and the selected page, with the
+/// configuration, pause, and page-requirement banners above it.
+struct MainWindowView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var navigator: MainWindowNavigator
+
+    var body: some View {
+        NavigationSplitView {
+            MainSidebarView(selection: $navigator.selection, sections: MainWindowView.availableSections)
+                .navigationSplitViewColumnWidth(
+                    min: KFLayout.sidebarMin,
+                    ideal: KFLayout.sidebarIdeal,
+                    max: KFLayout.sidebarMax
+                )
+                .safeAreaInset(edge: .bottom, spacing: 0) { RuntimeStatusFooter() }
+        } detail: {
+            page(for: navigator.selection)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaInset(edge: .top, spacing: 0) { banners }
+        }
+        .frame(minWidth: 860, minHeight: 560)
+        .environment(\.keyFlowNavigate, KeyFlowNavigateAction { [navigator] in navigator.show($0) })
+        .textSelection(.disabled)
+        .onAppear(perform: selectAvailablePage)
+        // The single place that refreshes permissions; it restarts input after a change.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshPermissions()
+        }
+    }
+
+    /// Pages that exist in this build, in sidebar order.
+    static let availableSections: [MainSection] = [
+        .shortcuts, .gestures, .windowSwitcher, .activity, .permissions, .updates,
+    ]
+
+    private var banners: some View {
+        VStack(spacing: 0) {
+            ConfigurationStatusBanner()
+            PausedBanner()
+            PageRequirementBanner(section: navigator.selection)
+        }
+    }
+
+    @ViewBuilder
+    private func page(for section: MainSection) -> some View {
+        let locked = section.requiresEditableConfiguration && !model.isConfigurationEditable
+        Group {
+            switch section {
+            case .shortcuts: MappingsView()
+            case .gestures: GestureSettingsView()
+            case .windowSwitcher: WindowSwitcherSettingsView()
+            case .activity: ActivityView()
+            case .permissions: PermissionsView()
+            case .updates: UpdatesSettingsView()
+            default:
+                ContentUnavailableView(section.title, systemImage: section.systemImage)
+            }
+        }
+        // Editors are unavailable until the configuration has loaded, or while
+        // it is read-only, so no edit is silently discarded.
+        .disabled(locked)
+    }
+
+    private func selectAvailablePage() {
+        guard !MainWindowView.availableSections.contains(navigator.selection),
+            let first = MainWindowView.availableSections.first
+        else { return }
+        navigator.show(first)
+    }
+}
+
+/// A notice at the top of a page whose feature is missing a permission or the
+/// trackpad.
+private struct PageRequirementBanner: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.keyFlowNavigate) private var navigate
+    let section: MainSection
+
+    var body: some View {
+        if let requirement = FeatureRequirementPresentation.requirement(
+            for: section,
+            engineStatus: model.engineStatus,
+            multitouchStatus: model.multitouchStatus,
+            screenRecordingGranted: model.screenRecordingGranted
+        ) {
+            InlineBanner(
+                tone: requirement.tone,
+                title: requirement.title,
+                message: requirement.message,
+                style: .window
+            ) {
+                if let title = requirement.actionTitle {
+                    Button(title) { perform(requirement.action) }
+                }
+            }
+        }
+    }
+
+    private func perform(_ action: FeatureRequirement.Action?) {
+        switch action {
+        case .openPermissions: navigate(.permissions)
+        case .grantScreenRecording: model.requestScreenRecordingPermission()
+        case nil: break
+        }
+    }
+}

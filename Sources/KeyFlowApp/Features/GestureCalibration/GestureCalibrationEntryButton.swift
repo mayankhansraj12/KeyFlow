@@ -5,7 +5,7 @@ struct GestureCalibrationEntryButton: View {
 
     var body: some View {
         Button {
-            openWindow(id: "gesture-studio")
+            openWindow(id: KeyFlowWindowID.gestureStudio)
         } label: {
             Label("Open Gesture Studio…", systemImage: "rectangle.and.hand.point.up.left")
         }
