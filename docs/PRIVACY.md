@@ -2,7 +2,7 @@
 
 KeyFlow operates locally on the Mac. It does not contain analytics, advertising, telemetry, or network-based account services. Its only network access is the software-update check described in [Software updates](#software-updates), which you can turn off.
 
-This policy describes the current source tree (KeyFlow 0.2.0, unreleased). Calibration profiles and saved custom gestures are new in 0.2.0; the published 0.1.7 release stores neither.
+This policy describes KeyFlow 0.2.0. Calibration profiles, saved custom gestures, and update checks are new in 0.2.0; 0.1.7 has none of them.
 
 ## Data stored locally
 

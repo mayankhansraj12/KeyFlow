@@ -35,12 +35,10 @@ fail safely, and built with SwiftUI, AppKit, Quartz, Accessibility, Core Audio,
 and ScreenCaptureKit.
 
 > [!IMPORTANT]
-> Latest published release: KeyFlow `0.1.7`.
-> This source tree: KeyFlow `0.2.0` (unreleased). Features marked
-> *new in 0.2.0* — Gesture Studio, custom gestures, and trackpad calibration —
-> are not in the 0.1.7 download. Raw multi-finger gestures use an isolated
-> compatibility layer built on an undocumented macOS framework and remain
-> experimental.
+> Latest published release: KeyFlow `0.2.0`.
+> This source tree: KeyFlow `0.2.0` (released). Raw multi-finger gestures use
+> an isolated compatibility layer built on an undocumented macOS framework and
+> remain experimental.
 
 ## Highlights
 
@@ -50,18 +48,18 @@ and ScreenCaptureKit.
   with configurable response time, speed, and step size.
 - **Media and screenshot gestures** — assign multi-finger taps or clicks to
   mute, Play/Pause, full-screen capture, or interactive capture.
-- **Gesture Studio** *(new in 0.2.0, unreleased)* — teach one-to-five-finger
+- **Gesture Studio** *(new in 0.2.0)* — teach one-to-five-finger
   gestures, set a 50–99% minimum match score for each free-form path, and
   independently allow any path size or a full 360° of rotation. Edited gestures
   are retested in Test Lab before they run again, and single-stage gestures can
   be re-taught from new examples.
-- **Trackpad calibration** *(new in 0.2.0, unreleased)* — tune fixed-gesture
+- **Trackpad calibration** *(new in 0.2.0)* — tune fixed-gesture
   thresholds to your trackpad with replay-verified Quick or Full calibration.
 - **Interactive window switcher** — navigate open windows in two dimensions
   with a persistent four-finger gesture.
 - **Custom overlays** — personalize the Sound Bar and window-switcher
   appearance without mixing their settings.
-- **In-app updates** *(new in 0.2.0, unreleased)* — KeyFlow checks GitHub
+- **In-app updates** *(new in 0.2.0)* — KeyFlow checks GitHub
   Releases daily, shows what is new, and installs and relaunches itself after
   verifying the release signature, checksum, and code signature. Choose in the
   Updates tab whether it asks first (the default), downloads or installs
@@ -80,7 +78,7 @@ Download the DMG from
 [the latest published KeyFlow release](https://github.com/mayankhansraj12/KeyFlow/releases/latest),
 open it, and drag KeyFlow into Applications.
 
-The published 0.1.7 release is not Apple-notarized. macOS may require you to
+KeyFlow releases are signed but not Apple-notarized. macOS may require you to
 Control-click KeyFlow and choose **Open**, or approve it under
 **System Settings → Privacy & Security**.
 

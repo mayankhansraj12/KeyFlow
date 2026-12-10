@@ -1,9 +1,7 @@
-# KeyFlow 0.2.0 — Unreleased draft
+# KeyFlow 0.2.0
 
-> [!WARNING]
-> This is a draft for a version that has not been published. The latest
-> published release is [KeyFlow 0.1.7](RELEASE_NOTES_0.1.7.md). Builds from
-> this source tree are development builds.
+Released 2026-12-11. KeyFlow 0.2.0 adds Gesture Studio, trackpad calibration, and
+in-app updates. The previous release is [KeyFlow 0.1.7](RELEASE_NOTES_0.1.7.md).
 
 ## Highlights
 
@@ -71,8 +69,11 @@ See the [changelog](../CHANGELOG.md) for the complete list.
 
 ## Installation and updates
 
-KeyFlow 0.2.0 has not been published. When it is, it will be a manually
-updated release for macOS 15 or later, like 0.1.7.
+KeyFlow 0.2.0 is a direct download for macOS 15 or later. Install it once from
+the DMG, replacing 0.1.7; from then on KeyFlow offers new versions itself (see
+the [update policy](UPDATE_POLICY.md)). The DMG is signed with the KeyFlow
+release certificate but not Apple-notarized, so the first launch needs
+**Open Anyway** in **System Settings › Privacy & Security**.
 
 Opening an existing configuration migrates it to schema 24 and keeps a
 pre-migration copy in `Backups`. KeyFlow 0.1.7 cannot read a migrated
