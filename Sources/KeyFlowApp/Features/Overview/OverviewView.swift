@@ -109,13 +109,7 @@ struct OverviewView: View {
     private func perform(_ action: OverviewPresentation.Action) {
         switch action {
         case let .open(section):
-            if MainWindowView.availableSections.contains(section) {
-                navigate(section)
-            } else if section == .calibration {
-                openWindow(id: KeyFlowWindowID.calibration)
-            } else {
-                openWindow(id: KeyFlowWindowID.gestureStudio)
-            }
+            navigate(section)
         case .openLoginItems: model.openLoginItemsSettings()
         case .relaunch: model.relaunchToApplyDockVisibility()
         case .openGestureStudio: openWindow(id: KeyFlowWindowID.gestureStudio)

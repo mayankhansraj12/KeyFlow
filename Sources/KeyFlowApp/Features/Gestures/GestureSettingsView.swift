@@ -6,7 +6,6 @@ import SwiftUI
 struct GestureSettingsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.keyFlowNavigate) private var navigate
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         SettingsPage(
@@ -32,23 +31,19 @@ struct GestureSettingsView: View {
                 systemImage: MainSection.windowSwitcher.systemImage,
                 value: model.gestureSettings.interactiveWindowSwitcherEnabled ? "On" : "Off"
             ) { navigate(.windowSwitcher) }
-            SettingsRow("Calibration", systemImage: MainSection.calibration.systemImage) {
-                GestureCalibrationStatusView()
-            }
+            SettingsNavigationRow(
+                title: "Calibration",
+                systemImage: MainSection.calibration.systemImage,
+                value: GestureCalibrationStatus(
+                    profile: model.gestureSettings.calibrationProfile,
+                    systemVersion: .current
+                ).canReset ? "Calibrated" : "KeyFlow defaults"
+            ) { navigate(.calibration) }
             SettingsNavigationRow(
                 title: "Custom Gestures",
                 systemImage: MainSection.customGestures.systemImage,
                 value: custom.isEmpty ? "None" : "\(custom.count)"
-            ) { open(.customGestures, fallbackWindow: KeyFlowWindowID.gestureStudio) }
-        }
-    }
-
-    /// Opens a page, or its separate window while the page does not exist yet.
-    private func open(_ section: MainSection, fallbackWindow: String) {
-        if MainWindowView.availableSections.contains(section) {
-            navigate(section)
-        } else {
-            openWindow(id: fallbackWindow)
+            ) { navigate(.customGestures) }
         }
     }
 }
