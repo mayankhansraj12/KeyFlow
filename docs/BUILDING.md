@@ -217,7 +217,9 @@ identity or notary profile is not in the default search list.
 The GitHub Release workflow runs the `build` phase in a job without secrets,
 then the `sign` phase in the protected `production` environment on the
 verified executable, and publishes from a third job, marking the release
-Latest so installed copies find its `KeyFlow-update.json`. Store the
+Latest so installed copies find its `KeyFlow-update.json`. It starts by itself
+once CI passes on a `main` commit that carries the signed version tag, and can
+also be run by hand. Store the
 self-signed release secrets once with `./Scripts/store-release-secrets.sh`. See
 [GitHub production controls](GITHUB_PRODUCTION_CONTROLS.md).
 

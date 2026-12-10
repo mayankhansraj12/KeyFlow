@@ -18,20 +18,92 @@ on:
         options:
           - self-signed
           - developer-id
+  # Releases follow CI: when CI succeeds for a push to main whose commit carries
+  # the signed v<version> tag and that version has no release yet, the release
+  # is built, signed, and published automatically. Every other CI run is a
+  # no-op here. The run executes in the main branch context, so the protected
+  # production environment accepts it.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 # Every job declares the narrowest permissions it needs.
 permissions: {}
 
 # Releases are serialized and never cancelled midway through notarization.
 concurrency:
-  group: developer-id-release
+  group: release
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Decide whether to release
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      commit: ${{ steps.plan.outputs.commit }}
+      publish: ${{ steps.plan.outputs.publish }}
+      signing: ${{ steps.plan.outputs.signing }}
+
+    steps:
+      - name: Check out the candidate commit
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            Resources
+          sparse-checkout-cone-mode: true
+
+      - name: Plan the release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+          PUBLISH_INPUT: ${{ inputs.publish_release }}
+          SIGNING_INPUT: ${{ inputs.signing }}
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 -c 'import plistlib; print(plistlib.load(open("Resources/Info.plist", "rb"))["CFBundleShortVersionString"])')"
+          {
+            echo "commit=$COMMIT"
+            if [[ "$EVENT" == "workflow_dispatch" ]]; then
+              echo "release=true"
+              echo "publish=$PUBLISH_INPUT"
+              echo "signing=$SIGNING_INPUT"
+            else
+              TAG_COMMIT="$(git ls-remote "https://github.com/$REPOSITORY.git" "refs/tags/v$VERSION^{}" | awk '{ print $1 }')"
+              if [[ "$TAG_COMMIT" != "$COMMIT" ]]; then
+                echo "No v$VERSION tag on $COMMIT; nothing to release." >&2
+                echo "release=false"
+              elif gh release view "v$VERSION" --repo "$REPOSITORY" >/dev/null 2>&1; then
+                echo "v$VERSION is already released." >&2
+                echo "release=false"
+              else
+                echo "Releasing v$VERSION from $COMMIT after CI passed." >&2
+                echo "release=true"
+                echo "publish=true"
+                echo "signing=self-signed"
+              fi
+            fi
+          } >> "$GITHUB_OUTPUT"
+
   build:
     # Validation and compilation run without any signing secret or the
     # production environment, so test or build code cannot reach credentials.
     name: Verify source and build
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -46,6 +118,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -56,7 +129,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          COMMIT: ${{ github.sha }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
         run: |
           set -euo pipefail
           # Fails closed: an API error, a missing run, or an unsuccessful run
@@ -118,7 +191,7 @@ jobs:
     # Holds the signing secrets. It runs only trusted release scripts from the
     # verified commit: no tests, no `swift build`, and no package plug-ins.
     name: Sign and package
-    needs: build
+    needs: [plan, build]
     runs-on: macos-26
     timeout-minutes: 45
     environment: production
@@ -153,9 +226,9 @@ jobs:
         env:
           # Only the secrets of the chosen signing mode are non-empty.
           CERTIFICATE_BASE64: >-
-            ${{ inputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_BASE64 || secrets.KEYFLOW_SELF_SIGNED_P12_BASE64 }}
+            ${{ needs.plan.outputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_BASE64 || secrets.KEYFLOW_SELF_SIGNED_P12_BASE64 }}
           CERTIFICATE_PASSWORD: >-
-            ${{ inputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_PASSWORD || secrets.KEYFLOW_SELF_SIGNED_P12_PASSWORD }}
+            ${{ needs.plan.outputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_PASSWORD || secrets.KEYFLOW_SELF_SIGNED_P12_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.RELEASE_KEYCHAIN_PASSWORD }}
         run: |
           set -euo pipefail
@@ -190,7 +263,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Store App Store Connect API credentials
-        if: ${{ inputs.signing == 'developer-id' }}
+        if: ${{ needs.plan.outputs.signing == 'developer-id' }}
         env:
           API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -210,7 +283,7 @@ jobs:
 
       - name: Sign, package, and sign the update manifest
         env:
-          KEYFLOW_SIGNING_MODE: ${{ inputs.signing }}
+          KEYFLOW_SIGNING_MODE: ${{ needs.plan.outputs.signing }}
           DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
           DEVELOPER_TEAM_ID: ${{ secrets.DEVELOPER_TEAM_ID }}
           NOTARY_PROFILE: KeyFlow CI Notary
@@ -242,8 +315,8 @@ jobs:
     # The only job with write access. It holds no signing secret and runs no
     # repository code.
     name: Publish GitHub release
-    if: ${{ inputs.publish_release }}
-    needs: [build, sign]
+    if: ${{ needs.plan.outputs.publish == 'true' }}
+    needs: [plan, build, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

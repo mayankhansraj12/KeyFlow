@@ -30,7 +30,14 @@ retargeted.
 **Release** (`.github/workflows/release.yml`) is a manual, serialized
 workflow (one release at a time, never cancelled). Its `signing` input selects
 `self-signed` (the KeyFlow release certificate, not notarized) or
-`developer-id`:
+`developer-id`. It also runs after every CI run on `main`: when CI succeeded
+for a push whose commit carries the signed `v<version>` tag and that version
+has no release yet, it releases that commit with self-signed signing and
+publishes it; otherwise it stops after a short planning job. The run belongs
+to `main`, so the protected `production` environment accepts it.
+
+0. *Decide whether to release* — no secrets. For a CI-triggered run, checks
+   the tag and the existing releases.
 
 1. *Verify source and build* — no secrets, `contents: read`. Requires a
    successful CI run for the exact commit (GitHub API, fails closed), verifies
