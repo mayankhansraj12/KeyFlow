@@ -80,4 +80,44 @@ struct StudioComponentsRenderTests {
         #expect(definition.librarySummary == "4 fingers, Right")
         #expect(definition.savedAction == nil)
     }
+
+    @Test("The action assignment card renders unsaved, conflicted, failed, and saved states")
+    func actionAssignmentCardRenders() {
+        let conflict = GestureConflict(
+            severity: .needsChange,
+            otherGestureID: nil,
+            title: "Same as Swipe Right",
+            explanation: "Another gesture already uses this movement.",
+            suggestion: "Change the finger count."
+        )
+        func card(saved: Bool, kind: ActionKind?, error: String?) -> ActionAssignmentCard {
+            ActionAssignmentCard(
+                saved: saved
+                    ? ActionAssignmentCard.Saved(
+                        title: "Saved", message: "Stored.", nextTitle: "New Gesture", onNext: {})
+                    : nil,
+                isUpdate: false,
+                actionKinds: [.toggleMute, .launchApplication],
+                actionKind: .constant(kind),
+                applicationValue: "",
+                onChooseApplication: {},
+                conflict: saved ? nil : conflict,
+                saveError: error,
+                isSaving: false,
+                canEnable: false,
+                onSave: { _ in }
+            )
+        }
+        let states = [
+            card(saved: false, kind: nil, error: nil),
+            card(saved: false, kind: .launchApplication, error: "Disk full."),
+            card(saved: true, kind: .toggleMute, error: nil),
+        ]
+        for state in states {
+            for variant in renderVariants {
+                let size = renderedFittingSize(of: state, size: variant.size, appearance: variant.appearance)
+                #expect(size.height > 0)
+            }
+        }
+    }
 }
