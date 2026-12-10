@@ -19,22 +19,24 @@ struct DesignSystemSelectionRenderTests {
         KFSwatch(value: SampleColor.custom, name: "Custom", color: .purple),
     ]
 
-    private func expectRenders(_ view: some View) {
-        for variant in renderVariants {
+    /// Whether `view` lays out with a non-zero size in every render variant.
+    private func rendersInEveryVariant(_ view: some View) -> Bool {
+        renderVariants.allSatisfy { variant in
             let size = renderedFittingSize(of: view, size: variant.size, appearance: variant.appearance)
-            #expect(size.width > 0)
-            #expect(size.height > 0)
+            return size.width > 0 && size.height > 0
         }
     }
 
     @Test("Swatches render in both shapes, with and without a selection")
     func swatchesRender() {
         for selection in [SampleColor.green, nil] {
-            expectRenders(
-                VStack {
-                    SwatchPicker(items: swatches, selection: .constant(selection))
-                    SwatchPicker(items: swatches, selection: .constant(selection), shape: .roundedSquare)
-                }
+            #expect(
+                rendersInEveryVariant(
+                    VStack {
+                        SwatchPicker(items: swatches, selection: .constant(selection))
+                        SwatchPicker(items: swatches, selection: .constant(selection), shape: .roundedSquare)
+                    }
+                )
             )
         }
         #expect(swatches.map(\.id) == [.blue, .green, .custom])
@@ -42,33 +44,37 @@ struct DesignSystemSelectionRenderTests {
 
     @Test("Selectable tiles render selected and unselected")
     func selectableTilesRender() {
-        expectRenders(
-            HStack {
-                Button {
-                } label: {
-                    Image(systemName: "hand.tap.fill")
+        #expect(
+            rendersInEveryVariant(
+                HStack {
+                    Button {
+                    } label: {
+                        Image(systemName: "hand.tap.fill")
+                    }
+                    .buttonStyle(KFSelectableTileStyle(isSelected: true))
+                    Button {
+                    } label: {
+                        Image(systemName: "cursorarrow.rays")
+                    }
+                    .buttonStyle(KFSelectableTileStyle(isSelected: false))
                 }
-                .buttonStyle(KFSelectableTileStyle(isSelected: true))
-                Button {
-                } label: {
-                    Image(systemName: "cursorarrow.rays")
-                }
-                .buttonStyle(KFSelectableTileStyle(isSelected: false))
-            }
+            )
         )
     }
 
     @Test("Preview stages render with and without accessories")
     func previewStagesRender() {
-        expectRenders(
-            VStack {
-                PreviewStage { Text("Sound Bar") }
-                PreviewStage(caption: "Window Switcher") {
-                    Text("Cards")
-                } accessory: {
-                    Button("Show on Screen") {}
+        #expect(
+            rendersInEveryVariant(
+                VStack {
+                    PreviewStage { Text("Sound Bar") }
+                    PreviewStage(caption: "Window Switcher") {
+                        Text("Cards")
+                    } accessory: {
+                        Button("Show on Screen") {}
+                    }
                 }
-            }
+            )
         )
     }
 

@@ -12,7 +12,14 @@ a download until it receives a date.
 
 - A redesigned interface: a sidebar main window with an Overview page,
   consistent settings pages, a first-run welcome guide, and a clearer
-  menu-bar menu.
+  menu-bar menu with Pause and Resume.
+- Gesture Studio opens on My Gestures, with toolbar actions and status badges
+  in the Library, a step indicator in the creator, a gesture picker in Test
+  Lab, and one action card shared by the creator and the sequence builder.
+- Sound Bar and Gesture Studio settings are pages in the main window; the
+  separate Sound Bar settings window is gone.
+- Trackpad Calibration, Software Update, and alert windows share the new
+  layout; release notes render headings and bullets.
 
 ## 0.2.0 — 2026-12-11
 
