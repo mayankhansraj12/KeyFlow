@@ -63,7 +63,7 @@ struct SoftwareUpdatePresentation: Equatable {
     static func releaseNotes(for state: SoftwareUpdateState) -> AttributedString? {
         guard let manifest = state.manifest else { return nil }
         if case .requiresNewerSystem = state { return nil }
-        let notes = manifest.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let notes = ReleaseNotesFormatter.format(manifest.releaseNotes)
         guard !notes.isEmpty else { return nil }
         let options = AttributedString.MarkdownParsingOptions(
             interpretedSyntax: .inlineOnlyPreservingWhitespace,
