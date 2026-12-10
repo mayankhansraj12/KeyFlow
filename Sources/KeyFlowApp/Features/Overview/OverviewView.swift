@@ -8,12 +8,16 @@ struct OverviewView: View {
     @EnvironmentObject private var updates: SoftwareUpdateController
     @Environment(\.keyFlowNavigate) private var navigate
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.secureInputMonitor) private var secureInput
 
     var body: some View {
         let status = model.runtimeStatus
         let overview = OverviewPresentation(inputs(status: status))
         SettingsPage("Overview") {
             hero(status)
+            if let secureInput {
+                SecureInputBanner(monitor: secureInput)
+            }
             if !overview.attention.isEmpty {
                 OverviewAttentionList(items: overview.attention, perform: perform)
             }

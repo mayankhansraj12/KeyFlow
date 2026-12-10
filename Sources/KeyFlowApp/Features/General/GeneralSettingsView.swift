@@ -4,6 +4,7 @@ import SwiftUI
 /// General: startup, Dock and menu-bar presence, pausing, and engine status.
 struct GeneralSettingsView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.secureInputMonitor) private var secureInput
 
     var body: some View {
         SettingsPage("General") {
@@ -45,6 +46,9 @@ struct GeneralSettingsView: View {
                         + "Input keeps working normally if KeyFlow's engine cannot run.",
                     isOn: Binding(get: { model.isPaused }, set: { model.setPaused($0) })
                 )
+                if let secureInput {
+                    SecureInputStatusRow(monitor: secureInput)
+                }
             }
             SettingsSection("Status") {
                 SettingsRow("Keyboard shortcuts") {

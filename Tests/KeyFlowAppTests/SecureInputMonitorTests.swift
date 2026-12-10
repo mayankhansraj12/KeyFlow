@@ -83,4 +83,28 @@ struct SecureInputMonitorTests {
         runtime.resetTransientInput()
         #expect(runtime.keyboardEngine.handle(type: .keyUp, event: up) != nil)
     }
+
+    @Test("The Overview banner and General row render on and off, and Overview renders with a monitor")
+    func statusViewsRender() async {
+        let probe = ScriptedSecureInputProbe()
+        let monitor = SecureInputMonitor(probe: probe, interval: .seconds(60))
+        let off = renderedFittingSize(of: SecureInputStatusRow(monitor: monitor), size: RenderSizes.minimum)
+        #expect(off.height > 0)
+        probe.set(true)
+        monitor.poll()
+        for variant in renderVariants {
+            let banner = renderedFittingSize(
+                of: SecureInputBanner(monitor: monitor),
+                size: variant.size,
+                appearance: variant.appearance
+            )
+            #expect(banner.height > 0)
+        }
+        let model = await makeRenderModel()
+        let overview = OverviewView()
+            .environmentObject(model)
+            .environmentObject(SoftwareUpdateController.unavailable("Not used in tests."))
+            .environment(\.secureInputMonitor, monitor)
+        #expect(renderedFittingSize(of: overview, size: RenderSizes.production).height > 0)
+    }
 }
