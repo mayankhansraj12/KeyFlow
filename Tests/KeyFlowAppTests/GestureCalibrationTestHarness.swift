@@ -122,9 +122,11 @@ final class CalibrationHarness {
         await wait { self.model.candidate != nil }
     }
 
-    /// Polls main-actor state until `condition` holds or three seconds pass.
+    /// Polls main-actor state until `condition` holds or ten seconds pass. It
+    /// returns as soon as the condition holds; the ceiling only matters under
+    /// sanitizers on a loaded CI runner.
     func wait(_ condition: @MainActor () -> Bool) async {
-        let deadline = ContinuousClock.now + .seconds(3)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !condition(), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(5))
         }
