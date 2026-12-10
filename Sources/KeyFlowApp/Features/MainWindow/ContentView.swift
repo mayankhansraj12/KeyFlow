@@ -24,6 +24,8 @@ struct ContentView: View {
                     .tabItem { Label("Activity", systemImage: "waveform.path.ecg") }
                 PermissionsView()
                     .tabItem { Label("Permissions", systemImage: "lock.shield") }
+                UpdatesSettingsView()
+                    .tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
             }
         }
         .frame(minWidth: 860, minHeight: 560)

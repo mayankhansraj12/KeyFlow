@@ -8,6 +8,9 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     static let instanceLockGracePeriod: Duration = .seconds(5)
 
     let model: AppModel
+    /// Checks GitHub Releases for signed updates once input has started.
+    let softwareUpdate: SoftwareUpdateController
+    private var softwareUpdatePresenter: SoftwareUpdateWindowPresenter?
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -20,12 +23,16 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     private(set) var isDuplicateInstance = false
 
     override init() {
-        model = AppModel(
+        let model = AppModel(
             repository: ConfigurationRepository(),
             permissionService: SystemPermissionService(),
             loginItemService: SystemLoginItemService(),
             configurationSaveDelay: .milliseconds(750)
         )
+        self.model = model
+        // Relaunching goes through the normal quit path, so pending
+        // configuration writes are flushed before the new version starts.
+        softwareUpdate = .system { try model.applicationPresentation.relaunch() }
         instanceLock = SingleInstanceLock(url: SingleInstanceLock.defaultURL())
         duplicateInstanceHandler = SystemDuplicateInstanceHandler()
         instanceLockGracePeriod = Self.instanceLockGracePeriod
@@ -37,9 +44,11 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         model: AppModel,
         instanceLock: SingleInstanceLock,
         duplicateInstanceHandler: any DuplicateInstanceHandling,
-        instanceLockGracePeriod: Duration = KeyFlowApplicationDelegate.instanceLockGracePeriod
+        instanceLockGracePeriod: Duration = KeyFlowApplicationDelegate.instanceLockGracePeriod,
+        softwareUpdate: SoftwareUpdateController = .unavailable("Updates are not used in this configuration.")
     ) {
         self.model = model
+        self.softwareUpdate = softwareUpdate
         self.instanceLock = instanceLock
         self.duplicateInstanceHandler = duplicateInstanceHandler
         self.instanceLockGracePeriod = instanceLockGracePeriod
@@ -75,7 +84,19 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             await model.startIfNeeded()
+            startSoftwareUpdates()
         }
+    }
+
+    /// Only the copy that owns the instance lock checks for updates, after its
+    /// input engines have started.
+    private func startSoftwareUpdates() {
+        if softwareUpdatePresenter == nil {
+            let presenter = SoftwareUpdateWindowPresenter(updates: softwareUpdate)
+            softwareUpdate.presenter = presenter
+            softwareUpdatePresenter = presenter
+        }
+        softwareUpdate.start()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
