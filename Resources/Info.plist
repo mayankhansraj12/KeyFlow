@@ -48,5 +48,11 @@
     <string>https://github.com/mayankhansraj12/KeyFlow/blob/main/docs/SUPPORT.md</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>KeyFlowUpdateManifestURL</key>
+    <string>https://github.com/mayankhansraj12/KeyFlow/releases/latest/download/KeyFlow-update.json</string>
+    <key>KeyFlowUpdatePublicKeys</key>
+    <array>
+        <string>Xp+zpUpLlVGL7fegIvcwNoJqVMk91pHc689Y1yOdPoo=</string>
+    </array>
 </dict>
 </plist>
