@@ -70,6 +70,12 @@ final class KeyboardEngine: @unchecked Sendable {
         lock.withLock { self.snapshot = snapshot }
     }
 
+    /// Forgets swallowed keys, click pairings, and system-gesture decisions.
+    /// Afterwards a release whose press was swallowed reaches the app.
+    func resetTransientState() {
+        lock.withLock { clearTransientSuppression() }
+    }
+
     func setPaused(_ paused: Bool) {
         lock.withLock {
             self.paused = paused
