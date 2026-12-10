@@ -60,10 +60,12 @@ to `main`, so the protected `production` environment accepts it.
 Treat the repository landing page as part of the product. Configure these values
 through **Settings → General**:
 
-- **Description:** `Open-source macOS shortcuts, trackpad gestures, and fluid window switching.`
-- **Topics:** `macos`, `swift`, `swiftui`, `keyboard-shortcuts`,
-  `trackpad-gestures`, `window-switcher`, `productivity`, `automation`,
-  `open-source`, and `accessibility`.
+- **Description:** `Native macOS menu-bar app for keyboard shortcuts, trackpad gestures, and fluid window switching. Open source, local-first, and self-updating.`
+- **Topics:** `macos`, `macos-app`, `menu-bar-app`, `swift`, `swift6`,
+  `swiftui`, `keyboard-shortcuts`, `trackpad`, `trackpad-gestures`,
+  `gestures`, `multitouch`, `window-switcher`, `productivity`,
+  `automation`, `open-source`, and `accessibility`.
+- **Wiki:** disabled; documentation lives in [`docs/`](README.md).
 - **Social preview:** upload
   [`assets/github-social-preview.png`](assets/github-social-preview.png).
 - **Website:** leave this empty until an official KeyFlow site is deployed. Do
