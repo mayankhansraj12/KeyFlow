@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GestureStudioWindow: View {
-    @State private var selection: GestureStudioSection = .liveTouch
+    @State private var selection: GestureStudioSection = .library
     @State private var testGestureID: UUID?
     @StateObject private var studio: GestureStudioModel
     @StateObject private var library: GestureLibraryModel
@@ -21,10 +21,24 @@ struct GestureStudioWindow: View {
 
     var body: some View {
         NavigationSplitView {
-            List(GestureStudioSection.allCases, selection: $selection) { section in
-                Label(section.title, systemImage: section.icon)
-                    .tag(section)
+            List(selection: $selection) {
+                Section("Library") {
+                    Label(GestureStudioSection.library.title, systemImage: GestureStudioSection.library.icon)
+                        .badge(library.definitions.count)
+                        .tag(GestureStudioSection.library)
+                }
+                Section("Create") {
+                    ForEach([GestureStudioSection.creator, .sequenceCreator]) { section in
+                        Label(section.title, systemImage: section.icon).tag(section)
+                    }
+                }
+                Section("Tools") {
+                    ForEach([GestureStudioSection.testLab, .liveTouch]) { section in
+                        Label(section.title, systemImage: section.icon).tag(section)
+                    }
+                }
             }
+            .listStyle(.sidebar)
             .navigationTitle("Gesture Studio")
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 230)
         } detail: {
