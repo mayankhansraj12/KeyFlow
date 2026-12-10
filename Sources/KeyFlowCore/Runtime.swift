@@ -45,6 +45,7 @@ public struct CustomGestureExecutionRequest: Equatable, Sendable {
 public struct RuntimeSnapshot: Sendable {
     public let revision: Int
     public let keyboardMappings: [Mapping]
+    public let keyboardIndex: KeyboardTriggerIndex
     public let gestureMappings: [TriggerKind: [Mapping]]
     public let volumePreferences: VolumeAdjustmentPreferences
     public let gestureRecognitionThresholds: GestureRecognitionThresholds
@@ -65,6 +66,7 @@ public struct RuntimeSnapshot: Sendable {
                 && !conflictIDs.contains($0.id)
                 && $0.trigger.kind == .keyboard
         }
+        keyboardIndex = KeyboardTriggerIndex(mappings: keyboardMappings)
 
         let gestureMappings = RuntimeSnapshot.builtInGestureMappings(from: configuration.gestureSettings)
         self.gestureMappings = Dictionary(grouping: gestureMappings) {
@@ -73,10 +75,7 @@ public struct RuntimeSnapshot: Sendable {
     }
 
     public func matchKeyboard(keyCode: UInt16, modifiers: ModifierKeys) -> Mapping? {
-        keyboardMappings.first {
-            $0.trigger.keyCode == keyCode
-                && $0.trigger.modifiers.intersection(.supportedMask) == modifiers.intersection(.supportedMask)
-        }
+        keyboardIndex.ruleIndex(keyCode: keyCode, modifiers: modifiers).map { keyboardMappings[Int($0)] }
     }
 
     public func matchGesture(_ kind: TriggerKind) -> Mapping? {
