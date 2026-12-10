@@ -3,5 +3,7 @@
 #
 # The Swift parameter declaration of SignedUpdateManifest.signed(_:with:) in
 # KeyFlowCore matched generic-api-key: its type name looked like a key value.
-# It holds no secret, and the parameter was renamed in a later commit.
+# It holds no secret, and the parameter was renamed in a later commit. The
+# first entry is that commit on dev; the second is its pre-merge original.
+f6ba10b2a1e302cd9f161d8811b9969f2fc96271:Sources/KeyFlowCore/Updates/UpdateManifest.swift:generic-api-key:81
 185c355cdfa331b81c7111ecf8d059ba09369b23:Sources/KeyFlowCore/Updates/UpdateManifest.swift:generic-api-key:81
