@@ -22,6 +22,7 @@ final class KeyboardEngine: @unchecked Sendable {
     private var suppressedMouseUps = MouseUpSuppressionTable()
     private var clickRedelivery = ConsumedClickRedelivery()
     private var keyboardTrigger = KeyboardTriggerEngine()
+    private var onEmergencyPause: (@Sendable () -> Void)?
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
     var eventTap: CFMachPort?
@@ -67,7 +68,16 @@ final class KeyboardEngine: @unchecked Sendable {
     }
 
     func update(snapshot: RuntimeSnapshot) {
-        lock.withLock { self.snapshot = snapshot }
+        lock.withLock {
+            self.snapshot = snapshot
+            keyboardTrigger.emergencyPauseEnabled = snapshot.emergencyPauseEnabled
+            keyboardTrigger.abortPendingRecognition()
+        }
+    }
+
+    /// Called on the action queue when five Escapes ask KeyFlow to pause.
+    func setEmergencyPauseHandler(_ handler: (@Sendable () -> Void)?) {
+        lock.withLock { onEmergencyPause = handler }
     }
 
     /// Forgets swallowed keys, click pairings, and system-gesture decisions.
@@ -208,6 +218,9 @@ final class KeyboardEngine: @unchecked Sendable {
                 mappings: state.snapshot.keyboardMappings,
                 isPaused: false
             )
+        }
+        if decision.signal == .emergencyPause, let handler = lock.withLock({ onEmergencyPause }) {
+            executionQueue.async { handler() }
         }
         if let position = decision.firedRuleIndex {
             let mapping = state.snapshot.keyboardMappings[Int(position)]

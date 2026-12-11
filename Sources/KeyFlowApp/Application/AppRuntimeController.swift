@@ -30,10 +30,13 @@ protocol RuntimeControlling: InputRecoveryControlling {
     /// Forgets held chords and click pairings that macOS may never finish,
     /// for example when Secure Input hides the key releases.
     func resetTransientInput()
+    /// Called on the main actor when five Escapes ask KeyFlow to pause.
+    func setEmergencyPauseHandler(_ handler: @escaping @MainActor () -> Void)
 }
 
 extension RuntimeControlling {
     func resetTransientInput() {}
+    func setEmergencyPauseHandler(_: @escaping @MainActor () -> Void) {}
 }
 
 @MainActor
@@ -178,6 +181,12 @@ final class AppRuntimeController: RuntimeControlling {
 
     func resetTransientInput() {
         keyboardEngine.resetTransientState()
+    }
+
+    func setEmergencyPauseHandler(_ handler: @escaping @MainActor () -> Void) {
+        keyboardEngine.setEmergencyPauseHandler {
+            Task { @MainActor in handler() }
+        }
     }
 
     func setPaused(_ paused: Bool) {

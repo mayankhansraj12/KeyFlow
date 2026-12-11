@@ -46,6 +46,16 @@ struct GeneralSettingsView: View {
                         + "Input keeps working normally if KeyFlow's engine cannot run.",
                     isOn: Binding(get: { model.isPaused }, set: { model.setPaused($0) })
                 )
+                SettingsToggleRow(
+                    title: "Emergency pause",
+                    detail: "Press Escape five times within two seconds to pause all shortcuts and gestures. "
+                        + "Escape still reaches your apps.",
+                    isOn: Binding(
+                        get: { model.applicationPreferences.emergencyPauseEnabled },
+                        set: { model.setEmergencyPauseEnabled($0) }
+                    )
+                )
+                .disabled(!model.isConfigurationEditable)
                 if let secureInput {
                     SecureInputStatusRow(monitor: secureInput)
                 }
