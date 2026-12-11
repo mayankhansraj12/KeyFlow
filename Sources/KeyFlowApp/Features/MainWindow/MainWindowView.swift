@@ -69,6 +69,7 @@ struct MainWindowView: View {
             switch section {
             case .overview: OverviewView()
             case .shortcuts: MappingsView()
+            case .windowLayouts: WindowLayoutsView()
             case .gestures: GestureSettingsView()
             case .soundBar: SoundBarSettingsView()
             case .windowSwitcher: WindowSwitcherSettingsView()
