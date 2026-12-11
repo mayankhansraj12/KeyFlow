@@ -1,7 +1,7 @@
 # Implementation Status
 
 Updated: 2026-12-11
-Source version: `0.4.0` (`11`), released
+Source version: `0.5.0` (`12`), unreleased
 Latest published release: `0.4.0`
 
 This document describes the source tree. Gesture Studio, custom gestures,
