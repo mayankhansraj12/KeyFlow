@@ -86,6 +86,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             await model.startIfNeeded()
+            model.installEmergencyPause()
             startSecureInputMonitoring()
             startSoftwareUpdates()
         }
