@@ -1,7 +1,5 @@
-import AppKit
 import KeyFlowCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The Library detail pane: status, name and action, recognition summary, and
 /// conflicts for one saved gesture.
@@ -9,8 +7,7 @@ struct GestureDefinitionInspector: View {
     @ObservedObject var library: GestureLibraryModel
     let definitionID: UUID
     @State private var name: String
-    @State private var actionKind: ActionKind?
-    @State private var actionValue: String
+    @State private var action: ActionDefinition?
     @State private var presentsEditor = false
     let onTest: (UUID) -> Void
     let onReteach: (CustomGestureDefinition) -> Void
@@ -26,9 +23,7 @@ struct GestureDefinitionInspector: View {
         self.onTest = onTest
         self.onReteach = onReteach
         _name = State(initialValue: definition.displayName)
-        let saved = definition.savedAction
-        _actionKind = State(initialValue: saved?.kind)
-        _actionValue = State(initialValue: saved?.value ?? "")
+        _action = State(initialValue: definition.savedAction)
     }
 
     private var definition: CustomGestureDefinition? {
@@ -107,29 +102,19 @@ struct GestureDefinitionInspector: View {
                     .labelsHidden()
                     .frame(width: KFLayout.menuControlWidth)
             }
-            SettingsPickerRow(title: "Action", selection: $actionKind) {
-                Text("Unassigned").tag(nil as ActionKind?)
-                ForEach(CustomGestureActionCatalog.compatibleActions(for: definition.activation)) { kind in
-                    Text(kind.displayName).tag(kind as ActionKind?)
-                }
-            }
-            .onChange(of: actionKind) { _, kind in
-                if kind != .launchApplication { actionValue = "" }
-            }
-            if actionKind == .launchApplication {
-                SettingsRow(
-                    "Application",
-                    detail: ApplicationSelection.resolve(storedValue: actionValue)?.name ?? "No application selected"
-                ) {
-                    Button("Choose…", action: chooseApplication)
-                }
-            }
+            ActionEditorRows(
+                action: action,
+                family: definition.activation.actionFamily,
+                allowsUnassigned: true,
+                recording: library.appModel.keyRecordingControl,
+                onChange: { action = $0 }
+            )
             SettingsRow("Changes", detail: hasEdits(definition) ? "Not saved yet." : "Saved.") {
                 HStack(spacing: KFSpacing.s) {
                     Button("Revert") { revert(to: definition) }
                         .disabled(!hasEdits(definition) || library.isSaving)
                     Button("Save") {
-                        Task { await library.saveMetadata(id: definition.id, name: name, action: selectedAction) }
+                        Task { await library.saveMetadata(id: definition.id, name: name, action: action) }
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -203,36 +188,13 @@ struct GestureDefinitionInspector: View {
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var selectedAction: ActionDefinition? {
-        actionKind.map { ActionDefinition(kind: $0, value: $0 == .launchApplication ? actionValue : "") }
-    }
-
     private func hasEdits(_ definition: CustomGestureDefinition) -> Bool {
-        let saved = definition.savedAction
-        return trimmedName != definition.displayName || actionKind != saved?.kind
-            || (actionKind == .launchApplication && actionValue != (saved?.value ?? ""))
+        trimmedName != definition.displayName || action != definition.savedAction
     }
 
     private func revert(to definition: CustomGestureDefinition) {
         name = definition.displayName
-        actionKind = definition.savedAction?.kind
-        actionValue = definition.savedAction?.value ?? ""
-    }
-
-    private func chooseApplication() {
-        let panel = NSOpenPanel()
-        panel.title = "Choose an Application"
-        panel.prompt = "Choose Application"
-        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
-        panel.allowedContentTypes = [.applicationBundle]
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.treatsFilePackagesAsDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url,
-            let selection = ApplicationSelection.selection(for: url)
-        else { return }
-        actionValue = selection.bundleIdentifier ?? selection.url.path
+        action = definition.savedAction
     }
 }
 

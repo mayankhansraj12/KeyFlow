@@ -90,6 +90,7 @@ extension GestureCreatorModel {
                 {
                     self.selectedActionKind = nil
                     selectedActionValue = ""
+                    selectedKeyStroke = nil
                     saveError =
                         "The previous action is not compatible with the newly learned activation. Choose another action before enabling."
                 }

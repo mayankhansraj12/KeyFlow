@@ -11,7 +11,8 @@ extension CompoundGestureBuilderModel {
         guard let selectedActionKind else { return nil }
         return ActionDefinition(
             kind: selectedActionKind,
-            value: selectedActionKind == .launchApplication ? selectedActionValue : ""
+            value: ActionCatalog.descriptor(for: selectedActionKind).argument == .none ? "" : selectedActionValue,
+            keyStroke: selectedActionKind == .sendKeystroke ? selectedKeyStroke : nil
         )
     }
 
@@ -32,8 +33,14 @@ extension CompoundGestureBuilderModel {
     }
 
     func selectActionKind(_ kind: ActionKind?) {
-        selectedActionKind = kind
-        if kind != .launchApplication { selectedActionValue = "" }
+        setAssignedAction(kind.map(ActionPresentation.initialAction(for:)))
+    }
+
+    /// Replaces the whole assigned action, argument and keys included.
+    func setAssignedAction(_ action: ActionDefinition?) {
+        selectedActionKind = action?.kind
+        selectedActionValue = action?.value ?? ""
+        selectedKeyStroke = action?.keyStroke
         saveError = nil
     }
 

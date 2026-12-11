@@ -13,10 +13,10 @@ struct ActionAssignmentCard: View {
 
     let saved: Saved?
     let isUpdate: Bool
-    let actionKinds: [ActionKind]
-    @Binding var actionKind: ActionKind?
-    let applicationValue: String
-    let onChooseApplication: () -> Void
+    let family: ActionTriggerFamily
+    let action: ActionDefinition?
+    var recording: KeyRecordingControl?
+    let onActionChange: (ActionDefinition?) -> Void
     let conflict: GestureConflict?
     let saveError: String?
     let isSaving: Bool
@@ -34,15 +34,13 @@ struct ActionAssignmentCard: View {
                     isUpdate ? "Action and Update" : "Action and Save",
                     footer: "You can save it turned off without choosing an action."
                 ) {
-                    SettingsPickerRow(title: "Action", selection: $actionKind) {
-                        Text("Unassigned").tag(nil as ActionKind?)
-                        ForEach(actionKinds) { kind in
-                            Text(kind.displayName).tag(kind as ActionKind?)
-                        }
-                    }
-                    if actionKind == .launchApplication {
-                        applicationRow
-                    }
+                    ActionEditorRows(
+                        action: action,
+                        family: family,
+                        allowsUnassigned: true,
+                        recording: recording,
+                        onChange: onActionChange
+                    )
                     SettingsRow("Save") {
                         HStack(spacing: KFSpacing.s) {
                             if isSaving { ProgressView().controlSize(.small) }
@@ -67,23 +65,6 @@ struct ActionAssignmentCard: View {
             }
         }
     }
-
-    private var applicationRow: some View {
-        SettingsRow("Application") {
-            HStack(spacing: KFSpacing.s) {
-                if let application = ApplicationSelection.resolve(storedValue: applicationValue) {
-                    Image(nsImage: application.icon)
-                        .resizable()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Text(application.name).lineLimit(1)
-                } else {
-                    Text("None").foregroundStyle(.secondary)
-                }
-                Button("Choose…", action: onChooseApplication)
-            }
-        }
-    }
 }
 
 extension ActionAssignmentCard {
@@ -97,10 +78,10 @@ extension ActionAssignmentCard {
                     onNext: { creator.prepareForCreation() }
                 ) : nil,
             isUpdate: creator.isEditingExistingGesture,
-            actionKinds: creator.compatibleActionKinds,
-            actionKind: Binding(get: { creator.selectedActionKind }, set: { creator.selectActionKind($0) }),
-            applicationValue: creator.selectedActionValue,
-            onChooseApplication: { creator.chooseApplication() },
+            family: creator.qualifiedDefinition?.activation.actionFamily ?? .discreteGesture,
+            action: creator.assignedAction,
+            recording: creator.appModel.keyRecordingControl,
+            onActionChange: { creator.setAssignedAction($0) },
             conflict: creator.enableConflictReport?.conflicts.first,
             saveError: creator.saveError,
             isSaving: creator.isSaving,
@@ -119,10 +100,10 @@ extension ActionAssignmentCard {
                     onNext: { builder.reset() }
                 ) : nil,
             isUpdate: false,
-            actionKinds: builder.compatibleActionKinds,
-            actionKind: Binding(get: { builder.selectedActionKind }, set: { builder.selectActionKind($0) }),
-            applicationValue: builder.selectedActionValue,
-            onChooseApplication: { builder.chooseApplication() },
+            family: .discreteGesture,
+            action: builder.assignedAction,
+            recording: builder.appModel.keyRecordingControl,
+            onActionChange: { builder.setAssignedAction($0) },
             conflict: builder.enableConflictReport?.conflicts.first,
             saveError: builder.saveError,
             isSaving: builder.isSaving,

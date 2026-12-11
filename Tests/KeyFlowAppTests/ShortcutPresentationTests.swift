@@ -4,6 +4,7 @@ import Testing
 
 @testable import KeyFlowApp
 
+@MainActor
 @Suite("Shortcut presentation")
 struct ShortcutPresentationTests {
     private func shortcut(
