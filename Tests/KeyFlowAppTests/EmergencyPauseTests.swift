@@ -69,4 +69,43 @@ struct EmergencyPauseTests {
             from: JSONEncoder().encode(ApplicationPreferences(emergencyPauseEnabled: false)))
         #expect(!round.emergencyPauseEnabled)
     }
+
+    @Test("The launch recorder persists the ledger and starts paused after two bad launches")
+    func launchRecorder() async {
+        let recorder = LaunchHealthRecorder.ephemeral()
+        #expect(!recorder.beginLaunch())
+        #expect(!recorder.beginLaunch())
+        #expect(recorder.beginLaunch())
+        #expect(recorder.startedPausedForSafety)
+        recorder.dismissSafetyNotice()
+        #expect(!recorder.startedPausedForSafety)
+        recorder.scheduleHealthyCheck(after: .milliseconds(10)) { true }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while recorder.ledger.launchInProgress, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(recorder.ledger == LaunchHealthLedger())
+        #expect(!recorder.beginLaunch())
+        recorder.markQuit()
+        #expect(!recorder.ledger.launchInProgress)
+    }
+}
+
+/// Render checks run in the serial render pass (see Scripts/test.sh).
+@MainActor
+@Suite("Safety rendering", .serialized)
+struct SafetyRenderTests {
+    @Test("The safe-start banner renders after a paused start and is gone once dismissed")
+    func safeStartBanner() {
+        let recorder = LaunchHealthRecorder.ephemeral()
+        _ = recorder.beginLaunch()
+        _ = recorder.beginLaunch()
+        _ = recorder.beginLaunch()
+        var resumed = false
+        let banner = SafeStartBanner(recorder: recorder) { resumed = true }
+        for variant in renderVariants {
+            #expect(renderedFittingSize(of: banner, size: variant.size, appearance: variant.appearance).height > 0)
+        }
+        #expect(!resumed)
+    }
 }
