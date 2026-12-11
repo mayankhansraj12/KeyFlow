@@ -1,8 +1,8 @@
-# KeyFlow 0.5.0 — Unreleased draft
+# KeyFlow 0.5.0
 
-> [!WARNING]
-> This is a draft for a version that has not been published. The latest
-> published release is [KeyFlow 0.4.0](RELEASE_NOTES_0.4.0.md).
+Released 2026-12-11. KeyFlow 0.5.0 adds window layouts, per-app shortcuts,
+pausing in chosen apps, and the Trigger Inspector. The previous release is
+[KeyFlow 0.4.0](RELEASE_NOTES_0.4.0.md).
 
 ## Highlights
 
@@ -26,8 +26,8 @@
 
 ## Installation and updates
 
-KeyFlow 0.2.0 and later offer this version through the in-app updater once it
-is published.
+KeyFlow 0.2.0 and later offer this version through the in-app updater. New
+installs can download the disk image from the GitHub release.
 
 ## Known limitations
 

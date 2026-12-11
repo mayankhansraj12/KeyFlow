@@ -12,8 +12,8 @@ optional Screen Recording permission.
 
 1. Download the DMG from
    [the latest published release](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
-   (currently KeyFlow 0.4.0, also available directly as
-   [KeyFlow-0.4.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.4.0/KeyFlow-0.4.0.dmg)).
+   (currently KeyFlow 0.5.0, also available directly as
+   [KeyFlow-0.5.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.5.0/KeyFlow-0.5.0.dmg)).
 2. Open the DMG.
 3. Drag **KeyFlow** into **Applications**.
 4. Eject the KeyFlow installer.
