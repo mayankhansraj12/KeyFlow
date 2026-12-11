@@ -83,7 +83,12 @@ struct SecureInputMonitorTests {
         runtime.resetTransientInput()
         #expect(runtime.keyboardEngine.handle(type: .keyUp, event: up) != nil)
     }
+}
 
+/// Render checks run in the serial render pass (see Scripts/test.sh).
+@MainActor
+@Suite("Secure Input rendering", .serialized)
+struct SecureInputRenderTests {
     @Test("The Overview banner and General row render on and off, and Overview renders with a monitor")
     func statusViewsRender() async {
         let probe = ScriptedSecureInputProbe()
