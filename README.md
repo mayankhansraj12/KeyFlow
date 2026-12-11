@@ -50,8 +50,8 @@ AppKit, Quartz, Accessibility, Core Audio, and ScreenCaptureKit, runs entirely
 on your Mac, and updates itself from signed GitHub releases.
 
 > [!IMPORTANT]
-> Latest published release: KeyFlow `0.4.0`.
-> This source tree: KeyFlow `0.5.0` (unreleased). Raw multi-finger gestures use
+> Latest published release: KeyFlow `0.5.0`.
+> This source tree: KeyFlow `0.5.0` (released). Raw multi-finger gestures use
 > an isolated compatibility layer built on an undocumented macOS framework and
 > remain experimental.
 
