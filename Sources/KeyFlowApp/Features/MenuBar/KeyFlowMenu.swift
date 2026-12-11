@@ -22,6 +22,9 @@ struct KeyFlowMenu: View {
         if model.isRecording {
             Button("Stop Recording Shortcut") { model.setRecording(false) }
         }
+        if let keepAwake = model.keepAwakeController {
+            KeepAwakeMenuItem(controller: keepAwake)
+        }
         Divider()
         Button("Open KeyFlow") { open(.overview) }
         Button("Shortcuts") { open(.shortcuts) }

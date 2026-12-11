@@ -18,6 +18,9 @@ struct OverviewView: View {
             if let secureInput {
                 SecureInputBanner(monitor: secureInput)
             }
+            if let keepAwake = model.keepAwakeController {
+                KeepAwakeBanner(controller: keepAwake)
+            }
             if !overview.attention.isEmpty {
                 OverviewAttentionList(items: overview.attention, perform: perform)
             }
