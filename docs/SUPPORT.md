@@ -24,6 +24,13 @@ choose to a file; on the other Mac, **Choose File…** previews the import, and
 earlier settings, pick a backup in the list and choose **Restore…**; your
 current settings are set aside next to the configuration first.
 
+### A shortcut works in one app but not another
+
+Open the shortcut and check **Works in**. Then use **Why Didn't My Shortcut
+Run?** in Activity: switch to the app, come back, and press the shortcut there
+to see which rule KeyFlow would use. Apps listed under **Pause in These Apps**
+in General pause KeyFlow entirely.
+
 ### Shortcuts stopped responding
 
 If you pressed Escape five times quickly, KeyFlow paused itself: choose
