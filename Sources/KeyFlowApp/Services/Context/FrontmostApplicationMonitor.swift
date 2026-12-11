@@ -6,6 +6,9 @@ import Combine
 @MainActor
 final class FrontmostApplicationMonitor: ObservableObject {
     @Published private(set) var bundleIdentifier: String?
+    /// The last frontmost app other than KeyFlow, for the Trigger Inspector.
+    @Published private(set) var lastOtherApplication: String?
+    private let ownBundleIdentifier = Bundle.main.bundleIdentifier
     var onChange: ((String?) -> Void)?
     private var observer: NSObjectProtocol?
     private let center: NotificationCenter
@@ -39,6 +42,7 @@ final class FrontmostApplicationMonitor: ObservableObject {
     func update(_ identifier: String?) {
         guard identifier != bundleIdentifier || observer == nil else { return }
         bundleIdentifier = identifier
+        if let identifier, identifier != ownBundleIdentifier { lastOtherApplication = identifier }
         onChange?(identifier)
     }
 }
