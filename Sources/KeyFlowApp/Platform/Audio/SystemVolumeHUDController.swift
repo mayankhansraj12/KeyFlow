@@ -140,6 +140,7 @@ final class SystemVolumeHUDView: NSView {
     private var level = 0.0
     private var displayedSymbol = ""
     private var percentageAlignment = SoundBarPercentageAlignment.left
+    private var appearancePreferences = OverlayAppearancePreferences.default
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -174,6 +175,14 @@ final class SystemVolumeHUDView: NSView {
         barView.layer?.addSublayer(trackLayer)
         barView.layer?.addSublayer(fillLayer)
         applyAppearance(.default)
+        // Layer colours are static CGColors; re-resolve them when the user changes
+        // the accent or highlight colour in System Settings.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(systemColorsDidChange(_:)),
+            name: NSColor.systemColorsDidChangeNotification,
+            object: nil
+        )
     }
 
     @available(*, unavailable)
@@ -198,25 +207,46 @@ final class SystemVolumeHUDView: NSView {
     }
 
     func applyAppearance(_ preferences: OverlayAppearancePreferences) {
+        appearancePreferences = preferences
         appearance = preferences.appKitAppearance
         let cornerRadius = CGFloat(preferences.cornerRadius * 0.8)
         layer?.cornerRadius = cornerRadius
         layer?.borderWidth = preferences.showsBorder ? 1 : 0
-        layer?.borderColor = resolvedCGColor(preferences.appKitTextColor, alpha: 0.14)
         effectView.isHidden = preferences.surfaceStyle == .solid
         effectView.alphaValue = preferences.backgroundOpacity
         effectView.layer?.cornerRadius = cornerRadius
         tintView.layer?.cornerRadius = cornerRadius
+        iconView.contentTintColor = preferences.appKitTextColor
+        percentageLabel.textColor = preferences.appKitTextColor
+        resolveLayerColors()
+        needsLayout = true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        // Dynamic colours such as the window background differ between light and dark.
+        resolveLayerColors()
+    }
+
+    /// The colours currently applied to the HUD's layers, for verification.
+    var resolvedLayerColors: (tint: CGColor?, track: CGColor?, fill: CGColor?) {
+        (tintView.layer?.backgroundColor, trackLayer.backgroundColor, fillLayer.backgroundColor)
+    }
+
+    @objc private func systemColorsDidChange(_: Notification) {
+        resolveLayerColors()
+    }
+
+    private func resolveLayerColors() {
+        let preferences = appearancePreferences
         let tintOpacity =
             preferences.surfaceStyle == .frosted
             ? preferences.backgroundOpacity * 0.34
             : preferences.backgroundOpacity
+        layer?.borderColor = resolvedCGColor(preferences.appKitTextColor, alpha: 0.14)
         tintView.layer?.backgroundColor = resolvedCGColor(preferences.appKitBackgroundColor, alpha: tintOpacity)
-        iconView.contentTintColor = preferences.appKitTextColor
-        percentageLabel.textColor = preferences.appKitTextColor
         trackLayer.backgroundColor = resolvedCGColor(preferences.appKitTextColor, alpha: 0.22)
         fillLayer.backgroundColor = resolvedCGColor(preferences.appKitAccentColor)
-        needsLayout = true
     }
 
     func applyPercentageAlignment(_ alignment: SoundBarPercentageAlignment) {

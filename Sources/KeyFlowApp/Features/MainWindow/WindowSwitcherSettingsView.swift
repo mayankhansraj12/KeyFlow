@@ -339,7 +339,7 @@ struct WindowSwitcherSettingsView: View {
     }
 
     private var navigationSpeedHelp: String {
-        "Adjust finger-travel sensitivity and selection response."
+        "Adjust finger travel per card. Hold at the trackpad edge to keep moving."
     }
 
     private var windowScopeHelp: String {

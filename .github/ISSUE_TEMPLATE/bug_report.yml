@@ -15,7 +15,7 @@ body:
     id: keyflow-version
     attributes:
       label: KeyFlow version
-      description: Find this in the app or DMG filename.
+      description: Find this in the app or DMG filename. For a build from source, also give the commit.
       placeholder: 0.1.7 (8)
     validations:
       required: true

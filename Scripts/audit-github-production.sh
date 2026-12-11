@@ -7,12 +7,22 @@ PROTECTED_BRANCHES=(
     main
     dev
 )
+# Every release needs the temporary-keychain password and the Ed25519 key that
+# signs KeyFlow-update.json for the in-app updater, plus the certificate of at
+# least one signing mode.
 REQUIRED_SECRETS=(
+    RELEASE_KEYCHAIN_PASSWORD
+    KEYFLOW_UPDATE_SIGNING_KEY
+)
+SELF_SIGNED_SECRETS=(
+    KEYFLOW_SELF_SIGNED_P12_BASE64
+    KEYFLOW_SELF_SIGNED_P12_PASSWORD
+)
+DEVELOPER_ID_SECRETS=(
     DEVELOPER_ID_APPLICATION
     DEVELOPER_ID_P12_BASE64
     DEVELOPER_ID_P12_PASSWORD
     DEVELOPER_TEAM_ID
-    RELEASE_KEYCHAIN_PASSWORD
     APP_STORE_CONNECT_API_KEY_P8
     APP_STORE_CONNECT_KEY_ID
     APP_STORE_CONNECT_ISSUER_ID
@@ -107,6 +117,18 @@ CONFIGURED_SECRETS="$(gh secret list --env production --repo "$REPOSITORY" --jso
 for secret in "${REQUIRED_SECRETS[@]}"; do
     grep -qx "$secret" <<<"$CONFIGURED_SECRETS" || fail "missing production secret: $secret"
 done
+function has_all_secrets() {
+    local secret
+    for secret in "$@"; do
+        grep -qx "$secret" <<<"$CONFIGURED_SECRETS" || return 1
+    done
+}
+SIGNING_MODES=()
+has_all_secrets "${SELF_SIGNED_SECRETS[@]}" && SIGNING_MODES+=(self-signed)
+has_all_secrets "${DEVELOPER_ID_SECRETS[@]}" && SIGNING_MODES+=(developer-id)
+(( ${#SIGNING_MODES} > 0 )) \
+    || fail "production has neither the self-signed (${(j:, :)SELF_SIGNED_SECRETS}) nor the Developer ID certificate secrets"
+print "Release signing modes configured: ${(j:, :)SIGNING_MODES}"
 
 gh api "repos/$REPOSITORY/private-vulnerability-reporting" >/dev/null \
     || fail "private vulnerability reporting is not enabled"

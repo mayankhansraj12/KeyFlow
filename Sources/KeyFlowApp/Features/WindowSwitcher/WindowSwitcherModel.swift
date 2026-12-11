@@ -15,6 +15,12 @@ struct SwitchableWindow: Identifiable {
     let applicationElement: AXUIElement
     let windowElement: AXUIElement
     var thumbnail: NSImage?
+    /// Minimized into the Dock when the catalog was read; activation unminimizes it.
+    var isMinimized = false
+    /// The window could not be identified unambiguously (no exact window id and a tied or
+    /// loose geometry match). The card names the application, shows no thumbnail, and
+    /// activation brings only the application forward.
+    var activatesApplicationOnly = false
 }
 
 @MainActor
@@ -29,6 +35,10 @@ final class WindowSwitcherModel: ObservableObject {
     var selectedWindow: SwitchableWindow? {
         windows.indices.contains(selectedIndex) ? windows[selectedIndex] : nil
     }
+
+    /// True while the fingers are held at the far edge of an axis; the controller then
+    /// repeats steps on a timer so every card stays reachable at the lowest speed.
+    var isHoldingEdge: Bool { navigationSession.isHoldingEdge }
 
     func configure(
         windows: [SwitchableWindow],
@@ -50,6 +60,12 @@ final class WindowSwitcherModel: ObservableObject {
             initialIndex: initialIndex,
             speed: preferences.navigationSpeed
         )
+        guard updatedIndex != selectedIndex else { return }
+        selectedIndex = updatedIndex
+    }
+
+    func repeatHeldEdge() {
+        let updatedIndex = navigationSession.repeatHeldEdge(itemCount: windows.count, initialIndex: initialIndex)
         guard updatedIndex != selectedIndex else { return }
         selectedIndex = updatedIndex
     }
@@ -87,6 +103,8 @@ struct WindowSwitcherNavigationSession {
     private var originY = 0.0
     private var resolver = WindowSwitcherNavigationResolver()
 
+    var isHoldingEdge: Bool { resolver.isHoldingEdge }
+
     mutating func begin(translationX: Double, translationY: Double) {
         originX = translationX.isFinite ? translationX : 0
         originY = translationY.isFinite ? translationY : 0
@@ -108,15 +126,32 @@ struct WindowSwitcherNavigationSession {
             speed: speed
         )
     }
+
+    mutating func repeatHeldEdge(itemCount: Int, initialIndex: Int) -> Int {
+        resolver.repeatHeldEdge(itemCount: itemCount, initialIndex: initialIndex)
+    }
 }
 
 struct WindowSwitcherNavigationResolver {
+    /// Relative finger travel (trackpad widths and heights) beyond which a held gesture keeps
+    /// stepping toward the grid edge. It lies past the first step even at 0.25× and near the
+    /// end of comfortable four-finger travel, so it engages only where travel alone runs out.
+    static let horizontalEdgeRepeatDistance = 0.25
+    static let verticalEdgeRepeatDistance = 0.24
+
     private var horizontalQuantizer = HystereticAxisQuantizer()
     private var verticalQuantizer = HystereticAxisQuantizer()
+    private var horizontalSteps = 0
+    private var verticalSteps = 0
+    private var horizontalRepeats = 0
+    private var verticalRepeats = 0
+    private var horizontalHeldDirection = 0
+    private var verticalHeldDirection = 0
+
+    var isHoldingEdge: Bool { horizontalHeldDirection != 0 || verticalHeldDirection != 0 }
 
     mutating func reset() {
-        horizontalQuantizer.reset()
-        verticalQuantizer.reset()
+        self = Self()
     }
 
     mutating func index(
@@ -128,25 +163,63 @@ struct WindowSwitcherNavigationResolver {
     ) -> Int {
         guard itemCount > 0 else { return 0 }
         let safeInitialIndex = min(max(initialIndex, 0), itemCount - 1)
-        guard translationX.isFinite, translationY.isFinite else { return safeInitialIndex }
-        let grid = WindowSwitcherGridLayout(itemCount: itemCount)
-        guard let initialPosition = grid.position(for: safeInitialIndex) else { return safeInitialIndex }
+        guard translationX.isFinite, translationY.isFinite else {
+            horizontalHeldDirection = 0
+            verticalHeldDirection = 0
+            return safeInitialIndex
+        }
 
         let profile = WindowSwitcherNavigationProfile(speed: speed)
-        let horizontalSteps = horizontalQuantizer.steps(
+        horizontalSteps = horizontalQuantizer.steps(
             translation: translationX,
             profile: profile.horizontal
         )
-        let verticalSteps = verticalQuantizer.steps(
+        verticalSteps = verticalQuantizer.steps(
             translation: translationY,
             profile: profile.vertical
         )
-        let targetRow = min(max(initialPosition.row - verticalSteps, 0), grid.rowCount - 1)
+        horizontalHeldDirection = Self.edgeDirection(translationX, distance: Self.horizontalEdgeRepeatDistance)
+        verticalHeldDirection = Self.edgeDirection(translationY, distance: Self.verticalEdgeRepeatDistance)
+        return resolvedIndex(itemCount: itemCount, initialIndex: safeInitialIndex)
+    }
+
+    /// Advances one card along every axis held at its edge. Repeats stop at the grid edge
+    /// instead of wrapping, and moving the fingers back steps back from the repeated card.
+    mutating func repeatHeldEdge(itemCount: Int, initialIndex: Int) -> Int {
+        guard itemCount > 0 else { return 0 }
+        let safeInitialIndex = min(max(initialIndex, 0), itemCount - 1)
+        let grid = WindowSwitcherGridLayout(itemCount: itemCount)
+        guard let initialPosition = grid.position(for: safeInitialIndex) else { return safeInitialIndex }
+
+        if verticalHeldDirection != 0 {
+            let row = initialPosition.row - (verticalSteps + verticalRepeats + verticalHeldDirection)
+            if (0..<grid.rowCount).contains(row) { verticalRepeats += verticalHeldDirection }
+        }
+        if horizontalHeldDirection != 0 {
+            let row = min(max(initialPosition.row - (verticalSteps + verticalRepeats), 0), grid.rowCount - 1)
+            let column = initialPosition.column + horizontalSteps + horizontalRepeats + horizontalHeldDirection
+            if (0..<grid.itemCount(inRow: row)).contains(column) { horizontalRepeats += horizontalHeldDirection }
+        }
+        return resolvedIndex(itemCount: itemCount, initialIndex: safeInitialIndex)
+    }
+
+    private func resolvedIndex(itemCount: Int, initialIndex: Int) -> Int {
+        let grid = WindowSwitcherGridLayout(itemCount: itemCount)
+        guard let initialPosition = grid.position(for: initialIndex) else { return initialIndex }
+        let targetRow = min(
+            max(initialPosition.row - (verticalSteps + verticalRepeats), 0),
+            grid.rowCount - 1
+        )
         let targetColumn = min(
-            max(initialPosition.column + horizontalSteps, 0),
+            max(initialPosition.column + horizontalSteps + horizontalRepeats, 0),
             max(grid.itemCount(inRow: targetRow) - 1, 0)
         )
         return min(itemCount - 1, targetRow * grid.columnCount + targetColumn)
+    }
+
+    private static func edgeDirection(_ translation: Double, distance: Double) -> Int {
+        guard abs(translation) >= distance else { return 0 }
+        return translation < 0 ? -1 : 1
     }
 }
 
@@ -195,8 +268,6 @@ struct WindowSwitcherAxisProfile {
 struct WindowSwitcherNavigationProfile {
     let horizontal: WindowSwitcherAxisProfile
     let vertical: WindowSwitcherAxisProfile
-    let animationResponse: Double
-    let animationDamping: Double
 
     init(speed: Double) {
         let speed = min(max(speed, 0.25), 2.5)
@@ -210,15 +281,5 @@ struct WindowSwitcherNavigationProfile {
             stepDistance: 0.085 / speed,
             hysteresisDistance: 0.014 / speed
         )
-        animationResponse = min(max(0.16 / speed.squareRoot(), 0.1), 0.32)
-        animationDamping = Self.interpolate(
-            from: 0.88,
-            to: 0.8,
-            progress: (speed - 0.25) / 2.25
-        )
-    }
-
-    private static func interpolate(from start: Double, to end: Double, progress: Double) -> Double {
-        start + (end - start) * progress
     }
 }

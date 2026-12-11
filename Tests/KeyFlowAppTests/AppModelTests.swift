@@ -77,7 +77,7 @@ struct AppModelTests {
         }
     }
 
-    @Test("Raw touch callback ignores pointer frames and forwards one gesture release")
+    @Test("Raw touch callback preserves partial releases for a forwarded lifecycle")
     func rawTouchFrameGate() {
         var gate = RawTouchFrameGate()
         func forward(_ count: Int) -> Bool {
@@ -85,11 +85,11 @@ struct AppModelTests {
         }
 
         #expect(!forward(0))
-        #expect(!forward(1))
-        #expect(!forward(2))
+        #expect(forward(1))
+        #expect(forward(2))
         #expect(forward(3))
         #expect(forward(4))
-        #expect(!forward(2))
+        #expect(forward(2))
         #expect(forward(0))
         #expect(!forward(0))
     }
@@ -136,7 +136,7 @@ struct AppModelTests {
             syntheticMarker: 42,
             onMatch: { _ in },
             onStatus: { _ in },
-            onGestureClick: { _ in }
+            onGestureClick: { _, _ in false }
         )
         guard
             let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
@@ -191,7 +191,7 @@ struct AppModelTests {
     func gestureContactLatch() {
         var latch = GestureContactLatch()
 
-        #expect(latch.update(contactCount: 1) == nil)
+        #expect(latch.update(contactCount: 1) == 1)
         #expect(latch.update(contactCount: 3) == 3)
         #expect(latch.update(contactCount: 4) == 4)
         #expect(latch.update(contactCount: 3) == nil)
@@ -209,7 +209,7 @@ struct AppModelTests {
             syntheticMarker: 42,
             onMatch: { _ in },
             onStatus: { _ in },
-            onGestureClick: { _ in }
+            onGestureClick: { _, _ in false }
         )
         engine.update(snapshot: RuntimeSnapshot(configuration: .init(gestureSettings: settings)))
         engine.setGestureContactCount(3)
@@ -397,7 +397,7 @@ struct AppModelTests {
 
     @Test("Window thumbnail cache enforces its memory budget")
     @MainActor
-    func windowThumbnailCacheEnforcesMemoryBudget() async throws {
+    func windowThumbnailCacheEnforcesMemoryBudget() {
         let provider = WindowThumbnailProvider(maximumCacheBytes: 100)
         let image = NSImage(size: NSSize(width: 4, height: 4))
         provider.cacheThumbnail(
@@ -408,7 +408,6 @@ struct AppModelTests {
             title: "First",
             bounds: CGRect(x: 0, y: 0, width: 100, height: 80)
         )
-        try await Task.sleep(for: .milliseconds(2))
         provider.cacheThumbnail(
             image,
             byteCost: 60,
@@ -997,7 +996,7 @@ struct AppModelTests {
         model.requestInputMonitoringPermission()
         model.setLaunchAtLogin(true)
         model.setHiddenFromDock(true)
-        await eventually { await dependencies.store.savedConfigurations().count == 1 }
+        await model.flushPendingConfigurationSave()
 
         #expect(dependencies.permissions.requested == [.accessibility, .inputMonitoring])
         #expect(model.accessibilityGranted)
@@ -1060,10 +1059,10 @@ struct AppModelTests {
         service.request(.accessibility)
         service.request(.inputMonitoring)
         service.request(.screenRecording)
-
-        #expect(system.accessibilityRequestCount == 1)
-        #expect(system.postEventRequestCount == 1)
-        #expect(system.inputRequestCount == 1)
+        service.request(.screenRecording)
+        #expect(system.accessibilityRequestCount == 0)
+        #expect(system.postEventRequestCount == 0)
+        #expect(system.inputRequestCount == 0)
         #expect(system.screenRequestCount == 1)
         #expect(system.openedURLs.count == 1)
         #expect(system.openedURLs.first?.absoluteString.contains("Privacy_ScreenCapture") == true)
@@ -1178,7 +1177,7 @@ struct AppModelTests {
     }
 
     @Test("Input and switcher policies stay within a deterministic hot-path budget")
-    func hotPathPolicyBudget() {
+    func performanceBudgetInputSwitcherPolicies() {
         let iterations = 50_000
         var gate = RawTouchFrameGate()
         var accumulator = VerticalVolumeAccumulator()
@@ -1209,7 +1208,7 @@ struct AppModelTests {
     }
 
     @Test("Continuous audio fast path does not rediscover hardware")
-    func continuousAudioFastPathBudget() throws {
+    func performanceBudgetContinuousAudio() throws {
         let hardware = MockCoreAudioAccess(volume: 0.5, isMuted: false)
         let instant = ContinuousClock.now
         let controller = SystemAudioController(hardware: hardware, now: { instant })
@@ -1324,29 +1323,6 @@ struct AppModelTests {
         #expect(media.pressCount == 1)
     }
 
-    @Test("Diagnostics report contains aggregate state but no mapping data")
-    func diagnosticsAreRedacted() {
-        let report = DiagnosticsReportBuilder.build(
-            .init(
-                appVersion: "1.0",
-                appBuild: "10",
-                configurationSchema: 2,
-                configurationRevision: 7,
-                mappingCount: 4,
-                enabledMappingCount: 2,
-                keyboardStatus: "running",
-                multitouchStatus: "running",
-                accessibilityGranted: true,
-                inputMonitoringGranted: true,
-                postEventGranted: true,
-                screenRecordingGranted: true
-            ))
-
-        #expect(report.contains("Mappings: 4"))
-        #expect(report.contains("Keyboard: running"))
-        #expect(report.contains("Mapping names, triggers, action values, and typed text are intentionally excluded."))
-    }
-
     @Test("Interactive window switcher follows runtime gesture phases")
     func interactiveWindowSwitcher() async {
         let dependencies = makeDependencies()
@@ -1441,10 +1417,10 @@ struct AppModelTests {
         controller.update(preferences: preferences)
         controller.setEnabled(true)
 
-        try controller.begin(translationX: 0.02, translationY: 0)
+        let session = try controller.begin(translationX: 0.02, translationY: 0)
         await eventually { !thumbnails.captureRequests.isEmpty }
-        controller.update(translationX: -0.3, translationY: 0.15)
-        try controller.finish(translationX: -0.3, translationY: 0.15)
+        controller.update(session, translationX: -0.3, translationY: 0.15)
+        #expect(try controller.finish(session, translationX: -0.3, translationY: 0.15))
 
         #expect(catalog.requestedScopes == [preferences.windowScope])
         #expect(presenter.shows.count == 1)
@@ -1466,13 +1442,12 @@ struct AppModelTests {
             presenter: presenter
         )
 
-        try controller.begin(translationX: 0, translationY: 0)
+        #expect(throws: WindowSwitcherError.disabled) { try controller.begin(translationX: 0, translationY: 0) }
         #expect(catalog.requestedScopes.isEmpty)
         #expect(presenter.shows.isEmpty)
 
         controller.setEnabled(true)
-        try controller.begin(translationX: 0, translationY: 0)
-        controller.cancel()
+        controller.cancel(try controller.begin(translationX: 0, translationY: 0))
 
         #expect(presenter.hideCount == 1)
         #expect(catalog.activated.isEmpty)
@@ -1731,7 +1706,7 @@ private final class MockLoginItemRegistration: LoginItemRegistration {
 }
 
 @MainActor
-private final class MockWindowCatalog: WindowCataloging {
+private final class MockWindowCatalog: ImmediateWindowCataloging {
     let windows: [SwitchableWindow]
     var requestedScopes: [WindowSwitcherWindowScope] = []
     var activated: [CGWindowID] = []
@@ -1854,26 +1829,6 @@ private final class MockActionExecutor: ActionExecuting {
 }
 
 @MainActor
-private final class MockRuntimeController: RuntimeControlling {
-    var onMapping: ((Mapping) -> Void)?
-    var onKeyboardStatus: ((KeyboardEngineStatus) -> Void)?
-    var onMultitouchStatus: ((MultitouchProviderStatus) -> Void)?
-    var onContactCountChanged: ((Int) -> Void)?
-    var onContinuousVolume: ((Mapping, Int) -> Void)?
-    var onContinuousVolumeEnded: ((Mapping) -> Void)?
-    var onInteractiveWindowSwitcher: ((Mapping, GestureRecognitionEvent) -> Void)?
-    var startCount = 0
-    var stopCount = 0
-    var snapshots: [RuntimeSnapshot] = []
-    var pausedValues: [Bool] = []
-
-    func start() { startCount += 1 }
-    func stop() { stopCount += 1 }
-    func update(snapshot: RuntimeSnapshot) { snapshots.append(snapshot) }
-    func setPaused(_ paused: Bool) { pausedValues.append(paused) }
-}
-
-@MainActor
 private final class MockWindowSwitcher: WindowSwitching {
     var enabledValues: [Bool] = []
     var preferences: [WindowSwitcherPreferences] = []
@@ -1886,16 +1841,16 @@ private final class MockWindowSwitcher: WindowSwitching {
     func setEnabled(_ enabled: Bool) { enabledValues.append(enabled) }
     func update(preferences: WindowSwitcherPreferences) { self.preferences.append(preferences) }
     func update(appearance: OverlayAppearancePreferences) { appearances.append(appearance) }
-    func begin(translationX: Double, translationY: Double) throws {
+    func begin(translationX: Double, translationY: Double) throws -> WindowSwitcherSession {
         begins.append(CGSize(width: translationX, height: translationY))
+        return WindowSwitcherSession()
     }
-
-    func update(translationX: Double, translationY: Double) {
+    func update(_: WindowSwitcherSession, translationX: Double, translationY: Double) {
         updates.append(CGSize(width: translationX, height: translationY))
     }
-
-    func finish(translationX: Double, translationY: Double) throws {
+    func finish(_: WindowSwitcherSession, translationX: Double, translationY: Double) throws -> Bool {
         finishes.append(CGSize(width: translationX, height: translationY))
+        return true
     }
-    func cancel() { cancelCount += 1 }
+    func cancel(_: WindowSwitcherSession) { cancelCount += 1 }
 }

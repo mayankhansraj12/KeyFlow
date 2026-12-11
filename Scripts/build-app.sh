@@ -33,6 +33,9 @@ install -m 644 "$ROOT/LICENSE" "$CONTENTS/Resources/License.txt"
 if [[ -z "${CODE_SIGN_IDENTITY:-}" ]]; then
     LOCAL_KEYCHAIN="$($ROOT/Scripts/setup-local-signing.sh)"
     KEYCHAIN_ARGS=(--keychain "$LOCAL_KEYCHAIN")
+elif [[ -n "${CODE_SIGN_KEYCHAIN:-}" ]]; then
+    # Release automation signs from a dedicated temporary keychain.
+    KEYCHAIN_ARGS=(--keychain "$CODE_SIGN_KEYCHAIN")
 fi
 
 if [[ "${CODE_SIGN_TIMESTAMP:-0}" == "1" ]]; then

@@ -1,0 +1,79 @@
+import Foundation
+
+public enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    case touch
+    case pointer
+    case pointUp
+    case cursorClick
+    case cursorRays
+
+    // Retained only so schema 19 configurations can still be decoded before
+    // the migrator replaces these unrelated choices with the touch mark.
+    case command
+    case keyboard
+    case controls
+
+    public static let selectableCases: [MenuBarIconStyle] = [
+        .touch,
+        .pointer,
+        .pointUp,
+        .cursorClick,
+        .cursorRays,
+    ]
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .touch: "Touch"
+        case .pointer: "Point"
+        case .pointUp: "Point Up"
+        case .cursorClick: "Click"
+        case .cursorRays: "Cursor"
+        case .command: "Command"
+        case .keyboard: "Keyboard"
+        case .controls: "Controls"
+        }
+    }
+
+    public var systemSymbolName: String {
+        switch self {
+        case .touch: "hand.tap.fill"
+        case .pointer: "hand.point.up.left.fill"
+        case .pointUp: "hand.point.up.fill"
+        case .cursorClick: "cursorarrow.click.2"
+        case .cursorRays: "cursorarrow.rays"
+        case .command: "command.circle.fill"
+        case .keyboard: "keyboard"
+        case .controls: "slider.horizontal.3"
+        }
+    }
+}
+
+public struct ApplicationPreferences: Codable, Equatable, Sendable {
+    public var hideFromDock: Bool
+    public var menuBarIconStyle: MenuBarIconStyle
+
+    public init(
+        hideFromDock: Bool = false,
+        menuBarIconStyle: MenuBarIconStyle = .touch
+    ) {
+        self.hideFromDock = hideFromDock
+        self.menuBarIconStyle = menuBarIconStyle
+    }
+
+    public static let `default` = ApplicationPreferences()
+
+    private enum CodingKeys: String, CodingKey {
+        case hideFromDock
+        case menuBarIconStyle
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hideFromDock = try container.decodeIfPresent(Bool.self, forKey: .hideFromDock) ?? false
+        menuBarIconStyle =
+            try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIconStyle)
+            ?? .touch
+    }
+}

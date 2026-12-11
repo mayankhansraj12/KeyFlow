@@ -28,4 +28,4 @@ Security**.
 
 See [Support](SUPPORT.md), [Privacy](PRIVACY.md),
 [Security](../SECURITY.md), and the
-[production audit report](PRODUCTION_AUDIT_REPORT.md) for more detail.
+[release checklist](RELEASE_CHECKLIST.md) for more detail.

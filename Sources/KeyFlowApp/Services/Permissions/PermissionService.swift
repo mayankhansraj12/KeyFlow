@@ -15,11 +15,13 @@ enum SystemPermission: Equatable, Sendable {
     case inputMonitoring
     case screenRecording
 
-    var tccService: String {
+    /// TCC services behind this permission. Event posting (PostEvent) is listed in
+    /// the Accessibility pane too, so resetting Accessibility must reset both.
+    var tccServices: [String] {
         switch self {
-        case .accessibility: "Accessibility"
-        case .inputMonitoring: "ListenEvent"
-        case .screenRecording: "ScreenCapture"
+        case .accessibility: ["Accessibility", "PostEvent"]
+        case .inputMonitoring: ["ListenEvent"]
+        case .screenRecording: ["ScreenCapture"]
         }
     }
 
@@ -69,7 +71,16 @@ enum PermissionServiceError: LocalizedError {
 }
 
 final class SystemPermissionService: PermissionServicing {
+    /// A single system prompt or Settings window shown in response to one request.
+    private enum Prompt: Hashable {
+        case accessibility
+        case postEvent
+        case inputMonitoring
+        case screenRecording
+    }
+
     private let system: any PermissionSystemAccessing
+    private var promptedThisSession: Set<Prompt> = []
 
     init(system: (any PermissionSystemAccessing)? = nil) {
         self.system = system ?? SystemPermissionAccess()
@@ -84,31 +95,38 @@ final class SystemPermissionService: PermissionServicing {
         )
     }
 
+    /// Shows at most one piece of system UI per request: the macOS prompt the first
+    /// time, then System Settings on a repeated request (macOS shows each prompt only
+    /// once). Event posting is requested only after Accessibility is granted because
+    /// both prompts point at the same Settings pane.
     func request(_ permission: SystemPermission) {
         switch permission {
         case .accessibility:
-            system.requestAccessibility()
-            _ = system.requestPostEvent()
-            if !system.accessibilityGranted() || !system.postEventGranted() {
-                openSettings(for: permission)
+            if !system.accessibilityGranted() {
+                promptOnce(.accessibility, settings: permission) { system.requestAccessibility() }
+            } else if !system.postEventGranted() {
+                promptOnce(.postEvent, settings: permission) { _ = system.requestPostEvent() }
             }
         case .inputMonitoring:
-            if !system.requestInputMonitoring() {
-                openSettings(for: permission)
-            }
+            guard !system.inputMonitoringGranted() else { return }
+            promptOnce(.inputMonitoring, settings: permission) { _ = system.requestInputMonitoring() }
         case .screenRecording:
-            if !system.requestScreenRecording() {
-                openSettings(for: permission)
-            }
+            guard !system.screenRecordingGranted() else { return }
+            promptOnce(.screenRecording, settings: permission) { _ = system.requestScreenRecording() }
         }
     }
 
     func resetRegistration(for permission: SystemPermission) async throws {
-        let result = await system.reset(
-            service: permission.tccService,
-            bundleIdentifier: system.bundleIdentifier
-        )
-        guard result.status == 0 else { throw PermissionServiceError.resetFailed(result.error) }
+        for service in permission.tccServices {
+            let result = await system.reset(service: service, bundleIdentifier: system.bundleIdentifier)
+            guard result.status == 0 else { throw PermissionServiceError.resetFailed(result.error) }
+        }
+        // A reset registration can be prompted for again.
+        switch permission {
+        case .accessibility: promptedThisSession.subtract([.accessibility, .postEvent])
+        case .inputMonitoring: promptedThisSession.remove(.inputMonitoring)
+        case .screenRecording: promptedThisSession.remove(.screenRecording)
+        }
     }
 
     func openSettings(for permission: SystemPermission) {
@@ -122,6 +140,14 @@ final class SystemPermissionService: PermissionServicing {
 
     func revealApplicationInFinder() {
         system.revealInFinder(system.applicationURL)
+    }
+
+    private func promptOnce(_ prompt: Prompt, settings permission: SystemPermission, show: () -> Void) {
+        if promptedThisSession.insert(prompt).inserted {
+            show()
+        } else {
+            openSettings(for: permission)
+        }
     }
 }
 

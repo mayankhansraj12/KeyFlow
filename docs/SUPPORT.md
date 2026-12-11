@@ -2,14 +2,19 @@
 
 ## Supported release
 
-KeyFlow `0.1.7` is a manually updated, open-source macOS release. Community
-support covers installation, permissions, keyboard app-launch shortcuts, fixed
-gesture features, the Sound Bar, screenshot behavior, the window switcher,
-configuration recovery, and privacy-redacted diagnostics on macOS 15 or later.
+Latest published release: KeyFlow `0.2.0`, an open-source macOS release that
+updates itself from GitHub Releases. Community support covers installation, permissions, keyboard
+app-launch shortcuts, fixed gesture features, the Sound Bar, screenshot
+behavior, the window switcher, configuration recovery, and privacy-redacted
+diagnostics on macOS 15 or later.
+
+Builds from source are development builds. Bug reports about them are
+welcome; say that you built from source and include the commit.
 
 Raw multitouch is experimental until the physical matrix is complete.
-Automatic updates, Mac App Store distribution, arbitrary scripts, imports,
-and the wider BetterTouchTool-scale roadmap are outside this release's
+The in-app updater starts with 0.2.0; 0.1.7 is updated once by downloading the
+new release. Mac App Store distribution, arbitrary scripts, imports,
+and a wider BetterTouchTool-scale feature set are outside this release's
 support boundary.
 
 ## Requesting help
@@ -17,7 +22,7 @@ support boundary.
 Use [GitHub Issues](https://github.com/mayankhansraj12/KeyFlow/issues) for
 non-sensitive, reproducible bugs and focused feature proposals. Include:
 
-- KeyFlow version/build and macOS version;
+- KeyFlow version/build (and the commit, for a source build) and macOS version;
 - Mac/trackpad class without serial numbers;
 - exact steps and expected/observed behavior;
 - the redacted diagnostics export when useful.

@@ -24,6 +24,8 @@ enum SystemAudioError: LocalizedError {
 
 @MainActor
 protocol AudioControlling: AnyObject {
+    /// Returns the level to display: zero while the output stays muted, because
+    /// only raising the volume unmutes.
     func adjustVolume(up: Bool, stepCount: Int, stepPercentage: Int) throws -> Float32
     func toggleMute() throws -> (isMuted: Bool, volume: Float32)
 }
@@ -45,6 +47,8 @@ final class SystemAudioController: AudioControlling {
         var volume: Float32
         var isMuted: Bool?
         var lastAdjustment: ContinuousClock.Instant
+
+        var displayedLevel: Float32 { isMuted == true ? 0 : volume }
     }
 
     private let hardware: any CoreAudioAccessing
@@ -65,7 +69,7 @@ final class SystemAudioController: AudioControlling {
     func adjustVolume(up: Bool, stepCount: Int, stepPercentage: Int) throws -> Float32 {
         let performance = KeyFlowPerformance.begin("AdjustVolume", using: KeyFlowPerformance.audio)
         defer { performance.end() }
-        guard stepCount > 0 else { return continuousSession?.volume ?? 0 }
+        guard stepCount > 0 else { return continuousSession?.displayedLevel ?? 0 }
         let instant = now()
         var session: ContinuousSession
         if let cached = continuousSession,
@@ -96,7 +100,7 @@ final class SystemAudioController: AudioControlling {
         }
         session.lastAdjustment = instant
         continuousSession = session
-        return session.volume
+        return session.displayedLevel
     }
 
     func toggleMute() throws -> (isMuted: Bool, volume: Float32) {

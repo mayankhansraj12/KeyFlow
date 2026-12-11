@@ -1,0 +1,17 @@
+# SSH public keys that may sign KeyFlow release tags (v<CFBundleShortVersionString>).
+#
+# Scripts/release-preflight.sh verifies SSH-signed release tags against this
+# file only:
+#
+#   git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag v<version>
+#
+# Add one line per release signer in OpenSSH allowed-signers format, through a
+# reviewed pull request (this path is covered by CODEOWNERS):
+#
+#   <email> namespaces="git" <key-type> <base64-public-key>
+#
+# Use the PUBLIC half of the key configured with `gpg.format=ssh` and
+# `user.signingkey`, for example the contents of ~/.ssh/id_ed25519.pub. Never
+# add a private key. Remove a signer's line when their key is retired.
+
+mayankhansraj12@gmail.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIvQe4hRX0tSq87fpqelOjYXFouMlIXe/BnP3yvGWwyh

@@ -15,42 +15,51 @@ final class AppModel: ObservableObject {
     @Published private(set) var windowSwitcherPreferences: WindowSwitcherPreferences = .default
     @Published private(set) var gestureSettings: GestureSettings = .default
     @Published private(set) var applicationPreferences: ApplicationPreferences = .default
-    @Published private(set) var dockVisibilityRequiresRelaunch = false
+    @Published var dockVisibilityRequiresRelaunch = false
     @Published private(set) var macOSScreenshotDestinationDescription: String
     @Published private(set) var permissionStatus: PermissionStatus
-    @Published private(set) var launchAtLoginEnabled: Bool
+    @Published private(set) var launchAtLoginStatus: LoginItemStatus
     @Published var isPaused = false
     @Published var isRecording = false
     @Published var selectedMappingID: UUID?
     @Published var errorMessage: String?
+    @Published var configurationNotice: String?
+    @Published var configurationStatus: ConfigurationStatus = .loading
 
-    private let repository: any ConfigurationStoring
+    let repository: ConfigurationPersistence
     private let permissionService: any PermissionServicing
-    private let loginItemService: any LoginItemServicing
-    private let actionExecutor: any ActionExecuting
-    private let runtime: any RuntimeControlling
-    private let diagnosticsExporter: any DiagnosticsExporting
-    private let windowSwitcher: any WindowSwitching
-    private let applicationPresentation: any ApplicationPresentationControlling
+    let loginItemService: any LoginItemServicing
+    let actionExecutor: any ActionExecuting
+    let runtime: any RuntimeControlling
+    let diagnosticsExporter: any DiagnosticsExporting
+    let windowSwitcher: any WindowSwitching
+    let applicationPresentation: any ApplicationPresentationControlling
+    var runtimePublication = RuntimePublicationState()
+    let inputRecovery: InputRecoveryCoordinator
     private var started = false
-    private var interactiveStartedAt: Date?
+    var interactiveWindowSwitcher: (session: WindowSwitcherSession, startedAt: Date)?
     private var continuousVolumeStartedAt: Date?
     private var continuousVolumeFailure: String?
-    private var pendingContinuousActivities: [UUID: ActivityRecord] = [:]
-    private var continuousActivityFlushTasks: [UUID: Task<Void, Never>] = [:]
+    var customContinuousStartedAt: Date?
+    var customContinuousFailure: String?
+    var customVolumeAccumulator = VerticalVolumeAccumulator()
+    var customWindowSwitcherSession: WindowSwitcherSession?
+    var shortcutRecordingGuard = ShortcutRecordingGuard()
 
     init(
-        repository: any ConfigurationStoring = ConfigurationRepository(),
-        permissionService: any PermissionServicing = SystemPermissionService(),
-        loginItemService: any LoginItemServicing = SystemLoginItemService(),
+        repository: any ConfigurationStoring,
+        permissionService: any PermissionServicing,
+        loginItemService: any LoginItemServicing,
         actionExecutor: (any ActionExecuting)? = nil,
         runtime: (any RuntimeControlling)? = nil,
         diagnosticsExporter: (any DiagnosticsExporting)? = nil,
         windowSwitcher: (any WindowSwitching)? = nil,
         applicationPresentation: (any ApplicationPresentationControlling)? = nil,
+        configurationSaveDelay: Duration? = nil,
+        inputRecovery: InputRecoveryCoordinator? = nil,
         syntheticMarker: Int64 = Int64.random(in: 1...Int64.max)
     ) {
-        self.repository = repository
+        self.repository = ConfigurationPersistence(store: repository, coalescingDelay: configurationSaveDelay)
         self.permissionService = permissionService
         self.loginItemService = loginItemService
         self.actionExecutor = actionExecutor ?? ActionExecutor(syntheticMarker: syntheticMarker)
@@ -58,41 +67,41 @@ final class AppModel: ObservableObject {
         self.diagnosticsExporter = diagnosticsExporter ?? SystemDiagnosticsExporter()
         self.windowSwitcher = windowSwitcher ?? WindowSwitcherController()
         self.applicationPresentation = applicationPresentation ?? SystemApplicationPresentationController()
+        self.inputRecovery = inputRecovery ?? InputRecoveryCoordinator()
         permissionStatus = permissionService.currentStatus()
-        launchAtLoginEnabled = loginItemService.isEnabled
+        launchAtLoginStatus = loginItemService.status
         macOSScreenshotDestinationDescription = SystemScreenshotSettings.destinationDescription()
         configureRuntimeCallbacks()
+        configurePersistenceCallbacks()
     }
 
     func startIfNeeded() async {
         guard !started else { return }
         started = true
-        do {
-            let configuration = try await repository.load()
-            mappings = configuration.mappings
-            revision = configuration.revision
-            windowSwitcherPreferences = configuration.windowSwitcherPreferences
-            gestureSettings = configuration.gestureSettings
-            applicationPreferences = configuration.applicationPreferences
-            applicationPresentation.prepareHiddenFromDock(configuration.applicationPreferences.hideFromDock)
-            dockVisibilityRequiresRelaunch =
-                applicationPresentation.isHiddenFromDock != configuration.applicationPreferences.hideFromDock
-            windowSwitcher.update(preferences: configuration.windowSwitcherPreferences)
-            windowSwitcher.update(appearance: configuration.windowSwitcherPreferences.appearance)
-            actionExecutor.updateVolumeHUDAppearance(configuration.gestureSettings.volumePreferences.hudAppearance)
-            actionExecutor.updateVolumeHUDPercentageAlignment(
-                configuration.gestureSettings.volumePreferences.percentageAlignment
-            )
-            windowSwitcher.setEnabled(configuration.gestureSettings.interactiveWindowSwitcherEnabled)
-            selectedMappingID = mappings.first(where: { $0.trigger.kind == .keyboard })?.id
-        } catch {
-            KeyFlowLog.configuration.error("Configuration load failed: \(error.localizedDescription, privacy: .public)")
-            errorMessage = "Could not load configuration: \(error.localizedDescription)"
-        }
+        await loadConfiguration()
         refreshSystemScreenshotDestination()
         publishRuntimeSnapshot()
         refreshPermissions(restartRuntime: false)
         runtime.start()
+        inputRecovery.start(handler: self)
+    }
+
+    func installLoadedConfiguration(_ configuration: KeyFlowConfiguration) {
+        mappings = configuration.mappings
+        revision = configuration.revision
+        windowSwitcherPreferences = configuration.windowSwitcherPreferences
+        gestureSettings = configuration.gestureSettings
+        applicationPreferences = configuration.applicationPreferences
+        windowSwitcher.update(preferences: configuration.windowSwitcherPreferences)
+        windowSwitcher.update(appearance: configuration.windowSwitcherPreferences.appearance)
+        actionExecutor.updateVolumeHUDAppearance(configuration.gestureSettings.volumePreferences.hudAppearance)
+        actionExecutor.updateVolumeHUDPercentageAlignment(
+            configuration.gestureSettings.volumePreferences.percentageAlignment
+        )
+        refreshWindowSwitcherAvailability()
+        if !mappings.contains(where: { $0.id == selectedMappingID }) {
+            selectedMappingID = mappings.first(where: { $0.trigger.kind == .keyboard })?.id
+        }
     }
 
     func addMapping() {
@@ -237,7 +246,7 @@ final class AppModel: ObservableObject {
 
     func setInteractiveWindowSwitcherEnabled(_ enabled: Bool) {
         gestureSettings.interactiveWindowSwitcherEnabled = enabled
-        windowSwitcher.setEnabled(enabled)
+        refreshWindowSwitcherAvailability()
         commitChanges()
     }
 
@@ -287,21 +296,6 @@ final class AppModel: ObservableObject {
         macOSScreenshotDestinationDescription = SystemScreenshotSettings.destinationDescription()
     }
 
-    var screenshotStorageStatusDescription: String {
-        switch gestureSettings.screenshotStorage.mode {
-        case .systemDefault:
-            let directory = SystemScreenshotSettings.current().fileDirectory
-            let name = directory.lastPathComponent.isEmpty ? directory.path : directory.lastPathComponent
-            return "File copy: \(name) — \(directory.path)"
-        case .customFolder:
-            if let path = gestureSettings.screenshotStorage.customFolderPath, !path.isEmpty {
-                return "File copy: \(path)"
-            } else {
-                return "File copy: No folder selected"
-            }
-        }
-    }
-
     func deleteMapping(id: UUID) {
         mappings.removeAll { $0.id == id }
         selectedMappingID = mappings.first(where: { $0.trigger.kind == .keyboard })?.id
@@ -334,11 +328,6 @@ final class AppModel: ObservableObject {
         runtime.setPaused(paused || isRecording)
     }
 
-    func setRecording(_ recording: Bool) {
-        isRecording = recording
-        runtime.setPaused(recording || isPaused)
-    }
-
     func testMapping(_ mapping: Mapping) {
         guard MappingValidator.validate(mapping).isEmpty else {
             errorMessage = "Fix this mapping before testing it."
@@ -352,9 +341,6 @@ final class AppModel: ObservableObject {
     }
 
     func clearActivity() {
-        for task in continuousActivityFlushTasks.values { task.cancel() }
-        continuousActivityFlushTasks.removeAll()
-        pendingContinuousActivities.removeAll()
         activities.removeAll()
     }
 
@@ -393,32 +379,6 @@ final class AppModel: ObservableObject {
         permissionService.revealApplicationInFinder()
     }
 
-    func exportDiagnostics() {
-        let snapshot = DiagnosticsSnapshot(
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-                ?? "development",
-            appBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "development",
-            configurationSchema: KeyFlowConfiguration.currentSchemaVersion,
-            configurationRevision: revision,
-            mappingCount: mappings.count(where: { $0.trigger.kind == .keyboard }),
-            enabledMappingCount: mappings.count(where: { $0.trigger.kind == .keyboard && $0.isEnabled }),
-            keyboardStatus: keyboardStatusDescription,
-            multitouchStatus: multitouchStatusDescription,
-            accessibilityGranted: accessibilityGranted,
-            inputMonitoringGranted: inputMonitoringGranted,
-            postEventGranted: postEventGranted,
-            screenRecordingGranted: screenRecordingGranted
-        )
-        do {
-            if let url = try diagnosticsExporter.export(snapshot) {
-                KeyFlowLog.application.notice("Diagnostics exported to \(url.path, privacy: .private)")
-            }
-        } catch {
-            KeyFlowLog.application.error("Diagnostics export failed: \(error.localizedDescription, privacy: .public)")
-            errorMessage = "Could not export diagnostics: \(error.localizedDescription)"
-        }
-    }
-
     var accessibilityGranted: Bool { permissionStatus.accessibilityGranted }
     var inputMonitoringGranted: Bool { permissionStatus.inputMonitoringGranted }
     var postEventGranted: Bool { permissionStatus.postEventGranted }
@@ -436,18 +396,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setLaunchAtLogin(_ enabled: Bool) {
-        do {
-            try loginItemService.setEnabled(enabled)
-            launchAtLoginEnabled = loginItemService.isEnabled
-        } catch {
-            errorMessage = "Could not change launch-at-login: \(error.localizedDescription)"
-        }
+    func refreshLaunchAtLoginStatus() {
+        let status = loginItemService.status
+        if launchAtLoginStatus != status { launchAtLoginStatus = status }
     }
 
     func setHiddenFromDock(_ hidden: Bool) {
         applicationPreferences.hideFromDock = hidden
-        applicationPresentation.prepareHiddenFromDock(hidden)
         dockVisibilityRequiresRelaunch = applicationPresentation.isHiddenFromDock != hidden
         commitChanges()
     }
@@ -459,11 +414,11 @@ final class AppModel: ObservableObject {
     }
 
     func relaunchToApplyDockVisibility() {
-        let configuration = currentConfiguration()
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await repository.save(configuration)
+                await repository.flush()
+                try await repository.save(currentConfiguration())
                 try applicationPresentation.relaunch()
             } catch {
                 errorMessage = "Could not relaunch KeyFlow: \(error.localizedDescription)"
@@ -487,21 +442,19 @@ final class AppModel: ObservableObject {
         runtime.onInteractiveWindowSwitcher = { [weak self] mapping, event in
             self?.handleInteractiveWindowSwitcher(mapping: mapping, event: event)
         }
+        runtime.onCustomGesture = { [weak self] request in
+            self?.handleCustomGestureExecution(request)
+        }
     }
 
     private func refreshPermissions(restartRuntime: Bool) {
+        let previousPermissionStatus = permissionStatus
         let currentPermissionStatus = permissionService.currentStatus()
         if permissionStatus != currentPermissionStatus {
             permissionStatus = currentPermissionStatus
         }
-        if restartRuntime, engineStatus == .stopped || isPermissionRequired {
-            runtime.start()
-        }
-    }
-
-    private var isPermissionRequired: Bool {
-        if case .permissionRequired = engineStatus { return true }
-        return false
+        guard restartRuntime, started else { return }
+        recoverRuntimeInput(afterPermissionChangeFrom: previousPermissionStatus)
     }
 
     private func resetRegistration(for permission: SystemPermission) {
@@ -512,7 +465,8 @@ final class AppModel: ObservableObject {
                 permissionStatus = permissionService.currentStatus()
                 permissionService.openSettings(for: permission)
             } catch {
-                KeyFlowLog.application.error("Permission reset failed: \(error.localizedDescription, privacy: .public)")
+                KeyFlowLog.application.error(
+                    "Permission reset failed: \(error.localizedDescription, privacy: .private)")
                 errorMessage = error.localizedDescription
             }
         }
@@ -531,34 +485,20 @@ final class AppModel: ObservableObject {
     }
 
     private func commitChanges() {
+        guard acceptsConfigurationEdits() else { return }
         revision += 1
         publishRuntimeSnapshot()
-        let configuration = currentConfiguration()
-        Task { [weak self] in
-            do {
-                try await self?.repository.save(configuration)
-            } catch {
-                KeyFlowLog.configuration.error(
-                    "Configuration save failed: \(error.localizedDescription, privacy: .public)")
-                self?.errorMessage = "Could not save configuration: \(error.localizedDescription)"
-            }
-        }
+        repository.schedule(currentConfiguration())
     }
 
-    private func publishRuntimeSnapshot() {
-        runtime.update(snapshot: RuntimeSnapshot(configuration: currentConfiguration()))
+    func installPersistedGestureSettings(_ settings: GestureSettings, revision: Int) {
+        gestureSettings = settings
+        self.revision = revision
+        publishRuntimeSnapshot()
     }
 
-    private func currentConfiguration() -> KeyFlowConfiguration {
-        KeyFlowConfiguration(
-            revision: revision,
-            mappings: mappings,
-            windowSwitcherPreferences: windowSwitcherPreferences,
-            gestureSettings: gestureSettings,
-            applicationPreferences: applicationPreferences
-        )
-    }
-
+    /// Runs a one-shot action. Volume runs only through the continuous path
+    /// (`executeContinuousVolume`), which records one activity per gesture.
     private func execute(_ mapping: Mapping) async {
         let startedAt = Date()
         do {
@@ -566,28 +506,10 @@ final class AppModel: ObservableObject {
                 mapping.action,
                 screenshotStorage: gestureSettings.screenshotStorage
             )
-            let activity = ActivityRecord(
-                timestamp: startedAt,
-                mappingName: mapping.name,
-                trigger: mapping.trigger.displayName,
-                action: mapping.action.kind.displayName,
-                outcome: .succeeded
-            )
-            if mapping.action.kind == .volumeUp || mapping.action.kind == .volumeDown {
-                enqueueContinuousActivity(activity, mappingID: mapping.id)
-            } else {
-                appendActivity(activity)
-            }
+            appendActivity(for: mapping, startedAt: startedAt, outcome: .succeeded)
         } catch {
-            KeyFlowLog.actions.error("Action failed: \(error.localizedDescription, privacy: .public)")
-            appendActivity(
-                .init(
-                    timestamp: startedAt,
-                    mappingName: mapping.name,
-                    trigger: mapping.trigger.displayName,
-                    action: mapping.action.kind.displayName,
-                    outcome: .failed(error.localizedDescription)
-                ))
+            KeyFlowLog.actions.error("Action failed: \(error.localizedDescription, privacy: .private)")
+            appendActivity(for: mapping, startedAt: startedAt, outcome: .failed(error.localizedDescription))
         }
     }
 
@@ -606,7 +528,7 @@ final class AppModel: ObservableObject {
             if continuousVolumeFailure == nil {
                 continuousVolumeFailure = error.localizedDescription
                 KeyFlowLog.actions.error(
-                    "Continuous volume failed: \(error.localizedDescription, privacy: .public)"
+                    "Continuous volume failed: \(error.localizedDescription, privacy: .private)"
                 )
             }
         }
@@ -620,34 +542,7 @@ final class AppModel: ObservableObject {
         continuousVolumeFailure = nil
     }
 
-    private func handleInteractiveWindowSwitcher(mapping: Mapping, event: GestureRecognitionEvent) {
-        do {
-            switch event {
-            case let .horizontalBegan(translationX, translationY):
-                interactiveStartedAt = .now
-                try windowSwitcher.begin(translationX: translationX, translationY: translationY)
-            case let .horizontalChanged(translationX, translationY):
-                windowSwitcher.update(translationX: translationX, translationY: translationY)
-            case let .horizontalEnded(translationX, translationY):
-                try windowSwitcher.finish(translationX: translationX, translationY: translationY)
-                appendActivity(for: mapping, startedAt: interactiveStartedAt ?? .now, outcome: .succeeded)
-                interactiveStartedAt = nil
-            case .horizontalCancelled:
-                windowSwitcher.cancel()
-                interactiveStartedAt = nil
-            case .discrete, .verticalChanged, .verticalEnded, .verticalCancelled:
-                break
-            }
-        } catch {
-            windowSwitcher.cancel()
-            appendActivity(
-                for: mapping, startedAt: interactiveStartedAt ?? .now, outcome: .failed(error.localizedDescription))
-            interactiveStartedAt = nil
-            KeyFlowLog.actions.error("Window switcher failed: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    private func appendActivity(for mapping: Mapping, startedAt: Date, outcome: ActivityRecord.Outcome) {
+    func appendActivity(for mapping: Mapping, startedAt: Date, outcome: ActivityRecord.Outcome) {
         appendActivity(
             .init(
                 timestamp: startedAt,
@@ -659,35 +554,7 @@ final class AppModel: ObservableObject {
         )
     }
 
-    private func enqueueContinuousActivity(_ activity: ActivityRecord, mappingID: UUID) {
-        if let pending = pendingContinuousActivities[mappingID] {
-            pendingContinuousActivities[mappingID] = ActivityRecord(
-                id: pending.id,
-                timestamp: activity.timestamp,
-                mappingName: pending.mappingName,
-                trigger: pending.trigger,
-                action: pending.action,
-                outcome: pending.outcome,
-                occurrenceCount: pending.occurrenceCount + activity.occurrenceCount
-            )
-        } else {
-            pendingContinuousActivities[mappingID] = activity
-        }
-        guard continuousActivityFlushTasks[mappingID] == nil else { return }
-        continuousActivityFlushTasks[mappingID] = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(400))
-            } catch {
-                return
-            }
-            guard let self else { return }
-            continuousActivityFlushTasks[mappingID] = nil
-            guard let pending = pendingContinuousActivities.removeValue(forKey: mappingID) else { return }
-            appendActivity(pending)
-        }
-    }
-
-    private func appendActivity(_ activity: ActivityRecord) {
+    func appendActivity(_ activity: ActivityRecord) {
         if let latest = activities.first,
             activity.timestamp.timeIntervalSince(latest.timestamp) <= 0.6,
             latest.mappingName == activity.mappingName,
@@ -710,22 +577,4 @@ final class AppModel: ObservableObject {
         if activities.count > 100 { activities.removeLast(activities.count - 100) }
     }
 
-    private var keyboardStatusDescription: String {
-        switch engineStatus {
-        case .stopped: "stopped"
-        case .starting: "starting"
-        case .running: "running"
-        case let .permissionRequired(permission): "permission required: \(permission)"
-        case let .failed(message): "failed: \(message)"
-        }
-    }
-
-    private var multitouchStatusDescription: String {
-        switch multitouchStatus {
-        case .starting: "starting"
-        case .running: "running"
-        case let .unavailable(issue): "unavailable: \(issue.diagnosticsDescription)"
-        case let .failed(issue): "failed: \(issue.diagnosticsDescription)"
-        }
-    }
 }

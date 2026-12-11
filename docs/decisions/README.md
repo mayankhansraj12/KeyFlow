@@ -1,0 +1,28 @@
+# Architecture decisions
+
+Architecture decision records capture decisions that future contributors need
+to understand before changing a stable boundary. They are public because they
+describe the code that is already accepted into the repository; they are not
+feature roadmaps or internal delivery plans.
+
+Create a record before merging a change that introduces or materially changes:
+
+- a persisted schema or import/export format;
+- a macOS permission, network request, or privacy boundary;
+- raw multitouch or exact-window compatibility behavior;
+- input suppression, callback work, concurrency, or cancellation semantics;
+- signing, updating, release, or branch-governance policy;
+- a Swift target or dependency direction.
+
+Copy [the template](0000-template.md), assign the next four-digit number, and
+keep the decision focused. Small fixes, ordinary UI refinements, tests, and
+behavior-preserving refactors do not require a record.
+
+## Records
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-positive-only-gesture-teaching.md) | Use positive-only custom-gesture teaching | Accepted |
+| [0002](0002-capture-first-gesture-inference.md) | Infer custom gestures from the first recording | Accepted |
+| [0003](0003-gesture-configuration-schemas-21-24.md) | Persist calibration and custom gestures in configuration schemas 21–24 | Accepted |
+| [0004](0004-recognizer-and-calibration-algorithm-version-2.md) | Require requalification after recognizer and calibration algorithm changes | Accepted |

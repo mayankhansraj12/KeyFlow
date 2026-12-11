@@ -38,8 +38,16 @@ SUPPORT_URL="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowSupportURL' "$CONTENTS/
 
 RELEASE_CHANNEL="$(/usr/libexec/PlistBuddy -c 'Print :ReleaseChannel' "$CONTENTS/Resources/ReleasePolicy.plist")"
 AUTOMATIC_UPDATES="$(/usr/libexec/PlistBuddy -c 'Print :AutomaticUpdatesEnabled' "$CONTENTS/Resources/ReleasePolicy.plist")"
-[[ "$RELEASE_CHANNEL" == "manual" && "$AUTOMATIC_UPDATES" == "false" ]] || {
+[[ "$RELEASE_CHANNEL" == "github-releases" && "$AUTOMATIC_UPDATES" == "true" ]] || {
     print -u2 "Unsupported release/update policy: $RELEASE_CHANNEL automatic=$AUTOMATIC_UPDATES"
+    exit 1
+}
+
+# A bundle without an HTTPS feed or a trusted key could never verify an update.
+UPDATE_MANIFEST_URL="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowUpdateManifestURL' "$CONTENTS/Info.plist")"
+UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowUpdatePublicKeys:0' "$CONTENTS/Info.plist" 2>/dev/null || true)"
+[[ "$UPDATE_MANIFEST_URL" == https://* && -n "$UPDATE_KEY" ]] || {
+    print -u2 "The bundle has no secure update feed or update-signing key"
     exit 1
 }
 

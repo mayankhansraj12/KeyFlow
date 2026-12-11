@@ -1,97 +1,366 @@
-name: Developer ID Release
+name: Release
 
 on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: Publish the notarized artifacts as a GitHub release
+        description: Publish the signed artifacts as a GitHub release
         required: true
         default: false
         type: boolean
-permissions:
-  contents: write
+      signing:
+        description: >-
+          self-signed uses the KeyFlow release certificate (no notarization);
+          developer-id signs and notarizes with an Apple Developer ID
+        required: true
+        default: self-signed
+        type: choice
+        options:
+          - self-signed
+          - developer-id
+  # Releases follow CI: when CI succeeds for a push to main whose commit carries
+  # the signed v<version> tag and that version has no release yet, the release
+  # is built, signed, and published automatically. Every other CI run is a
+  # no-op here. The run executes in the main branch context, so the protected
+  # production environment accepts it.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Every job declares the narrowest permissions it needs.
+permissions: {}
+
+# Releases are serialized and never cancelled midway through notarization.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  plan:
+    name: Decide whether to release
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      commit: ${{ steps.plan.outputs.commit }}
+      publish: ${{ steps.plan.outputs.publish }}
+      signing: ${{ steps.plan.outputs.signing }}
+
+    steps:
+      - name: Check out the candidate commit
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            Resources
+          sparse-checkout-cone-mode: true
+
+      - name: Plan the release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+          PUBLISH_INPUT: ${{ inputs.publish_release }}
+          SIGNING_INPUT: ${{ inputs.signing }}
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 -c 'import plistlib; print(plistlib.load(open("Resources/Info.plist", "rb"))["CFBundleShortVersionString"])')"
+          {
+            echo "commit=$COMMIT"
+            if [[ "$EVENT" == "workflow_dispatch" ]]; then
+              echo "release=true"
+              echo "publish=$PUBLISH_INPUT"
+              echo "signing=$SIGNING_INPUT"
+            else
+              TAG_COMMIT="$(git ls-remote "https://github.com/$REPOSITORY.git" "refs/tags/v$VERSION^{}" | awk '{ print $1 }')"
+              if [[ "$TAG_COMMIT" != "$COMMIT" ]]; then
+                echo "No v$VERSION tag on $COMMIT; nothing to release." >&2
+                echo "release=false"
+              elif gh release view "v$VERSION" --repo "$REPOSITORY" >/dev/null 2>&1; then
+                echo "v$VERSION is already released." >&2
+                echo "release=false"
+              else
+                echo "Releasing v$VERSION from $COMMIT after CI passed." >&2
+                echo "release=true"
+                echo "publish=true"
+                echo "signing=self-signed"
+              fi
+            fi
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    # Validation and compilation run without any signing secret or the
+    # production environment, so test or build code cannot reach credentials.
+    name: Verify source and build
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
     runs-on: macos-26
     timeout-minutes: 45
-    environment: production
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      version: ${{ steps.source.outputs.version }}
+      binary_sha256: ${{ steps.source.outputs.binary_sha256 }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Import Developer ID certificate
+      - name: Select Xcode
+        run: ./Scripts/select-xcode.sh
+
+      - name: Require a successful CI run for this commit
         env:
-          CERTIFICATE_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          set -euo pipefail
+          # Fails closed: an API error, a missing run, or an unsuccessful run
+          # stops the release before any secret is loaded.
+          successful_runs="$(gh api --method GET \
+            "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$COMMIT" -f status=success -f per_page=100 \
+            --jq "[.workflow_runs[]
+                   | select(.head_sha == \"$COMMIT\"
+                            and .conclusion == \"success\"
+                            and .head_repository.full_name == \"$REPOSITORY\")]
+                  | length")"
+          if [[ ! "$successful_runs" =~ ^[0-9]+$ ]] || (( successful_runs == 0 )); then
+            echo "No successful CI run exists for $COMMIT. Wait for CI on main to pass, then retry." >&2
+            exit 1
+          fi
+          echo "Found $successful_runs successful CI run(s) for $COMMIT"
+
+      - name: Configure release tag verification
+        env:
+          RELEASE_TAG_GPG_PUBLIC_KEY: ${{ vars.RELEASE_TAG_GPG_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          # SSH-signed tags are verified by release-preflight.sh against the
+          # reviewed .github/allowed_signers file. An OpenPGP-signed tag is
+          # verified against the public key published in the
+          # RELEASE_TAG_GPG_PUBLIC_KEY repository variable, imported into an
+          # isolated keyring.
+          if [[ -n "$RELEASE_TAG_GPG_PUBLIC_KEY" ]]; then
+            export GNUPGHOME="$RUNNER_TEMP/release-gnupg"
+            install -d -m 700 "$GNUPGHOME"
+            printf '%s\n' "$RELEASE_TAG_GPG_PUBLIC_KEY" | gpg --batch --import
+            echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          fi
+
+      - name: Verify source, validate, and build universal executable
+        id: source
+        run: |
+          set -euo pipefail
+          # release.sh build runs release-preflight.sh (clean tree, signed tag
+          # on the pushed main commit, finalized notes, audits), then
+          # validate.sh and the universal build.
+          ./Scripts/release.sh build
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+            echo "binary_sha256=$(shasum -a 256 release/KeyFlowApp-universal | awk '{ print $1 }')"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload universal executable
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: KeyFlow-universal-executable
+          path: release/KeyFlowApp-universal
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    # Holds the signing secrets. It runs only trusted release scripts from the
+    # verified commit: no tests, no `swift build`, and no package plug-ins.
+    name: Sign and package
+    needs: [plan, build]
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Check out verified commit
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: ./Scripts/select-xcode.sh
+
+      - name: Download universal executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.binary_sha256 }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$REPOSITORY" \
+            --name KeyFlow-universal-executable --dir release
+          echo "$EXPECTED_SHA256  release/KeyFlowApp-universal" | shasum -a 256 --check
+          chmod 755 release/KeyFlowApp-universal
+
+      - name: Import signing certificate
+        env:
+          # Only the secrets of the chosen signing mode are non-empty.
+          CERTIFICATE_BASE64: >-
+            ${{ needs.plan.outputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_BASE64 || secrets.KEYFLOW_SELF_SIGNED_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: >-
+            ${{ needs.plan.outputs.signing == 'developer-id' && secrets.DEVELOPER_ID_P12_PASSWORD || secrets.KEYFLOW_SELF_SIGNED_P12_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.RELEASE_KEYCHAIN_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [[ -z "$CERTIFICATE_BASE64" || -z "$KEYCHAIN_PASSWORD" ]]; then
+            echo "The signing certificate secrets for this mode are missing from the production environment." >&2
+            exit 1
+          fi
           KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
-          CERTIFICATE="$RUNNER_TEMP/developer-id.p12"
+          CERTIFICATE="$RUNNER_TEMP/signing-certificate.p12"
           umask 077
+          trap 'rm -f "$CERTIFICATE"' EXIT
           printf '%s' "$CERTIFICATE_BASE64" | base64 -D > "$CERTIFICATE"
-          chmod 600 "$CERTIFICATE"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security import "$CERTIFICATE" -k "$KEYCHAIN" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security list-keychains -d user -s "$KEYCHAIN"
+          rm -f "$CERTIFICATE"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          # Append rather than replace, so the system and login keychains stay
+          # in the search list for tools that do not take --keychain.
+          existing_keychains=()
+          while IFS= read -r line; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%\"}"
+            line="${line#\"}"
+            [[ -n "$line" ]] && existing_keychains+=("$line")
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$KEYCHAIN" ${existing_keychains[@]+"${existing_keychains[@]}"}
+          {
+            echo "CODE_SIGN_KEYCHAIN=$KEYCHAIN"
+            echo "NOTARY_KEYCHAIN=$KEYCHAIN"
+          } >> "$GITHUB_ENV"
 
       - name: Store App Store Connect API credentials
+        if: ${{ needs.plan.outputs.signing == 'developer-id' }}
         env:
           API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
+          set -euo pipefail
           API_KEY="$RUNNER_TEMP/AuthKey_$API_KEY_ID.p8"
           umask 077
+          trap 'rm -f "$API_KEY"' EXIT
           printf '%s' "$API_KEY_P8" > "$API_KEY"
-          chmod 600 "$API_KEY"
           xcrun notarytool store-credentials "KeyFlow CI Notary" \
             --key "$API_KEY" \
             --key-id "$API_KEY_ID" \
-            --issuer "$API_ISSUER_ID"
+            --issuer "$API_ISSUER_ID" \
+            --keychain "$NOTARY_KEYCHAIN"
+          rm -f "$API_KEY"
 
-      - name: Build, sign, notarize, and staple
+      - name: Sign, package, and sign the update manifest
         env:
+          KEYFLOW_SIGNING_MODE: ${{ needs.plan.outputs.signing }}
           DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
           DEVELOPER_TEAM_ID: ${{ secrets.DEVELOPER_TEAM_ID }}
           NOTARY_PROFILE: KeyFlow CI Notary
-        run: ./Scripts/release.sh
-
-      - name: Upload notarized artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: KeyFlow-notarized
-          path: |
-            release/*.dmg
-            release/*.zip
-            release/SHA256SUMS
-            release/notarization-*.json
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub release
-        if: ${{ inputs.publish_release }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-          TAG="v$VERSION"
-          gh release create "$TAG" "release/KeyFlow-$VERSION.dmg" \
-            --target "$GITHUB_SHA" \
-            --title "KeyFlow $VERSION" \
-            --notes-file "docs/RELEASE_NOTES_$VERSION.md" \
-            --verify-tag \
-            --latest
+          KEYFLOW_UPDATE_SIGNING_KEY: ${{ secrets.KEYFLOW_UPDATE_SIGNING_KEY }}
+          KEYFLOW_RELEASE_REPOSITORY: ${{ github.repository }}
+          KEYFLOW_RELEASE_VERIFIED_COMMIT: ${{ needs.build.outputs.commit }}
+        run: ./Scripts/release.sh sign release/KeyFlowApp-universal
 
       - name: Remove ephemeral signing material
         if: ${{ always() }}
         run: |
           security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.p8
+
+      - name: Upload signed artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: KeyFlow-signed
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/KeyFlow-update.json
+            release/SHA256SUMS
+            release/notarization-*.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    # The only job with write access. It holds no signing secret and runs no
+    # repository code.
+    name: Publish GitHub release
+    if: ${{ needs.plan.outputs.publish == 'true' }}
+    needs: [plan, build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - name: Check out release notes
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+          sparse-checkout: |
+            docs
+          sparse-checkout-cone-mode: true
+
+      - name: Download signed artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$REPOSITORY" --name KeyFlow-signed --dir release
+          (cd release && sha256sum --check SHA256SUMS)
+
+      # --latest matters: installed copies read the update manifest from
+      # releases/latest/download/KeyFlow-update.json.
+      - name: Publish DMG, ZIP, update manifest, and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" \
+            "release/KeyFlow-$VERSION.dmg" \
+            "release/KeyFlow-$VERSION.zip" \
+            release/KeyFlow-update.json \
+            release/SHA256SUMS \
+            --repo "$REPOSITORY" \
+            --target "$COMMIT" \
+            --title "KeyFlow $VERSION" \
+            --notes-file "docs/RELEASE_NOTES_$VERSION.md" \
+            --verify-tag \
+            --latest
