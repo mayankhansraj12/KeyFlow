@@ -6,6 +6,34 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## 0.3.0 — 2026-12-11
+
+### Changed
+
+- A redesigned interface: a sidebar main window with an Overview page,
+  consistent settings pages, a first-run welcome guide, and a clearer
+  menu-bar menu with Pause and Resume.
+- Gesture Studio opens on My Gestures, with toolbar actions and status badges
+  in the Library, a step indicator in the creator, a gesture picker in Test
+  Lab, and one action card shared by the creator and the sequence builder.
+- Sound Bar and Gesture Studio settings are pages in the main window; the
+  separate Sound Bar settings window is gone.
+- Trackpad Calibration, Software Update, and alert windows share the new
+  layout; release notes render headings and bullets.
+- Keyboard shortcuts are matched through a prebuilt index in a tested Core
+  engine, with key-path performance budgets.
+
+### Added
+
+- KeyFlow explains when another app's Secure Input (a password field or
+  Terminal's Secure Keyboard Entry) stops keyboard shortcuts, on Overview and
+  in General, and clears any half-finished shortcut when it turns on.
+
+### Fixed
+
+- A click KeyFlow hands back to an app can no longer take the place of a
+  real click's release.
+
 ## 0.2.0 — 2026-12-11
 
 ### Added

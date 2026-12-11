@@ -1,8 +1,8 @@
 import KeyFlowCore
 import SwiftUI
 
-/// The Updates tab: current version and status, the automatic-update mode,
-/// and what an update check sends.
+/// Updates: the installed version, update status, and how much KeyFlow does on
+/// its own when a new version is released.
 struct UpdatesSettingsView: View {
     @EnvironmentObject private var updates: SoftwareUpdateController
 
@@ -11,64 +11,50 @@ struct UpdatesSettingsView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                LabeledContent("Installed version") {
-                    Text("KeyFlow \(updates.configuration.version) (\(updates.configuration.build))")
-                        .textSelection(.enabled)
-                }
-                LabeledContent("Status") {
-                    Label(presentation.title, systemImage: presentation.systemImage)
-                }
-                Text(presentation.message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if case let .downloading(_, fraction) = updates.state {
-                    ProgressView(value: fraction)
-                }
-                LabeledContent("Last checked") {
-                    Text(SoftwareUpdatePresentation.lastCheckedDescription(updates.lastSuccessfulCheck))
-                }
-                HStack {
-                    Button("Check for Updates") { updates.checkForUpdates() }
-                        .disabled(!updates.isAvailable || updates.state.isBusy)
+        SettingsPage("Updates") {
+            SettingsSection("Software Update") {
+                SettingsValueRow(
+                    title: "Installed version",
+                    value: "KeyFlow \(updates.configuration.version) (\(updates.configuration.build))",
+                    selectable: true
+                )
+                SettingsRow(presentation.title, detail: presentation.message, systemImage: presentation.systemImage) {
                     primaryAction
                 }
-            } header: {
-                Text("Software update")
-            }
-
-            Section {
-                Picker("When a new version is released", selection: modeBinding) {
-                    ForEach(UpdateMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
+                if case let .downloading(_, fraction) = updates.state {
+                    ProgressView(value: fraction)
+                        .padding(.horizontal, KFLayout.rowPaddingH)
+                        .padding(.vertical, KFSpacing.s)
                 }
-                .pickerStyle(.radioGroup)
+                SettingsRow(
+                    "Last checked",
+                    detail: SoftwareUpdatePresentation.lastCheckedDescription(updates.lastSuccessfulCheck)
+                ) {
+                    Button("Check Now") { updates.checkForUpdates() }
+                        .disabled(!updates.isAvailable || updates.state.isBusy)
+                }
+            }
+            SettingsSection(
+                "Automatic Updates",
+                footer: "An update check downloads a small signed file from github.com. KeyFlow sends no account, "
+                    + "usage, or device information; GitHub receives your IP address and KeyFlow's version. Before "
+                    + "installing, KeyFlow verifies the release signature, the download's checksum, and that the new "
+                    + "app is signed by the same developer. Your settings and macOS permissions are kept, and the "
+                    + "replaced version is saved in ~/Library/Application Support/KeyFlow/Updates/Previous."
+            ) {
+                SettingsPickerRow(
+                    title: "When a new version is released", detail: updates.mode.detail, selection: modeBinding
+                ) {
+                    ForEach(UpdateMode.allCases) { Text($0.displayName).tag($0) }
+                }
                 .disabled(!updates.isAvailable)
-                Text(updates.mode.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let skipped = updates.skippedBuild {
-                    HStack {
-                        Text("You skipped build \(skipped). Scheduled checks will not offer it again.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
+                    SettingsRow("Skipped build \(skipped)", detail: "Scheduled checks will not offer it again.") {
                         Button("Offer It Again") { updates.clearSkippedVersion() }
                     }
                 }
-            } header: {
-                Text("Automatic updates")
-            } footer: {
-                Text(
-                    "An update check downloads a small signed file from github.com. KeyFlow sends no account, usage, or device information; GitHub receives your IP address and KeyFlow's version with the request. Before anything is installed, KeyFlow verifies the release signature, the download's SHA-256 checksum, and that the new app is signed by the same developer as this one. Your settings and macOS permissions are kept, and the replaced version is saved in ~/Library/Application Support/KeyFlow/Updates/Previous."
-                )
             }
         }
-        .formStyle(.grouped)
     }
 
     @ViewBuilder
@@ -80,6 +66,8 @@ struct UpdatesSettingsView: View {
         case .installed:
             Button("Relaunch Now") { updates.relaunchNow() }
                 .buttonStyle(.borderedProminent)
+        case .checking, .installing:
+            ProgressView().controlSize(.small)
         default:
             EmptyView()
         }

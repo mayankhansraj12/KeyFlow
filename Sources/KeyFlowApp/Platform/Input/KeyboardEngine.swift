@@ -12,27 +12,27 @@ enum KeyboardEngineStatus: Equatable, Sendable {
 }
 
 final class KeyboardEngine: @unchecked Sendable {
-    private static let systemGestureEventTypes: Set<UInt32> = [18, 19, 20, 29, 30, 31, 32]
+    static let systemGestureEventTypes: Set<UInt32> = [18, 19, 20, 29, 30, 31, 32]
 
-    private let lock = NSLock()
+    let lock = NSLock()
     private var snapshot = RuntimeSnapshot(configuration: .init())
     private var paused = false
     private var contactLatch = GestureContactLatch()
     private var customGestureSuppressionFingerCount: Int?
     private var suppressedMouseUps = MouseUpSuppressionTable()
     private var clickRedelivery = ConsumedClickRedelivery()
-    private var consumedKeyCodes: Set<UInt16> = []
+    private var keyboardTrigger = KeyboardTriggerEngine()
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
-    private var eventTap: CFMachPort?
-    private var runLoop: CFRunLoop?
-    private var thread: Thread?
-    private var runGeneration: UInt64 = 0
+    var eventTap: CFMachPort?
+    var runLoop: CFRunLoop?
+    var thread: Thread?
+    var runGeneration: UInt64 = 0
 
     private let executionQueue = DispatchQueue(label: "app.keyflow.action-dispatch", qos: .userInteractive)
     private let syntheticMarker: Int64
     private let onMatch: @Sendable (Mapping) -> Void
-    private let onStatus: @Sendable (KeyboardEngineStatus) -> Void
+    let onStatus: @Sendable (KeyboardEngineStatus) -> Void
     private let onGestureClick: @Sendable (Int, GesturePhysicalClickPhase) -> Bool
     private let onCalibrationClick: @Sendable (GestureCalibrationClickEvent) -> Bool
     private let allowsFixedClickMappings: @Sendable () -> Bool
@@ -68,6 +68,12 @@ final class KeyboardEngine: @unchecked Sendable {
 
     func update(snapshot: RuntimeSnapshot) {
         lock.withLock { self.snapshot = snapshot }
+    }
+
+    /// Forgets swallowed keys, click pairings, and system-gesture decisions.
+    /// Afterwards a release whose press was swallowed reaches the app.
+    func resetTransientState() {
+        lock.withLock { clearTransientSuppression() }
     }
 
     func setPaused(_ paused: Bool) {
@@ -107,117 +113,6 @@ final class KeyboardEngine: @unchecked Sendable {
         }
     }
 
-    func start() {
-        let worker = lock.withLock { () -> Thread? in
-            guard thread == nil else { return nil }
-            runGeneration &+= 1
-            let generation = runGeneration
-            let worker = Thread { [weak self] in
-                self?.runEventLoop(generation: generation)
-            }
-            worker.name = "KeyFlow Keyboard Event Tap"
-            worker.qualityOfService = .userInteractive
-            thread = worker
-            return worker
-        }
-        guard let worker else { return }
-        onStatus(.starting)
-        worker.start()
-    }
-
-    /// Re-enables a tap macOS disabled. False only when the tap stays disabled, for
-    /// example after a permission it needs was revoked, so it must be recreated.
-    func reenableEventTapIfNeeded() -> Bool {
-        guard let tap = lock.withLock({ eventTap }) else { return true }
-        if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
-        return CGEvent.tapIsEnabled(tap: tap)
-    }
-
-    /// Safe at any point of start-up: a worker that has not published its run
-    /// loop yet sees the new generation and never runs its tap.
-    func stop() {
-        let loop = lock.withLock { () -> CFRunLoop? in
-            runGeneration &+= 1
-            let current = runLoop
-            if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: false) }
-            eventTap = nil
-            runLoop = nil
-            thread = nil
-            clearTransientSuppression()
-            return current
-        }
-        if let loop { CFRunLoopStop(loop) }
-        onStatus(.stopped)
-    }
-
-    private func runEventLoop(generation: UInt64) {
-        let mask = Self.systemGestureEventTypes.reduce(
-            CGEventMask(1 << CGEventType.keyDown.rawValue)
-                | CGEventMask(1 << CGEventType.keyUp.rawValue)
-                | CGEventMask(1 << CGEventType.leftMouseDown.rawValue)
-                | CGEventMask(1 << CGEventType.leftMouseUp.rawValue)
-                | CGEventMask(1 << CGEventType.rightMouseDown.rawValue)
-                | CGEventMask(1 << CGEventType.rightMouseUp.rawValue)
-        ) { partial, eventType in
-            partial | CGEventMask(1 << eventType)
-        }
-        guard
-            let tap = CGEvent.tapCreate(
-                tap: .cgSessionEventTap,
-                place: .headInsertEventTap,
-                options: .defaultTap,
-                eventsOfInterest: mask,
-                callback: keyFlowEventTapCallback,
-                userInfo: Unmanaged.passUnretained(self).toOpaque()
-            )
-        else {
-            let isCurrent = lock.withLock { () -> Bool in
-                guard runGeneration == generation else { return false }
-                thread = nil
-                return true
-            }
-            guard isCurrent else { return }
-            onStatus(
-                EventTapFailureDiagnosis.status(
-                    accessibilityTrusted: AXIsProcessTrusted(),
-                    postEventGranted: CGPreflightPostEventAccess(),
-                    listenEventGranted: CGPreflightListenEventAccess()
-                )
-            )
-            return
-        }
-
-        let currentLoop = CFRunLoopGetCurrent()
-        let isCurrent = lock.withLock { () -> Bool in
-            guard runGeneration == generation else { return false }
-            eventTap = tap
-            runLoop = currentLoop
-            return true
-        }
-        guard isCurrent else {
-            CFMachPortInvalidate(tap)
-            return
-        }
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(currentLoop, source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        if lock.withLock({ runGeneration == generation }) { onStatus(.running) }
-        // Bounded waits re-check the generation, so even a stop that lands
-        // before this loop starts running ends it within a second.
-        while lock.withLock({ runGeneration == generation }) {
-            let result = CFRunLoopRunInMode(.defaultMode, 1, false)
-            if result == .finished || result == .stopped { break }
-        }
-        CFRunLoopRemoveSource(currentLoop, source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: false)
-        CFMachPortInvalidate(tap)
-        lock.withLock {
-            // A restart may already have installed the next tap.
-            if eventTap === tap { eventTap = nil }
-            if runLoop === currentLoop { runLoop = nil }
-        }
-    }
-
     func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         let passThrough = Unmanaged.passUnretained(event)
         let now = ProcessInfo.processInfo.systemUptime
@@ -232,16 +127,25 @@ final class KeyboardEngine: @unchecked Sendable {
             return passThrough
         }
 
+        // Events KeyFlow posts itself pass before any pairing or matching, so a
+        // replayed mouse-up can never take the pairing of a real click.
+        guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
+            return passThrough
+        }
+
         if type == .leftMouseUp || type == .rightMouseUp {
             return handleMouseUp(type: type, event: event, timestamp: now)
         }
         if type == .keyUp {
-            guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
-                return passThrough
+            let input = KeyInputEvent(
+                phase: .up,
+                keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
+                timestamp: now
+            )
+            let decision = lock.withLock {
+                keyboardTrigger.handle(input, index: snapshot.keyboardIndex, mappings: [], isPaused: paused)
             }
-            let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-            let wasConsumed = lock.withLock { consumedKeyCodes.remove(keyCode) != nil }
-            return wasConsumed ? nil : passThrough
+            return decision.disposition == .swallow ? nil : passThrough
         }
 
         if Self.systemGestureEventTypes.contains(type.rawValue) {
@@ -255,10 +159,6 @@ final class KeyboardEngine: @unchecked Sendable {
                 fingerCount: contactLatch.effectiveFingerCount(at: now),
                 calibrationPolicy: calibrationInputPolicy
             )
-        }
-
-        guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
-            return passThrough
         }
 
         guard !state.paused else { return passThrough }
@@ -293,29 +193,27 @@ final class KeyboardEngine: @unchecked Sendable {
         }
 
         guard type == .keyDown else { return passThrough }
-        lock.withLock { clickRedelivery.invalidate() }
-
-        let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
-            // Autorepeat never fires a mapping again; a consumed chord stays
-            // swallowed for as long as its key is held.
-            let isHeld = lock.withLock { consumedKeyCodes.contains(keyCode) }
-            return isHeld ? nil : passThrough
+        let input = KeyInputEvent(
+            phase: .down,
+            keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
+            modifiers: ModifierKeys(cgEventFlags: event.flags),
+            isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+            timestamp: now
+        )
+        let decision = lock.withLock {
+            clickRedelivery.invalidate()
+            return keyboardTrigger.handle(
+                input,
+                index: state.snapshot.keyboardIndex,
+                mappings: state.snapshot.keyboardMappings,
+                isPaused: false
+            )
         }
-        let modifiers = ModifierKeys(cgEventFlags: event.flags)
-        guard let mapping = state.snapshot.matchKeyboard(keyCode: keyCode, modifiers: modifiers)
-        else {
-            lock.withLock { _ = consumedKeyCodes.remove(keyCode) }
-            return passThrough
+        if let position = decision.firedRuleIndex {
+            let mapping = state.snapshot.keyboardMappings[Int(position)]
+            executionQueue.async { [onMatch] in onMatch(mapping) }
         }
-
-        executionQueue.async { [onMatch] in onMatch(mapping) }
-        guard mapping.consumesKeyboardInput else {
-            lock.withLock { _ = consumedKeyCodes.remove(keyCode) }
-            return passThrough
-        }
-        lock.withLock { _ = consumedKeyCodes.insert(keyCode) }
-        return nil
+        return decision.disposition == .swallow ? nil : passThrough
     }
 
     /// The custom candidate the most recent consumed gesture click went to
@@ -426,16 +324,10 @@ final class KeyboardEngine: @unchecked Sendable {
     }
 
     /// Must be called with `lock` held.
-    private func clearTransientSuppression() {
+    func clearTransientSuppression() {
         suppressedMouseUps.removeAll()
         clickRedelivery.invalidate()
-        consumedKeyCodes.removeAll()
+        keyboardTrigger.resetTransientState()
         systemGestureLatch.reset()
     }
-}
-
-private let keyFlowEventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
-    guard let userInfo else { return Unmanaged.passUnretained(event) }
-    let engine = Unmanaged<KeyboardEngine>.fromOpaque(userInfo).takeUnretainedValue()
-    return engine.handle(type: type, event: event)
 }

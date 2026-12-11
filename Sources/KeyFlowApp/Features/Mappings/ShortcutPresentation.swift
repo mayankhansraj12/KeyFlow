@@ -1,0 +1,62 @@
+import KeyFlowCore
+
+/// How a shortcut is doing, in the words and tone the Shortcuts page shows.
+enum ShortcutStatus: Equatable {
+    /// Still being set up: no application or no keys yet. Neutral, not a warning.
+    case incomplete
+    case conflict
+    case invalid(String)
+    case off
+    case on
+
+    var badgeText: String {
+        switch self {
+        case .incomplete: "Set Up"
+        case .conflict: "Conflict"
+        case .invalid: "Needs Attention"
+        case .off: "Off"
+        case .on: "On"
+        }
+    }
+
+    var tone: KFStatusTone {
+        switch self {
+        case .incomplete, .off: .neutral
+        case .conflict, .invalid: .caution
+        case .on: .positive
+        }
+    }
+
+    /// Guidance shown under the row, if any.
+    var message: String? {
+        switch self {
+        case .incomplete: "Choose an app and record a shortcut to finish setting this up."
+        case .conflict: "Another shortcut that is turned on uses the same keys."
+        case let .invalid(reason): reason
+        case .off, .on: nil
+        }
+    }
+}
+
+/// Pure presentation decisions for one shortcut, kept out of the views so
+/// they can be tested without rendering.
+enum ShortcutPresentation {
+    static func status(for mapping: Mapping, hasConflict: Bool) -> ShortcutStatus {
+        if mapping.trigger.keyCode == nil || mapping.action.value.isEmpty { return .incomplete }
+        if let error = MappingValidator.validate(mapping).first {
+            return .invalid(error.localizedDescription)
+        }
+        if hasConflict { return .conflict }
+        return mapping.isEnabled ? .on : .off
+    }
+
+    /// The recorded keys, or nil while none are recorded.
+    static func shortcutText(for mapping: Mapping) -> String? {
+        mapping.trigger.keyCode == nil ? nil : mapping.trigger.displayName
+    }
+
+    /// Whether Open Now can run this shortcut's action safely.
+    static func canOpenNow(_ mapping: Mapping, hasConflict: Bool) -> Bool {
+        MappingValidator.validate(mapping).isEmpty && !hasConflict
+    }
+}

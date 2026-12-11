@@ -6,6 +6,7 @@
 Sources/
 ├── KeyFlowApp/
 │   ├── Application/       lifecycle, observable state, runtime coordination
+│   ├── DesignSystem/      tokens and reusable SwiftUI components (no app state)
 │   ├── Features/          SwiftUI feature surfaces
 │   ├── Platform/          direct macOS integration
 │   │   ├── Actions/
@@ -18,6 +19,7 @@ Sources/
 │   ├── Application/       app-wide persisted preferences
 │   ├── Configuration/     configuration root and schema ownership
 │   ├── Gestures/          gesture settings and deterministic recognition
+│   ├── Input/             keyboard trigger index and trigger engine
 │   ├── Mappings/          triggers, actions, mappings, and validation
 │   └── WindowSwitcher/    switcher and shared overlay preferences
 ├── KeyFlowMultitouchBridge/
@@ -31,7 +33,7 @@ Tests/
 └── KeyFlowAppTests/
 ```
 
-`KeyFlowCore` must not import AppKit, Cocoa, Carbon, SwiftUI, ApplicationServices, CoreGraphics, Quartz, QuartzCore, ServiceManagement, ScreenCaptureKit, AVFoundation, CoreAudio, AudioToolbox, IOKit, or either platform bridge, in any import form (with attributes such as `@preconcurrency`, an access level, or a scoped `import struct Module.Symbol`). Only `RawMultitouchProvider.swift` and `WindowCatalog.swift` may import their respective bridge; tests may not import a bridge directly. `KeyFlowApp` may depend on Core and the bridges. The bridges must not know about mappings, actions, persistence, networking, or UI.
+`KeyFlowCore` must not import AppKit, Cocoa, Carbon, SwiftUI, ApplicationServices, CoreGraphics, Quartz, QuartzCore, ServiceManagement, ScreenCaptureKit, AVFoundation, CoreAudio, AudioToolbox, IOKit, or either platform bridge, in any import form (with attributes such as `@preconcurrency`, an access level, or a scoped `import struct Module.Symbol`). Only `RawMultitouchProvider.swift` and `WindowCatalog.swift` may import their respective bridge; tests may not import a bridge directly. `KeyFlowApp` may depend on Core and the bridges. `KeyFlowApp/DesignSystem` takes plain values and bindings only: it must not use `AppModel` or import `KeyFlowCore`, so every page can share it. The bridges must not know about mappings, actions, persistence, networking, or UI.
 
 ## Runtime flow
 
@@ -39,7 +41,7 @@ Tests/
 1. The repository loads and migrates the configuration. When the primary file cannot be decoded (it is renamed aside, never deleted) or is missing, it restores the newest decodable backup; any other load failure leaves the app running in read-only mode until the user retries, restores, or resets.
 2. The app compiles enabled, valid mappings into an immutable `RuntimeSnapshot`.
 3. Keyboard and trackpad adapters normalize input and match against the current snapshot.
-4. The keyboard event-tap callback performs bounded matching only and never waits on the main actor or the recognition queue: whether a physical click is consumed is read from a lock-protected decision that routing and recognition publish ahead of time. That decision fails open while frames are still queued or the newest processed frame is more than 50 ms old, unless a custom gesture already won. A click consumed for a custom candidate that then fails with nothing having acted is handed back (original location and click count) only within 0.5 s, with the pointer within 4 points and no other input in between; fixed click mappings and calibration never hand clicks back. Action execution is dispatched away from the callback.
+4. The keyboard event-tap callback performs bounded matching only and never waits on the main actor or the recognition queue. Events KeyFlow posted itself pass first. Key events go through the Core `KeyboardTriggerEngine`, which looks the chord up in the snapshot's prebuilt `KeyboardTriggerIndex` and remembers which keys it swallowed; one reset path clears that state when the tap is disabled, KeyFlow pauses or stops, or Secure Input turns on ([ADR 0005](decisions/0005-core-keyboard-trigger-engine-and-input-safety.md)). For clicks, whether a physical click is consumed is read from a lock-protected decision that routing and recognition publish ahead of time. That decision fails open while frames are still queued or the newest processed frame is more than 50 ms old, unless a custom gesture already won. A click consumed for a custom candidate that then fails with nothing having acted is handed back (original location and click count) only within 0.5 s, with the pointer within 4 points and no other input in between; fixed click mappings and calibration never hand clicks back. Action execution is dispatched away from the callback.
 5. `AppRuntimeController` joins the input adapters and publishes matches/status to `AppModel`.
 6. `ActionExecutor` performs macOS effects and reports a bounded, redacted result to the UI.
 

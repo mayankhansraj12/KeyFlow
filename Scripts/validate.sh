@@ -9,7 +9,8 @@ Scripts/audit-architecture.sh
 python3 Scripts/audit-documentation.py
 python3 Scripts/audit-tests.py
 swift format lint --strict --recursive Sources Tests Package.swift
-# Functional tests run in parallel. Wall-clock budget tests then run on their
+# Functional tests run in parallel, with the SwiftUI render suites afterwards
+# on their own (see Scripts/test.sh). Wall-clock budget tests then run on their
 # own, serially, so they measure KeyFlow rather than the rest of the suite
 # competing for the same cores.
 Scripts/test.sh functional

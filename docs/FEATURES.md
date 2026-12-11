@@ -1,13 +1,28 @@
 # Feature guide
 
-This guide describes KeyFlow `0.2.0` (released), the version this source tree
-builds. Latest published release: `0.2.0`. Sections marked *New in 0.2.0* were
+This guide describes KeyFlow `0.3.0` (released), the version this source tree
+builds. Latest published release: `0.3.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
 window-switching workflows. The project intentionally keeps unsupported
 BetterTouchTool-scale features out of the editor until their runtime and safety
 models are implemented.
+
+## Main window
+
+*New in 0.3.0.* A first launch shows a short welcome guide (see
+[Getting started](GETTING_STARTED.md#first-launch)). The main window opens on **Overview**, which shows whether
+KeyFlow is active, anything that needs your attention (such as a missing
+permission or a shortcut conflict) with a button to fix it, a card for each
+feature, quick switches for the most-used settings, and recent activity. The
+other pages are listed in a sidebar: Shortcuts under
+Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
+Permissions, Activity, Updates, and About under KeyFlow. **General** holds launch at
+login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
+page directly. The bottom of the sidebar shows whether KeyFlow is active, with
+a button to pause or resume it. A notice at the top of a page explains when its
+feature is waiting for a permission or the trackpad.
 
 ## Keyboard shortcuts
 
@@ -27,18 +42,20 @@ contexts.
 
 ## Audio and media gestures
 
-### Volume Adjustment
+### Volume
 
 Use a four- or five-finger vertical gesture to change system output volume
 continuously.
 
 Configuration includes:
 
-- response time from immediate through 500 ms;
+- response delay from none through 500 ms;
 - volume step of 1%, 2%, or 5%;
 - movement speed;
-- a separately configured Sound Bar with theme, surface, background, progress
-  color, opacity, corner radius, border, and percentage alignment.
+- a separately configured Sound Bar, on its own **Sound Bar** page, with theme,
+  surface, background, level color (including a custom color), opacity, corner
+  radius, border, and percentage alignment, and a live preview you can also
+  show on screen.
 
 ### Mute / Unmute
 
@@ -191,8 +208,13 @@ temporal families such as Tap and Hold.
 
 ### Editing, retesting, and re-teaching
 
-Every saved gesture can be opened from My Gestures with **Edit Gesture**. The
-editor keeps its identity, action, and ordering.
+Select a saved gesture in My Gestures to see its status, name and action,
+recognition summary, and any conflicts. The switch beside its name turns it on
+or off, and the toolbar holds **New Gesture**, **Test in Test Lab**,
+**Duplicate**, and **Delete**. Name and action changes are saved with **Save**
+and can be undone with **Revert** until then. **Edit…** in the Recognition
+section opens the editor, which keeps the gesture's identity, action, and
+ordering.
 
 - Changing the name or the assigned action keeps the gesture qualified.
 - Changing how it recognizes contacts (finger count, macOS coexistence, path
@@ -204,7 +226,9 @@ editor keeps its identity, action, and ordering.
   examples pass replay and the replacement is saved.
 
 **Test Lab** tries a saved gesture without running its action and reports the
-release-time match and the saved threshold. For a gesture that needs a retest,
+release-time match and the saved threshold. A menu in its header switches
+between gestures that can be tested, and **Test a Near Miss** checks that a
+similar movement does not trigger it. For a gesture that needs a retest,
 including gestures qualified by an earlier KeyFlow recognizer, it writes a new
 qualification after an unbroken run of passing attempts: three intended
 attempts for a single-stage gesture, and five intended plus three
@@ -232,7 +256,8 @@ never miss one.
 
 Trackpad Calibration tunes the thresholds of KeyFlow's fixed gestures to your
 trackpad and hand. It can make swipes more responsive as well as more
-deliberate.
+deliberate. Start it from the **Calibration** page: choose Quick or Full, then
+**Start Calibration** opens the guided Trackpad Calibration window.
 
 - **Full** runs 22 controls: resting one to five fingers, three- to
   five-finger taps and clicks, four sweeps per axis, two diagonal controls,
@@ -259,8 +284,12 @@ thresholds in place. Removing a saved calibration is a separate, explicit
 usable sample, the session stops there and offers the same choices; nothing is
 applied.
 
-Gesture settings show the calibration status and quality, recommend a review
-after a macOS update, and offer **Reset Calibration to Defaults**.
+The Calibration page shows the calibration status and quality, recommends a
+review after a macOS update, and offers **Reset Calibration to Defaults**.
+
+The **Custom Gestures** page lists every saved gesture with its fingers,
+behavior, and status (Ready, Off, Needs Retest, Draft, or Unavailable). Choosing
+a gesture opens it in Gesture Studio, and **New Gesture** opens the creator.
 
 Raw examples and calibration frames remain in bounded memory; only validated
 gesture definitions or derived calibration thresholds are saved.
@@ -279,13 +308,17 @@ mappings or during calibration are never handed back.
 
 ## Menu bar and runtime controls
 
-The menu-bar item can:
+The menu-bar menu starts with a status line, such as **KeyFlow Is Active** or
+**KeyFlow Is Paused** (with **Grant Accessibility Access…** when a permission is
+missing), and can:
 
-- open the existing KeyFlow window;
-- pause or resume all mappings;
+- pause or resume KeyFlow, or stop recording a shortcut;
+- open KeyFlow, its Shortcuts or Gestures page, or Gesture Studio;
 - check for updates, and offer an available or installed update;
-- reflect a selected touch/pointer-themed icon;
-- keep KeyFlow available when its Dock icon is hidden.
+- open Support, the Privacy Policy, or About KeyFlow.
+
+Its icon is the style chosen in General, and switches to a pause symbol while
+KeyFlow is paused. It keeps KeyFlow available when its Dock icon is hidden.
 
 When **Launch KeyFlow at login** is enabled, application launch initializes the
 saved configuration and input runtime directly from the application lifecycle.
@@ -308,8 +341,8 @@ already running, brings the running copy forward when it is the same app, and
 quits. Relaunching to change Dock visibility waits for the previous copy to
 exit.
 
-Configuration problems and recovery notices raised while the Sound Bar,
-Gesture Studio, or Trackpad Calibration window is frontmost are shown in that
+Configuration problems and recovery notices raised while the Gesture Studio or
+Trackpad Calibration window is frontmost are shown in that
 window as an alert, with **Open KeyFlow Window** where the main window offers
 more options. The banner at the top of the main window remains as well.
 
@@ -317,11 +350,11 @@ more options. The banner at the top of the main window remains as well.
 
 *New in 0.2.0.* KeyFlow updates itself from GitHub Releases, so a
 new version does not need a manual download. **Check for Updates…** in the
-menu-bar menu or the **Updates** tab looks right away; the Software Update
+menu-bar menu or the **Updates** page looks right away; the Software Update
 window shows the new version and its release notes with **Install and
 Relaunch**, **Remind Me Later**, and **Skip This Version**.
 
-The Updates tab chooses what happens when a scheduled daily check finds a
+The Updates page chooses what happens when a scheduled daily check finds a
 release:
 
 - **Don't check automatically** — only Check for Updates contacts GitHub.

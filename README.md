@@ -50,8 +50,8 @@ AppKit, Quartz, Accessibility, Core Audio, and ScreenCaptureKit, runs entirely
 on your Mac, and updates itself from signed GitHub releases.
 
 > [!IMPORTANT]
-> Latest published release: KeyFlow `0.2.0`.
-> This source tree: KeyFlow `0.2.0` (released). Raw multi-finger gestures use
+> Latest published release: KeyFlow `0.3.0`.
+> This source tree: KeyFlow `0.3.0` (released). Raw multi-finger gestures use
 > an isolated compatibility layer built on an undocumented macOS framework and
 > remain experimental.
 
@@ -78,7 +78,7 @@ on your Mac, and updates itself from signed GitHub releases.
 | ✍️ | **Gesture Studio** *(new in 0.2.0)* | Teach one-to-five-finger gestures — taps, clicks, holds, swipes, pinches, rotations, free-form paths, and sequences — then try them in a non-executing Test Lab. |
 | 🎯 | **Trackpad calibration** *(new in 0.2.0)* | Tune gesture thresholds to your trackpad with replay-verified Quick or Full calibration. |
 | 🔄 | **In-app updates** *(new in 0.2.0)* | Daily checks of GitHub Releases, release notes, and a one-click install and relaunch after the release signature, checksum, and code signature are verified. |
-| 🛡️ | **Safety by design** | Input interception fails open, synthesized events are tagged, and every mapping can be paused from the menu bar. |
+| 🛡️ | **Safety by design** | Input interception fails open, synthesized events are tagged, every mapping can be paused from the menu bar, and KeyFlow tells you when another app's Secure Input hides key presses. |
 | 🔒 | **Local-first** | No account, analytics, advertising, or telemetry. The only network request is the update check, which you can turn off. |
 
 See the complete [feature guide](docs/FEATURES.md) and
@@ -101,10 +101,10 @@ and troubleshooting.
 
 You download KeyFlow once. From 0.2.0 on, it updates itself:
 
-- **Check for Updates…** in the menu-bar menu or the **Updates** tab looks for
+- **Check for Updates…** in the menu-bar menu or the **Updates** page looks for
   a new release right away.
 - By default KeyFlow checks once a day and **asks before installing**. The
-  Updates tab can instead download automatically and ask to relaunch, install
+  Updates page can instead download automatically and ask to relaunch, install
   automatically, or never check on its own.
 - Every update must carry an Ed25519-signed manifest, match its published
   SHA-256, and be signed by the same certificate as your copy before it

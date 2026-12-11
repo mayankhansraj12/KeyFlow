@@ -5,7 +5,7 @@ import Foundation
 enum KeyFlowWindowRole: Equatable, Sendable {
     /// The main KeyFlow window, which shows the configuration banner.
     case main
-    /// Sound Bar, Gesture Studio and Calibration.
+    /// Gesture Studio and Trackpad Calibration.
     case auxiliary
 }
 

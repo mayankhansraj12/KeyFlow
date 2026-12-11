@@ -266,7 +266,7 @@ struct GestureLibraryPersistenceTests {
         #expect(report.conflicts.first?.otherGestureID == owner.id)
     }
 
-    private func qualifiedDefinition() -> CustomGestureDefinition {
+    fileprivate func qualifiedDefinition() -> CustomGestureDefinition {
         CustomGestureDefinition(
             isEnabled: true,
             displayName: "Four-Finger Right",
@@ -289,7 +289,7 @@ struct GestureLibraryPersistenceTests {
         )
     }
 
-    private func qualifiedShapeDefinition() throws -> CustomGestureDefinition {
+    fileprivate func qualifiedShapeDefinition() throws -> CustomGestureDefinition {
         let points = (0..<8).map { index in
             NormalizedPoint(
                 x: 0.25 + Double(index) * 0.04,
@@ -313,6 +313,41 @@ struct GestureLibraryPersistenceTests {
                 qualifiedAt: Date(timeIntervalSince1970: 1_700_000_000)
             )
         )
+    }
+}
+
+/// Render variants run in the serial render pass (see Scripts/test.sh).
+@Suite("Gesture Library rendering", .serialized)
+@MainActor
+struct GestureLibraryRenderTests {
+    @Test("The Library inspector renders enabled, off, and shape gestures in every variant")
+    func inspectorVariants() async throws {
+        let fixtures = GestureLibraryPersistenceTests()
+        var off = fixtures.qualifiedDefinition()
+        off.id = UUID()
+        off.displayName = "Off Gesture"
+        off.isEnabled = false
+        var settings = GestureSettings.default
+        settings.customGestures = [fixtures.qualifiedDefinition(), off, try fixtures.qualifiedShapeDefinition()]
+        let appModel = AppModel(
+            repository: GestureLibraryConfigurationStore(
+                configuration: KeyFlowConfiguration(gestureSettings: settings)),
+            permissionService: ActionAreaPermissionService(),
+            loginItemService: ActionAreaLoginItemService(),
+            runtime: MockRuntimeController()
+        )
+        await appModel.startIfNeeded()
+        let library = GestureLibraryModel(appModel: appModel)
+        library.reload()
+        #expect(library.definitions.count == 3)
+        for definition in library.definitions {
+            library.selectedDefinitionID = definition.id
+            let view = GestureLibraryView(library: library, onCreate: {}, onTest: { _ in }, onReteach: { _ in })
+            for variant in renderVariants {
+                let size = renderedFittingSize(of: view, size: variant.size, appearance: variant.appearance)
+                #expect(size.height > 0)
+            }
+        }
     }
 }
 

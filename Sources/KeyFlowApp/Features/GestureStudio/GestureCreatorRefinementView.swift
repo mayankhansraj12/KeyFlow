@@ -6,25 +6,23 @@ struct GestureCreatorRefinementView: View {
     var body: some View {
         if let conflict = creator.blockingConflict {
             if creator.didPassAllRecordedExamples {
-                Label("All examples passed", systemImage: "checkmark.shield.fill")
-                    .foregroundStyle(Color.green)
+                StatusLabel("All examples passed", tone: .positive)
             }
-            VStack(alignment: .leading, spacing: 5) {
-                Label(conflict.title, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(Color.orange)
+            VStack(alignment: .leading, spacing: KFSpacing.xs) {
+                StatusLabel(conflict.title, tone: .caution)
+                    .font(.kfRowTitle.weight(.semibold))
                 Text(conflict.explanation)
-                    .font(.caption)
+                    .font(.kfRowDetail)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(conflict.suggestion)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(Color.orange)
+                    .font(.kfRowDetail.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Button("Change Gesture Setup") { creator.reset() }
                 .buttonStyle(.borderedProminent)
         } else {
-            Label("Needs refinement", systemImage: "arrow.triangle.2.circlepath")
-                .foregroundStyle(Color.orange)
+            StatusLabel("Needs refinement", tone: .caution)
             if creator.canReviseTeachingExamples {
                 Button("Replace Last Teaching Example") { creator.reviseTeachingExamples() }
             }

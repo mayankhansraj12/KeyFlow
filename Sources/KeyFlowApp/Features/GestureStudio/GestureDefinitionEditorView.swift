@@ -22,7 +22,7 @@ struct GestureDefinitionEditorView: View {
             header
             Divider()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: KFLayout.sectionSpacing) {
                     identitySection
                     if editor.hasShape {
                         shapeSection
@@ -32,13 +32,12 @@ struct GestureDefinitionEditorView: View {
                     retestNotice
                     conflictSection
                 }
-                .padding(20)
+                .padding(KFSpacing.xl)
             }
             Divider()
             footer
         }
-        .frame(minWidth: 680, idealWidth: 760, minHeight: 580, idealHeight: 680)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 480, idealHeight: 600)
         .textSelection(.disabled)
         .onAppear { library.clearOperationMessages() }
         .onChange(of: editor.displayName) { _, _ in clearTransientError() }
@@ -49,153 +48,134 @@ struct GestureDefinitionEditorView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(systemName: editor.original.gestureSymbolName)
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 42, height: 42)
-                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Edit Gesture").font(.title3.weight(.semibold))
-                Text("Adjust the saved recognizer directly. Recognition changes need a new Test Lab pass.")
-                    .font(.callout)
+        HStack(spacing: KFSpacing.m) {
+            IconTile(systemImage: editor.original.gestureSymbolName, size: .medium)
+            VStack(alignment: .leading, spacing: KFSpacing.xxs) {
+                Text("Edit Gesture").font(.kfCardTitle)
+                Text("Changes to how the gesture is recognized need a new pass in Test Lab.")
+                    .font(.kfRowDetail)
                     .foregroundStyle(.secondary)
             }
             Spacer()
         }
-        .padding(20)
+        .padding(KFSpacing.xl)
     }
 
     private var identitySection: some View {
-        editorSection("Gesture", icon: "hand.draw") {
-            VStack(alignment: .leading, spacing: 12) {
+        SettingsSection("Gesture") {
+            SettingsRow(
+                "Name",
+                detail: editor.isDisplayNameValid
+                    ? "\(editor.trimmedDisplayName.count) of \(CustomGestureValidator.maximumNameLength) characters"
+                    : "Use 1 to \(CustomGestureValidator.maximumNameLength) characters."
+            ) {
                 TextField("Gesture name", text: $editor.displayName)
                     .textFieldStyle(.roundedBorder)
-                HStack {
-                    Spacer()
-                    Text(
-                        "\(editor.trimmedDisplayName.count) / \(CustomGestureValidator.maximumNameLength)"
-                    )
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(editor.isDisplayNameValid ? Color.secondary : Color.red)
-                }
-                LabeledContent("Learned behavior", value: editor.original.conciseBehavior)
-                HStack {
-                    Text("Fingers")
-                    Spacer()
-                    Picker(
-                        "Fingers",
-                        selection: Binding(
-                            get: { editor.fingerCount },
-                            set: { editor.updateFingerCount($0) }
-                        )
-                    ) {
-                        ForEach(editor.availableFingerCounts, id: \.self) { count in
-                            Text("\(count)").tag(count)
-                        }
-                    }
-                    .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 260)
+                    .frame(width: KFLayout.menuControlWidth)
+            }
+            SettingsValueRow(title: "Movement", value: editor.original.conciseBehavior)
+            SettingsRow("Fingers") {
+                Picker(
+                    "Fingers",
+                    selection: Binding(
+                        get: { editor.fingerCount },
+                        set: { editor.updateFingerCount($0) }
+                    )
+                ) {
+                    ForEach(editor.availableFingerCounts, id: \.self) { count in
+                        Text("\(count)").tag(count)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: KFLayout.segmentedMaxWidth)
             }
         }
     }
 
     private var shapeSection: some View {
-        editorSection("Path Flexibility", icon: "scribble.variable") {
-            VStack(alignment: .leading, spacing: 12) {
-                Label("The shape already works anywhere on the trackpad.", systemImage: "location.slash")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                GestureShapeFlexibilityPicker(
-                    selection: Binding(
-                        get: { editor.shapeFlexibility },
-                        set: { editor.chooseShapeFlexibility($0) }
-                    ),
-                    unavailable: editor.unavailableShapeFlexibilities,
-                    onUnavailableSelection: editor.chooseShapeFlexibility
-                )
-                if !editor.unavailableShapeFlexibilities.isEmpty {
-                    Label(
-                        "A stricter taught-size or taught-angle setting needs new examples because that information is not present in the saved normalized template.",
-                        systemImage: "info.circle"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-            }
+        SettingsSection(
+            "Path Flexibility",
+            footer: editor.unavailableShapeFlexibilities.isEmpty
+                ? editor.shapeFlexibility.summary
+                : "Keeping the taught size or angle needs new examples, because the saved shape no longer records them."
+        ) {
+            GestureShapeFlexibilityPicker(
+                selection: Binding(
+                    get: { editor.shapeFlexibility },
+                    set: { editor.chooseShapeFlexibility($0) }
+                ),
+                unavailable: editor.unavailableShapeFlexibilities,
+                onUnavailableSelection: editor.chooseShapeFlexibility
+            )
         }
     }
 
     private var matchRequirementSection: some View {
-        editorSection("Match Requirement", icon: "scope") {
+        SettingsSection("Match Requirement") {
             GestureMatchThresholdControl(percentage: $editor.shapeMatchThresholdPercentage)
+                .padding(.horizontal, KFLayout.rowPaddingH)
+                .padding(.vertical, KFSpacing.m)
         }
     }
 
     private var coexistenceSection: some View {
-        editorSection("macOS Coexistence", icon: "hand.raised") {
+        SettingsSection("macOS Gestures", footer: coexistenceFooter) {
             if editor.canChangeCoexistence {
-                VStack(alignment: .leading, spacing: 12) {
-                    Picker("Policy", selection: $editor.coexistence) {
-                        Text("Preserve macOS Until Match").tag(CustomGestureCoexistence.lateSuppression)
+                SettingsRow("When KeyFlow takes over") {
+                    Picker("When KeyFlow takes over", selection: $editor.coexistence) {
+                        Text("After a Match").tag(CustomGestureCoexistence.lateSuppression)
                         if editor.fingerCount >= 3, editor.shapeFlexibility != .freeTransform {
-                            Text("Reserve From Contact Start").tag(CustomGestureCoexistence.earlyReservation)
+                            Text("From First Touch").tag(CustomGestureCoexistence.earlyReservation)
                         }
                     }
                     .pickerStyle(.segmented)
-                    if editor.coexistence == .earlyReservation {
-                        Picker("Required start area", selection: $editor.initialZone) {
-                            ForEach(GestureSurfaceZone.allCases, id: \.self) { zone in
-                                Text(zone.displayLabel).tag(zone)
-                            }
+                    .labelsHidden()
+                    .frame(maxWidth: KFLayout.segmentedMaxWidth)
+                }
+                if editor.coexistence == .earlyReservation {
+                    SettingsPickerRow(title: "Start area", selection: $editor.initialZone) {
+                        ForEach(GestureSurfaceZone.allCases, id: \.self) { zone in
+                            Text(zone.displayLabel).tag(zone)
                         }
                     }
-                    Text(
-                        editor.coexistence == .lateSuppression
-                            ? "Recommended. Native gestures remain available until KeyFlow has a match."
-                            : "The selected finger count and start area are reserved immediately."
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(editor.coexistence == .lateSuppression ? Color.secondary : Color.orange)
                 }
             } else {
-                Text("This sequence has a learned start condition and keeps its existing coexistence policy.")
-                    .foregroundStyle(.secondary)
+                SettingsRow(
+                    "Kept as recorded",
+                    detail: "This sequence has a learned start condition, so it keeps its existing setting."
+                )
             }
         }
+    }
+
+    private var coexistenceFooter: String? {
+        guard editor.canChangeCoexistence else { return nil }
+        return editor.coexistence == .lateSuppression
+            ? "Recommended. macOS gestures keep working until KeyFlow recognizes yours."
+            : "macOS gestures with this finger count are blocked in the start area from the first touch."
     }
 
     @ViewBuilder
     private var retestNotice: some View {
         if editor.requiresRetest {
-            Label(
-                "These changes alter recognition. The gesture stays saved but will not run until it passes Test Lab again.",
-                systemImage: "arrow.triangle.2.circlepath"
+            InlineBanner(
+                tone: .caution,
+                title: "Needs a new Test Lab pass",
+                message: "The gesture stays saved but won't run until it passes Test Lab again."
             )
-            .font(.footnote)
-            .foregroundStyle(Color.orange)
         }
     }
 
     @ViewBuilder
     private var conflictSection: some View {
         if let error = editor.errorMessage {
-            Label(error, systemImage: "xmark.octagon.fill")
-                .font(.callout)
-                .foregroundStyle(Color.red)
-        } else if let report = candidateConflictReport, let conflict = report.conflicts.first {
-            Label {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(conflict.title).font(.callout.weight(.semibold))
-                    Text(conflict.explanation).font(.footnote)
-                    Text(conflict.suggestion).font(.footnote).foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
+            InlineBanner(tone: .critical, title: "Couldn't save the gesture", message: error)
+        } else if let report = candidateConflictReport, !report.conflicts.isEmpty {
+            SettingsSection(report.isBlocking ? "Conflicts" : "Notes") {
+                GestureConflictList(conflicts: report.conflicts)
             }
-            .foregroundStyle(report.outcome >= .needsChange ? Color.orange : Color.secondary)
         }
     }
 
@@ -207,15 +187,17 @@ struct GestureDefinitionEditorView: View {
                     dismiss()
                     onReteach(definition)
                 }
-                .help("Use this only to replace the learned gesture family or recover discarded shape information.")
+                .help("Record new examples to replace the learned movement or restore discarded shape details.")
             }
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }
-            Button("Save Changes") { save() }
+                .keyboardShortcut(.cancelAction)
+            Button("Save") { save() }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(library.isSaving || !editor.isDisplayNameValid || isSaveBlockedByConflict)
         }
-        .padding(16)
+        .padding(KFSpacing.l)
     }
 
     private var candidateConflictReport: GestureConflictReport? {
@@ -250,18 +232,5 @@ struct GestureDefinitionEditorView: View {
     private func clearTransientError() {
         editor.errorMessage = nil
         library.clearOperationMessages()
-    }
-
-    private func editorSection<Content: View>(
-        _ title: String,
-        icon: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(title, systemImage: icon).font(.headline)
-            content()
-        }
-        .padding(16)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
     }
 }

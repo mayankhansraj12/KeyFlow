@@ -6,7 +6,7 @@ extension GestureCreatorView {
         case .configure: "Record Your Gesture"
         case .positiveExamples: creator.inferredPattern == nil ? "Learning Pattern" : "Repeat Learned Pattern"
         case .qualified: "Review"
-        case .needsRefinement: "Test Lab Result"
+        case .needsRefinement: "Needs Another Look"
         case .saved: "Saved"
         }
     }
@@ -21,7 +21,7 @@ extension GestureCreatorView {
     }
 
     var recordButtonTitle: String {
-        return "Record Positive Example \(creator.currentExampleCount + 1)"
+        "Record Example \(creator.currentExampleCount + 1)"
     }
 
     var stageExplanation: String {
@@ -35,7 +35,7 @@ extension GestureCreatorView {
                 ? "The first complete recording determines the gesture family, direction, and path behavior."
                 : "Repeat the learned pattern naturally \(creator.currentExampleTarget) times in total so KeyFlow can derive stable bounds."
         case .qualified:
-            "The gesture passed replay and conflict checks. Choose its action and save it."
+            "The gesture passed its replay and conflict checks. Choose an action and save it."
         case .needsRefinement:
             creator.blockingConflict == nil
                 ? "The draft was too broad or inconsistent. Use the result below to choose the correct recovery."
@@ -58,10 +58,10 @@ extension GestureCreatorView {
 
     var qualificationTitle: String {
         guard let qualification = creator.qualifiedDefinition?.qualification else {
-            return "Qualified"
+            return "Passed its checks"
         }
         return qualification.verificationLevel == .safetyTested
-            ? "Qualified (legacy safety evidence)"
-            : "Qualified from Positive Examples"
+            ? "Passed, with safety checks"
+            : "Passed its checks"
     }
 }

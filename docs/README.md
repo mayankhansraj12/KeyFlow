@@ -16,6 +16,8 @@ outside the public repository.
 - [Privacy](PRIVACY.md) — local data, permissions, diagnostics, and thumbnail
   handling.
 - [Support](SUPPORT.md) — troubleshooting and what to include in an issue.
+- [Release notes for 0.3.0 (unreleased draft)](RELEASE_NOTES_0.3.0.md) — what
+  the version in development adds.
 - [Release notes for 0.2.0](RELEASE_NOTES_0.2.0.md) — changes and limitations
   in the latest published release.
 - [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — the previous release.

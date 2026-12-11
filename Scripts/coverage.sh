@@ -2,7 +2,8 @@
 
 # Enforces the line-coverage floors documented in docs/BUILDING.md.
 #
-# The functional suite runs with coverage instrumentation; wall-clock
+# The functional suite runs with coverage instrumentation in its two passes;
+# wall-clock
 # performance budgets are excluded because instrumentation distorts timing.
 # Every XCTest bundle produced by the active toolchain is passed to llvm-cov:
 # older SwiftPM layouts emit one KeyFlowPackageTests.xctest, while newer ones
@@ -17,7 +18,6 @@ ROOT="${0:A:h:h}"
 MIN_SOURCE_COVERAGE="${KEYFLOW_MIN_SOURCE_LINE_COVERAGE:-60}"
 MIN_CORE_COVERAGE="${KEYFLOW_MIN_CORE_LINE_COVERAGE:-87}"
 SUMMARY="$(mktemp)"
-trap 'rm -f "$SUMMARY"' EXIT
 
 function fail() {
     print -u2 "Coverage failed: $1"
@@ -27,19 +27,30 @@ function fail() {
 command -v jq >/dev/null || fail "jq is required"
 
 cd "$ROOT"
-Scripts/test.sh functional --enable-code-coverage "$@"
-
-BIN_DIR="$(swift build --show-bin-path)"
 CODECOV_DIR="$(swift test --show-codecov-path)"
 CODECOV_DIR="${CODECOV_DIR:h}"
 REPORT="$ROOT/.build/coverage-report.txt"
+PASS_PROFILES="$(mktemp -d)"
+trap 'rm -f "$SUMMARY"; rm -rf "$PASS_PROFILES"' EXIT
 
-PROFILE="$CODECOV_DIR/default.profdata"
-if [[ ! -f "$PROFILE" ]]; then
-    profiles=("$CODECOV_DIR"/*.profdata(N))
+# Each `swift test` run replaces the merged profile, so the functional suite's
+# two passes (parallel, then render suites serially) are captured one at a time
+# and merged.
+function capture_profile() {
+    local name="$1"
+    local profiles=("$CODECOV_DIR"/*.profdata(N))
     (( ${#profiles} == 1 )) || fail "expected one merged coverage profile in $CODECOV_DIR, found ${#profiles}"
-    PROFILE="${profiles[1]}"
-fi
+    cp "${profiles[1]}" "$PASS_PROFILES/$name.profdata"
+}
+
+Scripts/test.sh parallel --enable-code-coverage "$@"
+capture_profile parallel
+Scripts/test.sh render --enable-code-coverage "$@"
+capture_profile render
+
+BIN_DIR="$(swift build --show-bin-path)"
+PROFILE="$PASS_PROFILES/merged.profdata"
+xcrun llvm-profdata merge -o "$PROFILE" "$PASS_PROFILES/parallel.profdata" "$PASS_PROFILES/render.profdata"
 
 # Prefer the combined bundle when the toolchain produced one; otherwise use
 # every per-target bundle. Mixing both would double-count the same code.

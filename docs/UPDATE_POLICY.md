@@ -2,8 +2,8 @@
 
 ## Update model
 
-Latest published release: KeyFlow `0.2.0`, the first release that updates
-itself from GitHub Releases; 0.1.7 has no updater. The bundled `ReleasePolicy.plist` is the machine-readable
+Latest published release: KeyFlow `0.3.0`. KeyFlow updates itself from GitHub
+Releases starting with 0.2.0; 0.1.7 has no updater. The bundled `ReleasePolicy.plist` is the machine-readable
 source of this contract (`ReleaseChannel` `github-releases`,
 `AutomaticUpdatesEnabled` `true`); packaging and audit scripts reject an
 artifact that contradicts it.
@@ -15,7 +15,7 @@ itself.
 
 ## What the user controls
 
-**Updates** settings tab offers four modes. The default asks first:
+The **Updates** page offers four modes. The default asks first:
 
 | Mode | Scheduled check | Download | Install |
 |---|---|---|---|
@@ -24,7 +24,7 @@ itself.
 | Download automatically, ask to relaunch | daily | automatic | when you choose Relaunch |
 | Install updates automatically | daily | automatic | automatic; the new version starts at the next launch |
 
-**Check for Updates…** is available from the menu-bar menu and the Updates tab
+**Check for Updates…** is available from the menu-bar menu and the Updates page
 in every mode. A scheduled check runs 45 seconds after launch at the earliest,
 then at most once a day after a successful check, and an hour after a failed
 one. A scheduled check shows its window without activating KeyFlow, so typing

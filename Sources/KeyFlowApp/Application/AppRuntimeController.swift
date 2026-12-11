@@ -27,6 +27,13 @@ protocol RuntimeControlling: InputRecoveryControlling {
         sessionID: UUID,
         maximumFramesPerSecond: Int
     ) throws -> any GestureInspectionSessionControlling
+    /// Forgets held chords and click pairings that macOS may never finish,
+    /// for example when Secure Input hides the key releases.
+    func resetTransientInput()
+}
+
+extension RuntimeControlling {
+    func resetTransientInput() {}
 }
 
 @MainActor
@@ -167,6 +174,10 @@ final class AppRuntimeController: RuntimeControlling {
         gestureMonitor.updateVolumePreferences(snapshot.volumePreferences)
         gestureMonitor.updateRecognitionThresholds(snapshot.gestureRecognitionThresholds)
         keyboardEngine.update(snapshot: snapshot)
+    }
+
+    func resetTransientInput() {
+        keyboardEngine.resetTransientState()
     }
 
     func setPaused(_ paused: Bool) {

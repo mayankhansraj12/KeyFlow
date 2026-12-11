@@ -12,29 +12,38 @@ optional Screen Recording permission.
 
 1. Download the DMG from
    [the latest published release](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
-   (currently KeyFlow 0.2.0, also available directly as
-   [KeyFlow-0.2.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.2.0/KeyFlow-0.2.0.dmg)).
+   (currently KeyFlow 0.3.0, also available directly as
+   [KeyFlow-0.3.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.3.0/KeyFlow-0.3.0.dmg)).
 2. Open the DMG.
 3. Drag **KeyFlow** into **Applications**.
 4. Eject the KeyFlow installer.
 5. Open KeyFlow from Applications.
 
 Starting with 0.2.0, KeyFlow updates itself: keep it in **Applications** and
-it offers new versions from its menu and its **Updates** tab, so this download
+it offers new versions from its menu and its **Updates** page, so this download
 is needed only once.
 
 KeyFlow is signed but not Apple-notarized. If macOS blocks the
 first launch, Control-click KeyFlow, choose **Open**, and confirm. You can also
 use **System Settings → Privacy & Security → Open Anyway**.
 
+## First launch
+
+A new installation opens with a short welcome guide: what KeyFlow does, the
+permissions it needs (you can grant them now or later), and switches for the
+volume gesture, the Window Switcher, and launch at login. Choose **Done**, or
+**Add a Shortcut** to create your first shortcut right away. Reopen the guide
+anytime from **About › Show Welcome Guide**. Upgrading from an earlier version
+does not show it.
+
 ## Grant permissions
 
-Open KeyFlow's **Permissions** tab.
+Open KeyFlow's **Permissions** page in the sidebar.
 
-Choose **Request Access** for a permission. macOS shows its prompt the first
-time; if no prompt appears, choose **Request Access** again to open System
+Choose **Grant Access…** for a permission. macOS shows its prompt the first
+time; if no prompt appears, choose **Grant Access…** again to open System
 Settings, enable KeyFlow in the requested list, then return to KeyFlow and
-choose **Refresh Permission Status**. KeyFlow also retries its input shortly
+choose **Refresh Status** in the toolbar. KeyFlow also retries its input shortly
 after a missing permission is granted.
 
 ### Accessibility
@@ -59,15 +68,17 @@ work without the extra copy.
 ## Create an app shortcut
 
 1. Open **Shortcuts**.
-2. Choose the add button.
-3. Record a keyboard chord. It must include ⌘, ⌃, or ⌥; only F1–F20 may be
-   used on their own. Recording stops after 15 seconds or when KeyFlow is no
-   longer the active app.
-4. Select the application to open.
-5. Enable the shortcut and test it outside KeyFlow.
+2. Choose **Add Shortcut** (the + button in the toolbar). The new shortcut opens
+   in the list, ready to edit.
+3. Choose **Choose App…** and select the application to open.
+4. Click the **Shortcut** control and press a keyboard chord. It must include
+   ⌘, ⌃, or ⌥; only F1–F20 may be used on their own. Recording stops after 15
+   seconds or when KeyFlow is no longer the active app.
+5. Turn the shortcut on with its switch and try it outside KeyFlow.
 
-Shortcut names are derived from the selected application so the list remains
-consistent.
+Each shortcut shows its app, keys, and status (On, Off, Set Up, or Conflict).
+Click a shortcut to show or hide its settings. **Reserve for KeyFlow** keeps the
+active app from also receiving the shortcut.
 
 ## Configure gestures
 
@@ -75,16 +86,16 @@ Open **Gestures** and enable only the features you want. Each discrete trigger
 can belong to one feature at a time; unavailable triggers identify the feature
 already using them.
 
-- Volume Adjustment uses a continuous four- or five-finger vertical gesture.
+- Volume uses a continuous four- or five-finger vertical gesture.
 - Mute / Unmute and Play / Pause use a multi-finger tap or physical click.
 - Screenshot and Custom Screenshot use a multi-finger tap or physical click.
 
-The interactive four-finger window switcher is enabled and customized
-separately in **Switcher**.
+The interactive four-finger window switcher is turned on and customized
+separately in **Window Switcher**. **Restore Defaults** in its toolbar resets
+its layout and appearance after you confirm.
 
-Gesture Studio, custom gestures, and trackpad calibration are new in KeyFlow
-0.2.0, which is not yet published. They are available only when you
-[build from source](BUILDING.md); see the [feature guide](FEATURES.md).
+Gesture Studio, custom gestures, and trackpad calibration arrived in KeyFlow
+0.2.0; see the [feature guide](FEATURES.md).
 
 ## Safety and recovery
 

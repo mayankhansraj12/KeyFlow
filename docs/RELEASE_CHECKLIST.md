@@ -78,7 +78,8 @@ The pipeline must complete all of these automatically:
 
 ## Manual release-candidate checks
 
-- Install from the DMG on a clean standard user account.
+- Install from the DMG on a clean standard user account and complete the welcome
+  guide; confirm an upgrade from the previous release does not show it.
 - Verify first-run permissions, permission refresh, and launch at login.
 - Create, edit, disable, delete, and test mappings.
 - Verify 3/4/5-finger taps and physical clicks, plus incremental 4/5-finger volume sweeps, on matrix hardware, including with a built-in trackpad and a Magic Trackpad connected together.

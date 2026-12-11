@@ -23,6 +23,8 @@ This policy describes KeyFlow 0.2.0. Calibration profiles, saved custom gestures
 - Screen Recording is optional. It renders window thumbnails in the interactive switcher, and it is needed to save an additional screenshot copy when macOS sends screenshots to Clipboard, Preview, Mail, or Messages. Without it, the switcher uses window titles and application icons, and screenshots still work without the extra copy.
 - The first time a screenshot copy needs the folder macOS saves screenshots to (often Desktop) or a folder you chose in Documents, Downloads, or on an external or network volume, macOS may ask you to allow KeyFlow to access that folder. KeyFlow only lists recent screenshot files there and copies the one you just took.
 
+KeyFlow checks once per second whether macOS Secure Input is on, so it can explain why keyboard shortcuts stop working while a password field or Terminal's Secure Keyboard Entry is active. It learns only yes or no, never which app turned it on.
+
 KeyFlow's diagnostics export includes versions, aggregate mapping counts, runtime and permission state, and configuration storage state: the supported and stored schema, the load, save, and recovery outcome (including the name of a preserved file), and the number of stored items this version cannot use. It deliberately excludes mapping names, triggers, action values, typed text, and raw touch data.
 
 The raw multi-finger compatibility provider reads trackpad contact geometry locally. Calibration, gesture creation, optional recognition re-teaching, Live Touch, and the saved-gesture Test Lab use exclusive non-executing routes: they cannot dispatch configured actions while inspecting or recording input. Gesture Studio releases input whenever its window is in the background. Calibration frames are bounded in memory and discarded when the calibration session ends; Studio example buffers are bounded in memory and destroyed when the Studio window closes (switching Studio tabs keeps an unsaved draft in memory until then). Raw contact frames, individual contact coordinates, and recorded examples are never written to disk or transmitted. The direct saved-gesture editor changes only persisted derived parameters and does not inspect touch input. Re-teaching asks for new examples because it cannot recover old raw traces. Only the derived configuration described above is persisted.
@@ -37,7 +39,7 @@ Unified Logging messages are kept by macOS on this Mac according to its normal l
 
 ## Software updates
 
-Starting with 0.2.0, KeyFlow checks GitHub Releases for a newer version: by default once a day, and whenever you choose Check for Updates. Choose **Don't check automatically** in the Updates tab to stop scheduled checks.
+Starting with 0.2.0, KeyFlow checks GitHub Releases for a newer version: by default once a day, and whenever you choose Check for Updates. Choose **Don't check automatically** in the Updates page to stop scheduled checks.
 
 - A check downloads one small signed file (`KeyFlow-update.json`) from `github.com`; installing downloads the release ZIP from GitHub. Requests use no cookies, cache, or stored credentials, and send only a `KeyFlow/<version>` user agent. KeyFlow sends no account, usage, configuration, or device information. GitHub receives your IP address with each request, as with any download, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 - KeyFlow's own preferences store the chosen update mode, the time of the last check, and a version you chose to skip.
@@ -53,7 +55,7 @@ The app bundle declares why Screen Recording is requested through `NSScreenCaptu
 
 | API category | Reason | Use |
 |---|---|---|
-| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility and the software-update mode |
+| User defaults | `CA92.1` | KeyFlow's own preferences, such as Dock-icon visibility, the software-update mode, and whether the welcome guide was completed |
 | System boot time | `35F9.1` | `systemUptime` timestamps that time gestures and stamp synthesized media-key events |
 | File timestamps | `3B52.1` | Creation and modification dates in the screenshot folder you configured in macOS, to find the screenshot you just triggered and copy it to the folder you chose |
 
