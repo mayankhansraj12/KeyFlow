@@ -186,7 +186,10 @@ function package_self_signed() {
     ln -s /Applications "$staging/KeyFlow/Applications"
     hdiutil create -volname "KeyFlow" -srcfolder "$staging/KeyFlow" -format UDZO -ov "$DMG"
     rm -rf "$staging"
-    codesign --force --sign "$identity" ${CODE_SIGN_KEYCHAIN:+--keychain "$CODE_SIGN_KEYCHAIN"} "$DMG"
+    # zsh does not split ${VAR:+...}, so the option and its path go in an array.
+    local keychain_args=()
+    [[ -n "${CODE_SIGN_KEYCHAIN:-}" ]] && keychain_args=(--keychain "$CODE_SIGN_KEYCHAIN")
+    codesign --force --sign "$identity" "${keychain_args[@]}" "$DMG"
     codesign --verify --verbose=2 "$DMG"
 }
 
