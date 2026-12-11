@@ -1,3 +1,5 @@
+import Foundation
+
 /// Where an action can be triggered from.
 public enum ActionTriggerFamily: String, CaseIterable, Sendable {
     /// A keyboard shortcut.
@@ -8,6 +10,8 @@ public enum ActionTriggerFamily: String, CaseIterable, Sendable {
     case continuousGesture
     /// The interactive window switcher's two-axis gesture.
     case windowSwitcherGesture
+    /// One step of a named sequence; sequences can't contain sequences.
+    case sequenceStep
 }
 
 /// How an action is grouped in the action menu.
@@ -46,6 +50,8 @@ public enum ActionArgumentKind: Sendable {
     case systemCommand
     case shortcut
     case windowLayout
+    case text
+    case sequence
 }
 
 /// Everything KeyFlow knows about one action kind.
@@ -62,7 +68,7 @@ public struct ActionDescriptor: Sendable {
 /// The single list of actions. Pickers, validation, and gesture coding read it,
 /// so a new action never needs another switch elsewhere.
 public enum ActionCatalog {
-    private static let oneShot: Set<ActionTriggerFamily> = [.keyboard, .discreteGesture]
+    private static let oneShot: Set<ActionTriggerFamily> = [.keyboard, .discreteGesture, .sequenceStep]
 
     public static let descriptors: [ActionDescriptor] = [
         .init(
@@ -73,6 +79,7 @@ public enum ActionCatalog {
         .init(
             kind: .sendKeystroke, category: .keyboard, symbolName: "keyboard", argument: .keystroke,
             families: oneShot),
+        .init(kind: .insertText, category: .keyboard, symbolName: "text.cursor", argument: .text, families: oneShot),
         .init(
             kind: .windowLayout, category: .windows, symbolName: "rectangle.split.2x1", argument: .windowLayout,
             families: oneShot),
@@ -102,11 +109,14 @@ public enum ActionCatalog {
             kind: .runShortcut, category: .automation, symbolName: "square.stack.3d.forward.dottedline",
             argument: .shortcut, families: oneShot),
         .init(
+            kind: .runSequence, category: .automation, symbolName: "list.number", argument: .sequence,
+            families: [.keyboard, .discreteGesture]),
+        .init(
             kind: .windowSwitcher, category: .gestures, symbolName: "rectangle.3.group", argument: .none,
             families: [.windowSwitcherGesture]),
         // Retired: decodable so old files load, but never offered or run.
         .init(kind: .openURL, category: .apps, symbolName: "link", argument: .link, families: []),
-        .init(kind: .typeText, category: .keyboard, symbolName: "text.cursor", argument: .none, families: []),
+        .init(kind: .typeText, category: .keyboard, symbolName: "text.badge.xmark", argument: .none, families: []),
     ]
 
     public static func descriptor(for kind: ActionKind) -> ActionDescriptor {
@@ -156,6 +166,11 @@ public enum ActionArgumentValidator {
             return WindowLayout(rawValue: value) == nil ? .invalidCommand : nil
         case .runShortcut:
             return value.isEmpty ? .missingActionValue : nil
+        case .runSequence:
+            return UUID(uuidString: value) == nil ? .missingActionValue : nil
+        case .insertText:
+            return action.value.isEmpty || action.value.count > InsertTextChunker.maximumLength
+                ? .invalidText : nil
         case .openURL, .typeText, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             return nil

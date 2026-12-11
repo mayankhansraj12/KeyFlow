@@ -44,6 +44,15 @@ enum ActionPresentation {
             return Summary(
                 title: command?.displayName ?? "Choose a System Control",
                 symbolName: command?.symbolName ?? descriptor.symbolName, isIncomplete: command == nil)
+        case .insertText:
+            let preview = action.value.count > 24 ? String(action.value.prefix(24)) + "…" : action.value
+            return Summary(
+                title: action.value.isEmpty ? "Enter Text to Insert" : "Insert “\(preview)”",
+                symbolName: descriptor.symbolName, isIncomplete: action.value.isEmpty)
+        case .runSequence:
+            return Summary(
+                title: UUID(uuidString: value) == nil ? "Choose a Sequence" : "Run Sequence",
+                symbolName: descriptor.symbolName, isIncomplete: UUID(uuidString: value) == nil)
         case .windowLayout:
             let layout = WindowLayout(rawValue: value)
             return Summary(

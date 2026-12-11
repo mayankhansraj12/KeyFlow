@@ -1,3 +1,4 @@
+import KeyFlowCore
 import SwiftUI
 
 extension EnvironmentValues {
@@ -8,6 +9,8 @@ extension EnvironmentValues {
     @Entry var launchHealth: LaunchHealthRecorder?
     /// The frontmost-application monitor, absent in previews and render tests.
     @Entry var frontmostApplication: FrontmostApplicationMonitor?
+    /// Sequences a Run Sequence action can choose, injected by each window.
+    @Entry var availableSequences: [ActionSequence] = []
 }
 
 /// The Overview notice after KeyFlow started paused for safety.

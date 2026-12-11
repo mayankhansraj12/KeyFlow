@@ -11,6 +11,8 @@ struct ActionArgumentRow: View {
     @State private var localRecording = false
     @State private var linkDraft = ""
     @ObservedObject private var shortcuts = ShortcutLibraryStore.shared
+    @Environment(\.availableSequences) private var sequences
+    @State private var textDraft = ""
 
     var body: some View {
         switch ActionCatalog.descriptor(for: action.kind).argument {
@@ -32,6 +34,10 @@ struct ActionArgumentRow: View {
             shortcutRow
         case .windowLayout:
             commandRow(WindowLayout.allCases.map { ($0.rawValue, $0.displayName, "rectangle.split.2x1") })
+        case .text:
+            textRow
+        case .sequence:
+            sequenceRow
         }
     }
 
@@ -150,6 +156,45 @@ struct ActionArgumentRow: View {
             return "KeyFlow couldn't list your shortcuts. Type the shortcut's exact name."
         }
         return "Runs from the Shortcuts app. Its output is discarded."
+    }
+
+    private var textRow: some View {
+        SettingsRow(
+            "Text",
+            detail: "Typed as if from the keyboard, up to 2,000 characters. It never uses the clipboard "
+                + "and isn't typed while Secure Input is on."
+        ) {
+            TextField("Text to insert", text: $textDraft, axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+                .frame(width: KFLayout.menuControlWidth)
+                .onAppear { textDraft = action.value }
+                .onChange(of: textDraft) { _, draft in
+                    update(value: String(draft.prefix(InsertTextChunker.maximumLength)))
+                }
+        }
+    }
+
+    private var sequenceRow: some View {
+        let isMissing = UUID(uuidString: action.value).map { id in !sequences.contains { $0.id == id } } ?? false
+        return SettingsRow(
+            "Sequence",
+            detail: isMissing
+                ? "This sequence no longer exists. Choose another."
+                : (sequences.isEmpty ? "Create a sequence on the Sequences page first." : nil)
+        ) {
+            HStack(spacing: KFSpacing.s) {
+                if isMissing { StatusBadge("Missing", tone: .caution) }
+                Picker("Sequence", selection: Binding(get: { action.value }, set: { update(value: $0) })) {
+                    Text("Choose…").tag("")
+                    ForEach(sequences) { Text($0.name).tag($0.id.uuidString) }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: KFLayout.menuControlWidth, alignment: .trailing)
+            }
+        }
     }
 
     private func update(value: String) {

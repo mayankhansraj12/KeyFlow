@@ -93,6 +93,7 @@ struct GestureStudioWindow: View {
             }
         }
         .frame(minWidth: 820, minHeight: 560)
+        .environment(\.availableSequences, library.appModel.applicationPreferences.automation.sequences)
         .textSelection(.disabled)
         .onAppear(perform: applyLaunchRequest)
         .onChange(of: launch.requestID) { _, _ in applyLaunchRequest() }

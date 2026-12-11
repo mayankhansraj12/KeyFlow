@@ -20,6 +20,7 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
     case invalidCommand
     case missingConditionApplications
     case tooManyConditionApplications
+    case invalidText
 
     public var errorDescription: String? {
         switch self {
@@ -49,6 +50,7 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
         case .invalidCommand: "Choose a command."
         case .missingConditionApplications: "Choose at least one app, or let the shortcut work everywhere."
         case .tooManyConditionApplications: "Choose at most 32 apps for one shortcut."
+        case .invalidText: "Enter between 1 and 2,000 characters to insert."
         }
     }
 }

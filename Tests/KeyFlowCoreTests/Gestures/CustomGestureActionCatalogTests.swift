@@ -12,6 +12,7 @@ struct CustomGestureActionCatalogTests {
             .openFile,
             .openLink,
             .sendKeystroke,
+            .insertText,
             .windowLayout,
             .playPause,
             .mediaControl,
@@ -22,6 +23,7 @@ struct CustomGestureActionCatalogTests {
             .captureScreenshot,
             .captureSelectionScreenshot,
             .runShortcut,
+            .runSequence,
         ]
 
         #expect(CustomGestureActionCatalog.compatibleActions(for: .discrete) == expected)
