@@ -140,13 +140,19 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case captureScreenshot
     case captureSelectionScreenshot
     case windowSwitcher
+    case sendKeystroke
+    case openLink
+    case openFile
+    case mediaControl
+    case systemControl
+    case runShortcut
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
         case .openURL: "Open URL"
-        case .launchApplication: "Launch Application"
+        case .launchApplication: "Open Application"
         case .typeText: "Type Text"
         case .volumeUp: "Volume Up"
         case .volumeDown: "Volume Down"
@@ -155,15 +161,24 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .captureScreenshot: "Screenshot"
         case .captureSelectionScreenshot: "Custom Screenshot"
         case .windowSwitcher: "Interactive Window Switcher"
+        case .sendKeystroke: "Press Keys"
+        case .openLink: "Open Link"
+        case .openFile: "Open File or Folder"
+        case .mediaControl: "Media Control"
+        case .systemControl: "System Control"
+        case .runShortcut: "Run Shortcut"
         }
     }
 
     public var valueLabel: String {
         switch self {
-        case .openURL: "URL"
+        case .openURL, .openLink: "Link"
         case .launchApplication: "Bundle identifier or application path"
         case .typeText: "Text"
-        case .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
+        case .openFile: "File or folder"
+        case .mediaControl, .systemControl: "Command"
+        case .runShortcut: "Shortcut"
+        case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             "No configuration required"
         }
@@ -171,10 +186,14 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var example: String {
         switch self {
-        case .openURL: "https://example.com"
+        case .openURL, .openLink: "https://example.com"
         case .launchApplication: "com.apple.Safari"
         case .typeText: "Text to type"
-        case .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
+        case .openFile: "/Users/you/Documents"
+        case .mediaControl: MediaCommand.nextTrack.rawValue
+        case .systemControl: SystemCommand.lockScreen.rawValue
+        case .runShortcut: "My Shortcut"
+        case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             ""
         }
@@ -182,8 +201,10 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var requiresValue: Bool {
         switch self {
-        case .openURL, .launchApplication, .typeText: true
-        case .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
+        case .openURL, .launchApplication, .typeText, .openLink, .openFile, .mediaControl, .systemControl,
+            .runShortcut:
+            true
+        case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             false
         }
@@ -193,10 +214,14 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
 public struct ActionDefinition: Codable, Hashable, Sendable {
     public var kind: ActionKind
     public var value: String
+    /// The keys a Press Keys action sends. Absent for every other kind and
+    /// omitted from the stored file when nil.
+    public var keyStroke: KeyStroke?
 
-    public init(kind: ActionKind, value: String) {
+    public init(kind: ActionKind, value: String, keyStroke: KeyStroke? = nil) {
         self.kind = kind
         self.value = value
+        self.keyStroke = keyStroke
     }
 }
 

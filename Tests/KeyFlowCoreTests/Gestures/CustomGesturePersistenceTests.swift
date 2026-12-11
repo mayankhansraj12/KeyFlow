@@ -97,7 +97,7 @@ struct CustomGesturePersistenceTests {
             return
         }
 
-        #expect(migrated.schemaVersion == 24)
+        #expect(migrated.schemaVersion == KeyFlowConfiguration.currentSchemaVersion)
         #expect(migratedTemplate == template)
         #expect(abs(migratedTemplate.requiredSimilarity - 0.72) < 0.000_001)
     }

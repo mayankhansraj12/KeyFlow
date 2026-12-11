@@ -4,18 +4,11 @@ public enum CustomGestureActionCompatibilityIssue: Equatable, Sendable {
     case unsupportedAction(ActionKind)
     case incompatibleActivation(action: ActionKind, activation: CustomGestureActivation)
     case missingApplication
+    case invalidArgument(MappingValidationError)
 }
 
 public enum CustomGestureActionCatalog {
-    public static let discreteActions: [ActionKind] = [
-        .launchApplication,
-        .volumeUp,
-        .volumeDown,
-        .toggleMute,
-        .playPause,
-        .captureScreenshot,
-        .captureSelectionScreenshot,
-    ]
+    public static let discreteActions: [ActionKind] = ActionCatalog.actions(for: .discreteGesture)
 
     public static func compatibleActions(
         for activation: CustomGestureActivation
@@ -24,9 +17,9 @@ public enum CustomGestureActionCatalog {
         case .discrete, .staged:
             discreteActions
         case .continuousOneAxis:
-            [.volumeUp, .volumeDown]
+            ActionCatalog.actions(for: .continuousGesture)
         case .continuousTwoAxis:
-            [.windowSwitcher]
+            ActionCatalog.actions(for: .windowSwitcherGesture)
         }
     }
 
@@ -40,11 +33,10 @@ public enum CustomGestureActionCatalog {
         guard compatibleActions(for: activation).contains(action.kind) else {
             return .incompatibleActivation(action: action.kind, activation: activation)
         }
-        if action.kind == .launchApplication,
-            action.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        {
-            return .missingApplication
+        switch ActionArgumentValidator.issue(for: action) {
+        case nil: return nil
+        case .missingApplication?: return .missingApplication
+        case let issue?: return .invalidArgument(issue)
         }
-        return nil
     }
 }

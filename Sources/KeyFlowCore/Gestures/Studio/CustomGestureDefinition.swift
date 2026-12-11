@@ -107,14 +107,16 @@ extension CustomGestureAction: Codable {
     private enum CodingKeys: String, CodingKey {
         case kind
         case value
+        case keyStroke
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let rawKind = try container.decodeIfPresent(String.self, forKey: .kind) ?? ""
         let value = try container.decodeIfPresent(String.self, forKey: .value) ?? ""
+        let keyStroke = try? container.decodeIfPresent(KeyStroke.self, forKey: .keyStroke)
         if let kind = ActionKind(rawValue: rawKind) {
-            self = .supported(ActionDefinition(kind: kind, value: value))
+            self = .supported(ActionDefinition(kind: kind, value: value, keyStroke: keyStroke))
         } else {
             self = .unsupported(kind: rawKind)
         }
@@ -126,6 +128,7 @@ extension CustomGestureAction: Codable {
         case let .supported(action):
             try container.encode(action.kind.rawValue, forKey: .kind)
             try container.encode(action.value, forKey: .value)
+            try container.encodeIfPresent(action.keyStroke, forKey: .keyStroke)
         case let .unsupported(kind):
             try container.encode(kind, forKey: .kind)
             try container.encode("", forKey: .value)
