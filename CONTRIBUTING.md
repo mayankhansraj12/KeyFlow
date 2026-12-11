@@ -82,7 +82,8 @@ swift format format --in-place --recursive Sources Tests Package.swift
 git diff --check
 ```
 
-`./Scripts/test.sh functional` runs the behavior suite without wall-clock
+`./Scripts/test.sh functional` runs the behavior suite (render suites last,
+serially) without wall-clock
 budgets. `./Scripts/test.sh performance` runs only the uninstrumented timing
 tripwires. Name timing-test functions with the `performanceBudget` prefix so
 sanitizer and coverage jobs can exclude timing assertions without excluding
