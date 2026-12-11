@@ -1,8 +1,8 @@
-# KeyFlow 0.3.0 — Unreleased draft
+# KeyFlow 0.3.0
 
-> [!WARNING]
-> This is a draft for a version that has not been published. The latest
-> published release is [KeyFlow 0.2.0](RELEASE_NOTES_0.2.0.md).
+Released 2026-12-11. KeyFlow 0.3.0 redesigns the interface and makes keyboard
+shortcuts more dependable. The previous release is
+[KeyFlow 0.2.0](RELEASE_NOTES_0.2.0.md).
 
 ## Highlights
 
@@ -38,8 +38,8 @@
 
 ## Installation and updates
 
-KeyFlow 0.2.0 offers this version through its in-app updater once it is
-published.
+KeyFlow 0.2.0 offers this version through its in-app updater. New installs
+can download the disk image from the GitHub release.
 
 ## Known limitations
 

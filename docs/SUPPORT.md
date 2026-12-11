@@ -2,7 +2,7 @@
 
 ## Supported release
 
-Latest published release: KeyFlow `0.2.0`, an open-source macOS release that
+Latest published release: KeyFlow `0.3.0`, an open-source macOS release that
 updates itself from GitHub Releases. Community support covers installation, permissions, keyboard
 app-launch shortcuts, fixed gesture features, the Sound Bar, screenshot
 behavior, the window switcher, configuration recovery, and privacy-redacted
