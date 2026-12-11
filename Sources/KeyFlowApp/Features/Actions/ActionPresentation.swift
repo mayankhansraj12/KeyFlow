@@ -44,6 +44,11 @@ enum ActionPresentation {
             return Summary(
                 title: command?.displayName ?? "Choose a System Control",
                 symbolName: command?.symbolName ?? descriptor.symbolName, isIncomplete: command == nil)
+        case .windowLayout:
+            let layout = WindowLayout(rawValue: value)
+            return Summary(
+                title: layout.map { "Move Window: \($0.displayName)" } ?? "Choose a Layout",
+                symbolName: descriptor.symbolName, isIncomplete: layout == nil)
         case .runShortcut:
             return Summary(
                 title: value.isEmpty ? "Choose a Shortcut" : "Run “\(value)”", symbolName: descriptor.symbolName,
@@ -60,6 +65,7 @@ enum ActionPresentation {
         switch kind {
         case .mediaControl: ActionDefinition(kind: kind, value: MediaCommand.nextTrack.rawValue)
         case .systemControl: ActionDefinition(kind: kind, value: SystemCommand.lockScreen.rawValue)
+        case .windowLayout: ActionDefinition(kind: kind, value: WindowLayout.leftHalf.rawValue)
         default: ActionDefinition(kind: kind, value: "")
         }
     }

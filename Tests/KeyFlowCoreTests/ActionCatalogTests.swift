@@ -20,7 +20,8 @@ struct ActionCatalogTests {
         #expect(ActionCatalog.descriptors.count == ActionKind.allCases.count)
         #expect(
             ActionCatalog.actions(for: .keyboard) == [
-                .launchApplication, .openFile, .openLink, .sendKeystroke, .playPause, .mediaControl, .toggleMute,
+                .launchApplication, .openFile, .openLink, .sendKeystroke, .windowLayout, .playPause, .mediaControl,
+                .toggleMute,
                 .systemControl, .captureScreenshot, .captureSelectionScreenshot, .runShortcut,
             ]
         )
@@ -107,7 +108,7 @@ struct ActionCatalogTests {
         #expect(gestureDecoded == gestureAction)
     }
 
-    @Test("A schema 24 file migrates to schema 25 without rewriting its rules")
+    @Test("A schema 24 file migrates forward without rewriting its rules")
     func schemaTwentyFourMigrates() throws {
         let data = Data(
             """
@@ -117,7 +118,7 @@ struct ActionCatalogTests {
             "createdAt":0,"updatedAt":0}]}
             """.utf8)
         let migrated = try ConfigurationMigrator.decode(data, using: JSONDecoder())
-        #expect(migrated.schemaVersion == 25)
+        #expect(migrated.schemaVersion == KeyFlowConfiguration.currentSchemaVersion)
         #expect(
             migrated.mappings.first?.action == ActionDefinition(kind: .launchApplication, value: "com.apple.Safari"))
         #expect(migrated.mappings.first?.action.keyStroke == nil)

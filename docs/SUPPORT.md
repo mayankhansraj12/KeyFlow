@@ -2,7 +2,7 @@
 
 ## Supported release
 
-Latest published release: KeyFlow `0.4.0`, an open-source macOS release that
+Latest published release: KeyFlow `0.5.0`, an open-source macOS release that
 updates itself from GitHub Releases. Community support covers installation, permissions,
 keyboard shortcuts and their actions, fixed gesture features, the Sound Bar, screenshot
 behavior, the window switcher, configuration recovery, and privacy-redacted
@@ -23,6 +23,13 @@ choose to a file; on the other Mac, **Choose File…** previews the import, and
 **Merge** adds new items turned off so you can check each one. To go back to
 earlier settings, pick a backup in the list and choose **Restore…**; your
 current settings are set aside next to the configuration first.
+
+### A shortcut works in one app but not another
+
+Open the shortcut and check **Works in**. Then use **Why Didn't My Shortcut
+Run?** in Activity: switch to the app, come back, and press the shortcut there
+to see which rule KeyFlow would use. Apps listed under **Pause in These Apps**
+in General pause KeyFlow entirely.
 
 ### Shortcuts stopped responding
 

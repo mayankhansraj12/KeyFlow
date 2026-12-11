@@ -14,10 +14,12 @@ struct RuntimeSnapshotInputs: Equatable {
     let mappings: [Mapping]
     let gestureSettings: GestureSettings
     let emergencyPauseEnabled: Bool
+    let suspendedApplications: [String]
 
     init(_ configuration: KeyFlowConfiguration) {
         mappings = configuration.mappings
         emergencyPauseEnabled = configuration.applicationPreferences.emergencyPauseEnabled
+        suspendedApplications = configuration.applicationPreferences.suspendedApplications
         var settings = configuration.gestureSettings
         settings.volumePreferences.hudAppearance = .default
         settings.volumePreferences.percentageAlignment = .left

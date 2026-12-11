@@ -6,6 +6,27 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## 0.5.0 — 2026-12-11
+
+### Added
+
+- Window layouts: shortcuts and Move Window actions that put the focused
+  window in halves, quarters, thirds, or two thirds, maximize, center, or
+  restore it, or move it to another display, with recommended ⌃⌥ shortcuts,
+  size cycling, and an optional gap.
+- Per-app shortcuts: limit a shortcut to some apps or exclude apps, with the
+  same keys doing different things in different apps.
+- Pause in These Apps: KeyFlow pauses itself while chosen apps are in front.
+- The Trigger Inspector in Activity explains why a shortcut would or wouldn't
+  run.
+
+### Changed
+
+- The configuration moves to schema 26. Earlier versions refuse it instead of
+  misreading it.
+- Shortcuts on the same keys are a conflict only when the apps they work in
+  overlap.
+
 ## 0.4.0 — 2026-12-11
 
 ### Added

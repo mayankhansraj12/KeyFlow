@@ -1,7 +1,7 @@
 # Feature guide
 
-This guide describes KeyFlow `0.4.0` (released), the version this source tree
-builds. Latest published release: `0.4.0`. Sections marked *New in 0.2.0* were
+This guide describes KeyFlow `0.5.0` (released), the version this source tree
+builds. Latest published release: `0.5.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
@@ -17,7 +17,7 @@ KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
-Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
+Keyboard, with Window Layouts; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
 Permissions, Backups and Transfer, Activity, Updates, and About under KeyFlow. **General** holds launch at
 login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
@@ -65,6 +65,40 @@ their action from one menu, grouped by kind:
 Opening an app, file, link, or shortcut ignores a repeat of the same action
 while the first is still running. **Run Now** in the shortcut editor runs the
 action once.
+
+### Per-app shortcuts
+
+*New in 0.5.0.* **Works in** in the shortcut editor limits a shortcut to some
+apps (**Only These Apps**) or excludes some (**All Apps Except**). The same keys
+can do different things in different apps: in an app named by an Only These
+Apps shortcut, that shortcut wins; elsewhere an All Apps Except shortcut, then
+an everywhere shortcut, runs. Shortcuts on the same keys are reported as a
+conflict only when the apps they work in overlap. Spotlight and other panels
+don't change the app in front, so shortcuts pressed over them use the rules of
+the app behind.
+
+**Pause in These Apps** in General lists apps where KeyFlow pauses every
+shortcut and gesture while the app is in front, for example a game, a virtual
+machine, or a remote desktop.
+
+**Why Didn't My Shortcut Run?** in Activity records a shortcut and lists, step
+by step, what would stop it or which shortcut would run in the last app you
+used. Nothing is stored.
+
+## Window layouts
+
+*New in 0.5.0.* The **Window Layouts** page (under Keyboard) gives each layout
+a shortcut: halves, quarters, thirds, two thirds, Maximize, Center, Restore,
+and Next or Previous Display. **Add Recommended…** adds ⌃⌥ shortcuts (arrows,
+Return, C, Delete, and U, I, J, K) only where those keys are free. Layouts are
+also **Move Window** actions, so a custom gesture can run one.
+
+Pressing a half again within two seconds cycles it through one half, two
+thirds, and one third (or moves it to the next display, if chosen in
+**Behavior**). **Gap between windows** leaves up to 32 points between windows
+and at the screen edges. **Restore** puts a window back where it was before
+KeyFlow last moved it. Window layouts need Accessibility access. Full-screen
+windows, moving between Spaces, and snapping by dragging aren't supported.
 
 ## Audio and media gestures
 

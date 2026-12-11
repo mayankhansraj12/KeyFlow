@@ -146,6 +146,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case mediaControl
     case systemControl
     case runShortcut
+    case windowLayout
 
     public var id: String { rawValue }
 
@@ -167,6 +168,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .mediaControl: "Media Control"
         case .systemControl: "System Control"
         case .runShortcut: "Run Shortcut"
+        case .windowLayout: "Move Window"
         }
     }
 
@@ -178,6 +180,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openFile: "File or folder"
         case .mediaControl, .systemControl: "Command"
         case .runShortcut: "Shortcut"
+        case .windowLayout: "Layout"
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             "No configuration required"
@@ -193,6 +196,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .mediaControl: MediaCommand.nextTrack.rawValue
         case .systemControl: SystemCommand.lockScreen.rawValue
         case .runShortcut: "My Shortcut"
+        case .windowLayout: WindowLayout.leftHalf.rawValue
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             ""
@@ -202,7 +206,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     public var requiresValue: Bool {
         switch self {
         case .openURL, .launchApplication, .typeText, .openLink, .openFile, .mediaControl, .systemControl,
-            .runShortcut:
+            .runShortcut, .windowLayout:
             true
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
@@ -234,6 +238,8 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
     public var consumesKeyboardInput: Bool
     public var createdAt: Date
     public var updatedAt: Date
+    /// Apps the rule is limited to or excluded from; nil means everywhere.
+    public var applicationCondition: ApplicationCondition?
 
     public init(
         id: UUID = UUID(),
@@ -243,7 +249,8 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         action: ActionDefinition = .init(kind: .launchApplication, value: ""),
         consumesKeyboardInput: Bool = true,
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        applicationCondition: ApplicationCondition? = nil
     ) {
         self.id = id
         self.name = name
@@ -253,6 +260,7 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         self.consumesKeyboardInput = consumesKeyboardInput
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.applicationCondition = applicationCondition
     }
 
     public static func newMapping() -> Mapping {

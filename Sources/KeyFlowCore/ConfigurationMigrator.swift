@@ -209,6 +209,11 @@ public enum ConfigurationMigrator {
             // preference. Every new field decodes optionally, so nothing is
             // rewritten; older builds refuse the file instead of misreading it.
             migrated.schemaVersion = 25
+        case 25:
+            // Schema 26 adds the Move Window action, window layout settings,
+            // per-app conditions on shortcuts, and apps where KeyFlow pauses.
+            // Absent fields mean no gap, cycling sizes, everywhere, and none.
+            migrated.schemaVersion = 26
         default:
             throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }
@@ -262,7 +267,7 @@ public enum ConfigurationMigrator {
         case .captureScreenshot: .screenshot
         case .captureSelectionScreenshot: .customScreenshot
         case .openURL, .launchApplication, .typeText, .volumeUp, .volumeDown, .windowSwitcher, .sendKeystroke,
-            .openLink, .openFile, .mediaControl, .systemControl, .runShortcut:
+            .openLink, .openFile, .mediaControl, .systemControl, .runShortcut, .windowLayout:
             nil
         }
     }

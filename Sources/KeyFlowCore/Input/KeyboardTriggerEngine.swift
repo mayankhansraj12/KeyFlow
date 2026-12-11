@@ -23,7 +23,8 @@ public struct KeyboardTriggerEngine: Sendable {
         _ event: KeyInputEvent,
         index: KeyboardTriggerIndex,
         mappings: [Mapping],
-        isPaused: Bool
+        isPaused: Bool,
+        application: Int32 = ApplicationContextTable.unknown
     ) -> KeyInputDecision {
         switch event.phase {
         case .up:
@@ -41,7 +42,9 @@ public struct KeyboardTriggerEngine: Sendable {
             {
                 signal = .emergencyPause
             }
-            guard let position = index.ruleIndex(keyCode: event.keyCode, modifiers: event.modifiers),
+            guard
+                let position = index.ruleIndex(
+                    keyCode: event.keyCode, modifiers: event.modifiers, application: application),
                 mappings.indices.contains(Int(position))
             else {
                 consumedKeyCodes.remove(event.keyCode)

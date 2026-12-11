@@ -4,6 +4,7 @@ import SwiftUI
 enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     case overview
     case shortcuts
+    case windowLayouts
     case gestures
     case soundBar
     case windowSwitcher
@@ -29,6 +30,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .overview: "Overview"
         case .shortcuts: "Shortcuts"
+        case .windowLayouts: "Window Layouts"
         case .gestures: "Gestures"
         case .soundBar: "Sound Bar"
         case .windowSwitcher: "Window Switcher"
@@ -47,6 +49,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .overview: "square.grid.2x2"
         case .shortcuts: "keyboard"
+        case .windowLayouts: "rectangle.split.2x1"
         case .gestures: "hand.tap"
         case .soundBar: "speaker.wave.2"
         case .windowSwitcher: "rectangle.3.group"
@@ -64,7 +67,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     var group: Group {
         switch self {
         case .overview: .none
-        case .shortcuts: .keyboard
+        case .shortcuts, .windowLayouts: .keyboard
         case .gestures, .soundBar, .windowSwitcher, .customGestures, .calibration: .trackpad
         case .general, .permissions, .configuration, .activity, .updates, .about: .keyFlow
         }
@@ -80,7 +83,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// read-only, so no edit is silently discarded.
     var requiresEditableConfiguration: Bool {
         switch self {
-        case .shortcuts, .gestures, .soundBar, .windowSwitcher: true
+        case .shortcuts, .windowLayouts, .gestures, .soundBar, .windowSwitcher: true
         default: false
         }
     }

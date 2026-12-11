@@ -29,3 +29,5 @@ behavior-preserving refactors do not require a record.
 | [0005](0005-core-keyboard-trigger-engine-and-input-safety.md) | Match keyboard shortcuts in a Core trigger engine with one reset path and Secure Input awareness | Accepted |
 | [0006](0006-action-library-and-schema-25.md) | Add the action library through a Core catalog and configuration schema 25 | Accepted |
 | [0007](0007-export-format-and-backup-browser.md) | Export settings as keyflow-export-v1 and add a backup browser | Accepted |
+| [0008](0008-per-app-rules-and-suspension.md) | Limit shortcuts to apps and pause KeyFlow in chosen apps | Accepted |
+| [0009](0009-window-layouts.md) | Move the focused window with layout actions | Accepted |
