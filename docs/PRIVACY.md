@@ -36,6 +36,11 @@ The raw multi-finger compatibility provider reads trackpad contact geometry loca
 - Keep Mac Awake holds a named power assertion until you turn it off or quit KeyFlow.
 - Logs never contain links, paths, keys, or shortcut names; they record only the action kind and an error category.
 
+## Apps in front and window layouts
+
+- KeyFlow notices which app is in front, through a macOS notification that needs no permission, only to choose which shortcuts apply and whether to pause. The app's identifier stays in memory and is never logged or stored, except for apps you list yourself.
+- Window layouts read and change only the position and size of the focused window. KeyFlow never reads window titles or contents; it keeps the previous position of up to 64 windows in memory so Restore works, and never writes it to disk or logs it.
+
 ## Emergency pause and Secure Input
 
 - To detect the emergency pause, KeyFlow keeps the times of your last five Escape presses in memory for two seconds and never stores or logs them.
