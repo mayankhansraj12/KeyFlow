@@ -209,6 +209,7 @@ struct AppModelPersistenceRegressionTests {
         #expect(text.contains("Stored schema at load: 17"))
         #expect(text.contains("Supported schema: \(KeyFlowConfiguration.currentSchemaVersion)"))
         #expect(text.contains("Last save: succeeded"))
+        #expect(text.contains("Keyboard tap resets this session: 0"))
     }
 
     private func diagnosticsSnapshot(state: ConfigurationStateDiagnostics) -> DiagnosticsSnapshot {

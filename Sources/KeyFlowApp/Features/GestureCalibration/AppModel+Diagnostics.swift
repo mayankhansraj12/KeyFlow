@@ -4,7 +4,7 @@ import KeyFlowCore
 extension AppModel {
     func exportDiagnostics() {
         let profile = gestureSettings.calibrationProfile
-        let snapshot = DiagnosticsSnapshot(
+        var snapshot = DiagnosticsSnapshot(
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
                 ?? "development",
             appBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "development",
@@ -24,6 +24,7 @@ extension AppModel {
             screenRecordingGranted: screenRecordingGranted,
             configurationState: configurationStateDiagnostics
         )
+        snapshot.keyboardTapResets = runtime.keyboardTapResetCount
         do {
             if let url = try diagnosticsExporter.export(snapshot) {
                 KeyFlowLog.application.notice("Diagnostics exported to \(url.path, privacy: .private)")
