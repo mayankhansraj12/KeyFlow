@@ -88,6 +88,33 @@ final class ConfigurationPersistence: ConfigurationStoring {
         return configuration
     }
 
+    func listArchives() async -> [ConfigurationArchiveDescriptor] {
+        await store.listArchives()
+    }
+
+    /// Like `restoreNewestBackup`, a way out of the read-only state.
+    func restoreArchive(id: String) async throws -> ConfigurationLoadReport {
+        discardPendingWrite()
+        await flush()
+        let report = try await store.restoreArchive(id: id)
+        lastLoadOutcome = .loaded(report)
+        return report
+    }
+
+    func trashArchive(id: String) async throws {
+        try await store.trashArchive(id: id)
+    }
+
+    /// Writes any pending edit first, so the backup holds the latest settings.
+    func backUpNow() async throws {
+        await flush()
+        try await store.backUpNow()
+    }
+
+    func archiveURL(id: String) async -> URL? {
+        await store.archiveURL(id: id)
+    }
+
     /// Writes `configuration` now, superseding any older coalesced edit.
     func save(_ configuration: KeyFlowConfiguration) async throws {
         guard !isReadOnly else { throw ConfigurationPersistenceError.readOnly }

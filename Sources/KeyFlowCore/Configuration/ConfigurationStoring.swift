@@ -15,6 +15,17 @@ public protocol ConfigurationStoring: Sendable {
     /// Moves the current primary file aside and stores default settings at
     /// `revision`. Used when the user explicitly asks to start over.
     func resetToDefaults(revision: Int) async throws -> KeyFlowConfiguration
+
+    /// Backups and set-aside files, newest first.
+    func listArchives() async -> [ConfigurationArchiveDescriptor]
+    /// Sets the current file aside and restores the archive with `id`.
+    func restoreArchive(id: String) async throws -> ConfigurationLoadReport
+    /// Moves a set-aside file to the Trash.
+    func trashArchive(id: String) async throws
+    /// Backs up the current file immediately, before a bulk change.
+    func backUpNow() async throws
+    /// The file behind an archive, for Reveal in Finder.
+    func archiveURL(id: String) async -> URL?
 }
 
 extension ConfigurationStoring {
@@ -31,6 +42,20 @@ extension ConfigurationStoring {
         try await save(configuration)
         return configuration
     }
+
+    public func listArchives() async -> [ConfigurationArchiveDescriptor] { [] }
+
+    public func restoreArchive(id _: String) async throws -> ConfigurationLoadReport {
+        throw ConfigurationStoreError.noBackupAvailable
+    }
+
+    public func trashArchive(id _: String) async throws {
+        throw ConfigurationStoreError.noBackupAvailable
+    }
+
+    public func backUpNow() async throws {}
+
+    public func archiveURL(id _: String) async -> URL? { nil }
 }
 
 public enum ConfigurationStoreError: LocalizedError, Equatable, Sendable {

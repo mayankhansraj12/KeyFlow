@@ -10,17 +10,17 @@ import Foundation
 public actor ConfigurationRepository: ConfigurationStoring {
     public let fileURL: URL
     public let backupsDirectoryURL: URL
-    private let fileManager: FileManager
+    let fileManager: FileManager
     private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
-    private let backupLimit: Int
-    private let migrationBackupLimit: Int
+    let decoder: JSONDecoder
+    let backupLimit: Int
+    let migrationBackupLimit: Int
     private let minimumBackupInterval: TimeInterval
     private let lockTimeout: TimeInterval
     private let now: @Sendable () -> Date
     /// The newest revision this process loaded or wrote. A stored file with a
     /// newer revision was written by another process.
-    private var highestKnownRevision = -1
+    var highestKnownRevision = -1
     private var lastRoutineBackupAt: Date?
 
     /// - Parameters:
@@ -223,7 +223,7 @@ public actor ConfigurationRepository: ConfigurationStoring {
     }
 
     /// Renames the primary file to `configuration.<kind>-<UTC timestamp>.json`.
-    private func preservePrimary(as kind: String) throws -> String {
+    func preservePrimary(as kind: String) throws -> String {
         let directory = fileURL.deletingLastPathComponent()
         let base = "\(fileURL.deletingPathExtension().lastPathComponent).\(kind)-\(Self.timestamp(now()))"
         var destination = directory.appendingPathComponent("\(base).json")
@@ -274,9 +274,10 @@ public actor ConfigurationRepository: ConfigurationStoring {
         return .stored(revision: envelope.revision, schemaVersion: envelope.schemaVersion)
     }
 
-    private func backUpPrimary(revision: Int, schemaVersion: Int) throws {
+    /// `forced` skips the routine interval, for bulk changes such as imports.
+    func backUpPrimary(revision: Int, schemaVersion: Int, forced: Bool = false) throws {
         let migratedFromSchema = schemaVersion < KeyFlowConfiguration.currentSchemaVersion ? schemaVersion : nil
-        if migratedFromSchema == nil, let lastRoutineBackupAt {
+        if !forced, migratedFromSchema == nil, let lastRoutineBackupAt {
             let elapsed = now().timeIntervalSince(lastRoutineBackupAt)
             guard elapsed < 0 || elapsed >= minimumBackupInterval else { return }
         }
@@ -302,7 +303,7 @@ public actor ConfigurationRepository: ConfigurationStoring {
     }
 
     /// Must be called while holding the storage lock.
-    private func writePrimary(_ configuration: KeyFlowConfiguration) throws {
+    func writePrimary(_ configuration: KeyFlowConfiguration) throws {
         var current = configuration
         current.schemaVersion = KeyFlowConfiguration.currentSchemaVersion
         let data = try encoder.encode(current)
@@ -312,11 +313,11 @@ public actor ConfigurationRepository: ConfigurationStoring {
 
     // MARK: - Storage helpers
 
-    private var backupCatalog: ConfigurationBackupCatalog {
+    var backupCatalog: ConfigurationBackupCatalog {
         ConfigurationBackupCatalog(directoryURL: backupsDirectoryURL, fileManager: fileManager)
     }
 
-    private func withStorageLock<T>(_ body: () throws -> T) throws -> T {
+    func withStorageLock<T>(_ body: () throws -> T) throws -> T {
         let directory = fileURL.deletingLastPathComponent()
         try createPrivateDirectory(at: directory)
         let lockURL = directory.appendingPathComponent(".\(fileURL.lastPathComponent).lock")
@@ -355,12 +356,12 @@ public actor ConfigurationRepository: ConfigurationStoring {
         try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
-    private struct StoredEnvelope {
+    struct StoredEnvelope {
         let schemaVersion: Int
         let revision: Int
     }
 
-    private static func envelope(of data: Data) -> StoredEnvelope? {
+    static func envelope(of data: Data) -> StoredEnvelope? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let schemaVersion = object["schemaVersion"] as? Int,
             let revision = object["revision"] as? Int
