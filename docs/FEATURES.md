@@ -1,7 +1,7 @@
 # Feature guide
 
-This guide describes KeyFlow `0.4.0` (unreleased), the version this source tree
-builds. Latest published release: `0.3.0`. Sections marked *New in 0.2.0* were
+This guide describes KeyFlow `0.4.0` (released), the version this source tree
+builds. Latest published release: `0.4.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
