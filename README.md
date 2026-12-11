@@ -50,8 +50,8 @@ AppKit, Quartz, Accessibility, Core Audio, and ScreenCaptureKit, runs entirely
 on your Mac, and updates itself from signed GitHub releases.
 
 > [!IMPORTANT]
-> Latest published release: KeyFlow `0.3.0`.
-> This source tree: KeyFlow `0.3.0` (released). Raw multi-finger gestures use
+> Latest published release: KeyFlow `0.4.0`.
+> This source tree: KeyFlow `0.4.0` (released). Raw multi-finger gestures use
 > an isolated compatibility layer built on an undocumented macOS framework and
 > remain experimental.
 
@@ -71,7 +71,8 @@ on your Mac, and updates itself from signed GitHub releases.
 
 | | Feature | What it does |
 |---|---|---|
-| ⌨️ | **App-launch shortcuts** | Record a global keyboard chord and choose the app it opens. |
+| ⌨️ | **Keyboard shortcuts** *(action library new in 0.4.0)* | Record a global keyboard chord and choose what it does: open an app, file, or link, press other keys, control media and brightness, lock the screen, run a shortcut, and more. |
+| 💾 | **Backups and transfer** *(new in 0.4.0)* | Export settings to a file, preview and merge them on another Mac, and restore earlier backups. |
 | 🔊 | **Continuous volume gestures** | Four- or five-finger vertical movement with configurable response time, speed, and step size, shown in a customizable Sound Bar. |
 | 📸 | **Media and screenshot gestures** | Multi-finger taps or clicks for mute, Play/Pause, full-screen capture, or interactive capture, with optional copies to a folder of your choice. |
 | 🪟 | **Interactive window switcher** | Navigate open windows in two dimensions with a persistent four-finger gesture and live previews. |

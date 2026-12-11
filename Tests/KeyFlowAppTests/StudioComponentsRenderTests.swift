@@ -97,10 +97,9 @@ struct StudioComponentsRenderTests {
                         title: "Saved", message: "Stored.", nextTitle: "New Gesture", onNext: {})
                     : nil,
                 isUpdate: false,
-                actionKinds: [.toggleMute, .launchApplication],
-                actionKind: .constant(kind),
-                applicationValue: "",
-                onChooseApplication: {},
+                family: .discreteGesture,
+                action: kind.map { ActionDefinition(kind: $0, value: "") },
+                onActionChange: { _ in },
                 conflict: saved ? nil : conflict,
                 saveError: error,
                 isSaving: false,
@@ -111,6 +110,8 @@ struct StudioComponentsRenderTests {
         let states = [
             card(saved: false, kind: nil, error: nil),
             card(saved: false, kind: .launchApplication, error: "Disk full."),
+            card(saved: false, kind: .sendKeystroke, error: nil),
+            card(saved: false, kind: .systemControl, error: nil),
             card(saved: true, kind: .toggleMute, error: nil),
         ]
         for state in states {

@@ -1,13 +1,18 @@
 import KeyFlowCore
 import SwiftUI
 
-/// The expanded editor of one shortcut: application, keys, reservation, and
-/// the actions that apply to it.
+/// The expanded editor of one shortcut: what it does, its keys, reservation,
+/// and the actions that apply to it.
 struct ShortcutEditorRows: View {
+    private enum RecordingTarget {
+        case trigger
+        case keystroke
+    }
+
     @EnvironmentObject private var model: AppModel
     let mapping: Mapping
-    let application: ApplicationSelection?
     let hasConflict: Bool
+    @State private var recordingTarget: RecordingTarget?
 
     private var status: ShortcutStatus {
         ShortcutPresentation.status(for: mapping, hasConflict: hasConflict)
@@ -16,17 +21,26 @@ struct ShortcutEditorRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Divider()
-            SettingsRow("Application", detail: application?.url.path ?? "Choose the app this shortcut opens.") {
-                Button(application == nil ? "Choose App…" : "Change…") {
-                    model.chooseApplication(forMappingID: mapping.id)
-                }
+            VStack(spacing: 0) {
+                ActionEditorRows(
+                    action: mapping.action,
+                    family: .keyboard,
+                    recording: recordingControl(for: .keystroke),
+                    onChange: { action in
+                        guard let action else { return }
+                        model.updateMapping(id: mapping.id) {
+                            $0.action = action
+                            $0.name = ActionPresentation.summary(for: action).title
+                        }
+                    }
+                )
             }
             Divider()
             SettingsRow("Shortcut", detail: "Click, then press the keys. Include ⌘, ⌃, or ⌥, or use F1–F20 alone.") {
                 ShortcutRecorder(
                     shortcutLabel: mapping.trigger.displayName,
-                    isRecording: model.isRecording,
-                    onRecordingChanged: { model.setRecording($0) },
+                    isRecording: recordingControl(for: .trigger).isRecording,
+                    onRecordingChanged: recordingControl(for: .trigger).setRecording,
                     onCapture: { keyCode, modifiers in
                         model.updateMapping(id: mapping.id) {
                             $0.trigger.keyCode = keyCode
@@ -54,6 +68,18 @@ struct ShortcutEditorRows: View {
         }
     }
 
+    /// Only the recorder that started recording shows it, though both pause
+    /// KeyFlow through the same model flag.
+    private func recordingControl(for target: RecordingTarget) -> KeyRecordingControl {
+        KeyRecordingControl(
+            isRecording: model.isRecording && recordingTarget == target,
+            setRecording: { value in
+                recordingTarget = value ? target : nil
+                model.setRecording(value)
+            }
+        )
+    }
+
     private var actions: some View {
         HStack(spacing: KFSpacing.s) {
             if status == .off {
@@ -63,7 +89,7 @@ struct ShortcutEditorRows: View {
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                Button("Open Now") { model.testMapping(mapping) }
+                Button("Run Now") { model.testMapping(mapping) }
                     .disabled(!ShortcutPresentation.canOpenNow(mapping, hasConflict: hasConflict))
             }
             Spacer()

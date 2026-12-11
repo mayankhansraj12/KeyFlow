@@ -4,6 +4,30 @@ extension EnvironmentValues {
     /// The app's Secure Input monitor. Absent in previews and render tests,
     /// where the Secure Input views draw nothing.
     @Entry var secureInputMonitor: SecureInputMonitor?
+    /// The launch health recorder, absent in previews and render tests.
+    @Entry var launchHealth: LaunchHealthRecorder?
+}
+
+/// The Overview notice after KeyFlow started paused for safety.
+struct SafeStartBanner: View {
+    @ObservedObject var recorder: LaunchHealthRecorder
+    let onResume: () -> Void
+
+    var body: some View {
+        if recorder.startedPausedForSafety {
+            InlineBanner(
+                tone: .caution,
+                title: "KeyFlow started paused",
+                message: "The last two launches didn't finish starting, so shortcuts and gestures are paused "
+                    + "until you resume. If KeyFlow misbehaves again, check Permissions and your configuration backups."
+            ) {
+                Button("Resume") {
+                    recorder.dismissSafetyNotice()
+                    onResume()
+                }
+            }
+        }
+    }
 }
 
 /// The Overview notice shown while Secure Input hides key presses.

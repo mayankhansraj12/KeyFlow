@@ -17,6 +17,7 @@ struct KeyFlowApp: App {
                 .environmentObject(gestureCalibrationLaunch)
                 .environmentObject(studioLaunch)
                 .environment(\.secureInputMonitor, applicationDelegate.secureInput)
+                .environment(\.launchHealth, applicationDelegate.launchHealth)
                 .keyFlowWindow(.main, alerts: applicationDelegate.windowAlerts)
         }
         .defaultSize(width: 1000, height: 680)

@@ -34,6 +34,7 @@ final class CompoundGestureBuilderModel: ObservableObject {
     @Published var statusMessage = "Choose two or three qualified building blocks."
     @Published var selectedActionKind: ActionKind?
     @Published var selectedActionValue = ""
+    @Published var selectedKeyStroke: KeyStroke?
     @Published var isSaving = false
     @Published var saveError: String?
 
@@ -138,6 +139,7 @@ final class CompoundGestureBuilderModel: ObservableObject {
         attempts.removeAll(keepingCapacity: false)
         selectedActionKind = nil
         selectedActionValue = ""
+        selectedKeyStroke = nil
         saveError = nil
         isSaving = false
         isArmed = false

@@ -150,7 +150,9 @@ public enum CustomGestureCompiler {
     /// executed; it only lets the full compile path run for recognition.
     static func placeholderAction(for activation: CustomGestureActivation) -> ActionDefinition {
         let kind =
-            CustomGestureActionCatalog.compatibleActions(for: activation).first { !$0.requiresValue }
+            CustomGestureActionCatalog.compatibleActions(for: activation).first {
+                ActionCatalog.descriptor(for: $0).argument == .none
+            }
             ?? .toggleMute
         return ActionDefinition(kind: kind, value: "")
     }

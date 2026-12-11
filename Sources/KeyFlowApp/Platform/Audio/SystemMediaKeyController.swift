@@ -1,29 +1,52 @@
 import AppKit
 import CoreGraphics
 import IOKit
+import KeyFlowCore
 
 @MainActor
 protocol MediaKeyControlling: AnyObject {
     func pressPlayPause() -> Bool
+    func press(_ command: MediaCommand) -> Bool
+}
+
+extension MediaKeyControlling {
+    func press(_: MediaCommand) -> Bool { false }
 }
 
 @MainActor
 final class SystemMediaKeyController: MediaKeyControlling {
     enum Key {
         case playPause
+        case next
+        case previous
+        case brightnessUp
+        case brightnessDown
 
         var nxKeyType: Int32 {
             switch self {
             case .playPause: Int32(NX_KEYTYPE_PLAY)
+            case .next: Int32(NX_KEYTYPE_NEXT)
+            case .previous: Int32(NX_KEYTYPE_PREVIOUS)
+            case .brightnessUp: Int32(NX_KEYTYPE_BRIGHTNESS_UP)
+            case .brightnessDown: Int32(NX_KEYTYPE_BRIGHTNESS_DOWN)
             }
         }
     }
 
     func pressPlayPause() -> Bool {
-        press(.playPause)
+        press(key: .playPause)
     }
 
-    private func press(_ key: Key) -> Bool {
+    func press(_ command: MediaCommand) -> Bool {
+        switch command {
+        case .nextTrack: press(key: .next)
+        case .previousTrack: press(key: .previous)
+        case .brightnessUp: press(key: .brightnessUp)
+        case .brightnessDown: press(key: .brightnessDown)
+        }
+    }
+
+    private func press(key: Key) -> Bool {
         guard post(key, isDown: true) else { return false }
         return post(key, isDown: false)
     }

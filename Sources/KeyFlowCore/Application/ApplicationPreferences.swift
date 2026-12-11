@@ -53,13 +53,17 @@ public enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable, Senda
 public struct ApplicationPreferences: Codable, Equatable, Sendable {
     public var hideFromDock: Bool
     public var menuBarIconStyle: MenuBarIconStyle
+    /// Pressing Escape five times within two seconds pauses KeyFlow (schema 25).
+    public var emergencyPauseEnabled: Bool
 
     public init(
         hideFromDock: Bool = false,
-        menuBarIconStyle: MenuBarIconStyle = .touch
+        menuBarIconStyle: MenuBarIconStyle = .touch,
+        emergencyPauseEnabled: Bool = true
     ) {
         self.hideFromDock = hideFromDock
         self.menuBarIconStyle = menuBarIconStyle
+        self.emergencyPauseEnabled = emergencyPauseEnabled
     }
 
     public static let `default` = ApplicationPreferences()
@@ -67,6 +71,7 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case hideFromDock
         case menuBarIconStyle
+        case emergencyPauseEnabled
     }
 
     public init(from decoder: any Decoder) throws {
@@ -75,5 +80,6 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         menuBarIconStyle =
             try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIconStyle)
             ?? .touch
+        emergencyPauseEnabled = try container.decodeIfPresent(Bool.self, forKey: .emergencyPauseEnabled) ?? true
     }
 }

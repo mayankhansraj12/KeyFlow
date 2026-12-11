@@ -68,6 +68,7 @@ struct EventTapRegressionTests {
         #expect(engine.handle(type: .keyDown, event: try key(40, down: true)) == nil)
         _ = engine.handle(type: .tapDisabledByUserInput, event: try key(40, down: true))
         #expect(engine.handle(type: .keyUp, event: try key(40, down: false)) != nil)
+        #expect(engine.tapResetCount == 1)
     }
 
     @Test("A stale pairing expires and a new press replaces it")

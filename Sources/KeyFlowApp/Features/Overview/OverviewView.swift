@@ -9,14 +9,21 @@ struct OverviewView: View {
     @Environment(\.keyFlowNavigate) private var navigate
     @Environment(\.openWindow) private var openWindow
     @Environment(\.secureInputMonitor) private var secureInput
+    @Environment(\.launchHealth) private var launchHealth
 
     var body: some View {
         let status = model.runtimeStatus
         let overview = OverviewPresentation(inputs(status: status))
         SettingsPage("Overview") {
             hero(status)
+            if let launchHealth {
+                SafeStartBanner(recorder: launchHealth) { model.setPaused(false) }
+            }
             if let secureInput {
                 SecureInputBanner(monitor: secureInput)
+            }
+            if let keepAwake = model.keepAwakeController {
+                KeepAwakeBanner(controller: keepAwake)
             }
             if !overview.attention.isEmpty {
                 OverviewAttentionList(items: overview.attention, perform: perform)

@@ -1,8 +1,8 @@
 import KeyFlowCore
 import SwiftUI
 
-/// One shortcut in the list: its app, keys, status, and switch, expanding in
-/// place into its editor. Only the expanded row contains a recorder.
+/// One shortcut in the list: what it does, its keys, status, and switch,
+/// expanding in place into its editor. Only the expanded row contains a recorder.
 struct ShortcutListRow: View {
     let mapping: Mapping
     let application: ApplicationSelection?
@@ -27,7 +27,7 @@ struct ShortcutListRow: View {
                     .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
             }
             if isExpanded {
-                ShortcutEditorRows(mapping: mapping, application: application, hasConflict: hasConflict)
+                ShortcutEditorRows(mapping: mapping, hasConflict: hasConflict)
                     .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
                     .transition(.opacity)
             }
@@ -38,11 +38,11 @@ struct ShortcutListRow: View {
         HStack(spacing: KFSpacing.m) {
             Button(action: onToggleExpanded) {
                 HStack(spacing: KFSpacing.m) {
-                    ApplicationIconView(selection: application, size: 28)
+                    icon
                     VStack(alignment: .leading, spacing: KFSpacing.xxs) {
-                        Text(application?.name ?? "Choose an App")
+                        Text(actionSummary.title)
                             .font(.kfRowTitle)
-                            .foregroundStyle(application == nil ? Color.secondary : Color.primary)
+                            .foregroundStyle(actionSummary.isIncomplete ? Color.secondary : Color.primary)
                             .lineLimit(1)
                         StatusBadge(status.badgeText, tone: status.tone)
                     }
@@ -59,7 +59,7 @@ struct ShortcutListRow: View {
             .accessibilityLabel(accessibilitySummary)
             .accessibilityHint(isExpanded ? "Collapses the shortcut editor" : "Expands the shortcut editor")
 
-            Toggle("Turn on \(application?.name ?? "shortcut")", isOn: isEnabled)
+            Toggle("Turn on \(actionSummary.title)", isOn: isEnabled)
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
@@ -79,8 +79,24 @@ struct ShortcutListRow: View {
         .frame(minHeight: KFLayout.rowMinHeight + 8)
     }
 
+    private var actionSummary: ActionPresentation.Summary {
+        ActionPresentation.summary(for: mapping.action)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if mapping.action.kind == .launchApplication {
+            ApplicationIconView(selection: application, size: 28)
+        } else {
+            IconTile(
+                systemImage: actionSummary.symbolName, size: .small, tone: actionSummary.isIncomplete ? .neutral : .info
+            )
+            .frame(width: 28, height: 28)
+        }
+    }
+
     private var accessibilitySummary: String {
         let keys = ShortcutPresentation.shortcutText(for: mapping) ?? "no shortcut"
-        return "\(application?.name ?? "No app chosen"), \(keys), \(status.badgeText)"
+        return "\(actionSummary.title), \(keys), \(status.badgeText)"
     }
 }

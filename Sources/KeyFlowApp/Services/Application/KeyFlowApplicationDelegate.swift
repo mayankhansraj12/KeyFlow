@@ -13,6 +13,8 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     private var softwareUpdatePresenter: SoftwareUpdateWindowPresenter?
     /// Watches for Secure Input, which hides key presses from keyboard shortcuts.
     let secureInput = SecureInputMonitor()
+    /// Starts KeyFlow paused after repeated launches that never ran healthily.
+    let launchHealth: LaunchHealthRecorder
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -38,6 +40,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         instanceLock = SingleInstanceLock(url: SingleInstanceLock.defaultURL())
         duplicateInstanceHandler = SystemDuplicateInstanceHandler()
         instanceLockGracePeriod = Self.instanceLockGracePeriod
+        launchHealth = LaunchHealthRecorder(defaults: .standard)
         super.init()
     }
 
@@ -54,6 +57,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         self.instanceLock = instanceLock
         self.duplicateInstanceHandler = duplicateInstanceHandler
         self.instanceLockGracePeriod = instanceLockGracePeriod
+        launchHealth = .ephemeral()
         super.init()
     }
 
@@ -85,7 +89,13 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 duplicateInstanceHandler.handleDuplicateLaunch(heldBy: processIdentifier)
                 return
             }
+            let startPaused = launchHealth.beginLaunch()
             await model.startIfNeeded()
+            if startPaused { model.setPaused(true) }
+            launchHealth.scheduleHealthyCheck(after: .seconds(SafeStartPolicy.healthySeconds)) { [model] in
+                model.engineStatus == .running
+            }
+            model.installEmergencyPause()
             startSecureInputMonitoring()
             startSoftwareUpdates()
         }
@@ -106,6 +116,11 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
             softwareUpdatePresenter = presenter
         }
         softwareUpdate.start()
+    }
+
+    func applicationWillTerminate(_: Notification) {
+        guard !isDuplicateInstance else { return }
+        launchHealth.markQuit()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

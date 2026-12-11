@@ -27,3 +27,5 @@ behavior-preserving refactors do not require a record.
 | [0003](0003-gesture-configuration-schemas-21-24.md) | Persist calibration and custom gestures in configuration schemas 21–24 | Accepted |
 | [0004](0004-recognizer-and-calibration-algorithm-version-2.md) | Require requalification after recognizer and calibration algorithm changes | Accepted |
 | [0005](0005-core-keyboard-trigger-engine-and-input-safety.md) | Match keyboard shortcuts in a Core trigger engine with one reset path and Secure Input awareness | Accepted |
+| [0006](0006-action-library-and-schema-25.md) | Add the action library through a Core catalog and configuration schema 25 | Accepted |
+| [0007](0007-export-format-and-backup-browser.md) | Export settings as keyflow-export-v1 and add a backup browser | Accepted |

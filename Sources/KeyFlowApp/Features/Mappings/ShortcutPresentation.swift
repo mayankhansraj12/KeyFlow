@@ -30,7 +30,7 @@ enum ShortcutStatus: Equatable {
     /// Guidance shown under the row, if any.
     var message: String? {
         switch self {
-        case .incomplete: "Choose an app and record a shortcut to finish setting this up."
+        case .incomplete: "Choose what it does and record its keys to finish setting this up."
         case .conflict: "Another shortcut that is turned on uses the same keys."
         case let .invalid(reason): reason
         case .off, .on: nil
@@ -40,9 +40,12 @@ enum ShortcutStatus: Equatable {
 
 /// Pure presentation decisions for one shortcut, kept out of the views so
 /// they can be tested without rendering.
+@MainActor
 enum ShortcutPresentation {
     static func status(for mapping: Mapping, hasConflict: Bool) -> ShortcutStatus {
-        if mapping.trigger.keyCode == nil || mapping.action.value.isEmpty { return .incomplete }
+        if mapping.trigger.keyCode == nil || ActionPresentation.summary(for: mapping.action).isIncomplete {
+            return .incomplete
+        }
         if let error = MappingValidator.validate(mapping).first {
             return .invalid(error.localizedDescription)
         }

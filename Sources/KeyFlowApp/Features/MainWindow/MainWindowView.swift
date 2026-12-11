@@ -77,6 +77,7 @@ struct MainWindowView: View {
             case .general: GeneralSettingsView()
             case .activity: ActivityView()
             case .permissions: PermissionsView()
+            case .configuration: ConfigurationTransferView()
             case .updates: UpdatesSettingsView()
             case .about: AboutView(showWelcomeGuide: { isShowingOnboarding = true })
             }

@@ -12,6 +12,12 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
     case horizontalSwipeRequiresWindowSwitcher
     case unsupportedTrackpadGesture
     case continuousSwipeRequiresVolumeAction
+    case missingKeystroke
+    case invalidKeystroke
+    case unexpectedKeystroke
+    case invalidLink
+    case invalidFilePath
+    case invalidCommand
 
     public var errorDescription: String? {
         switch self {
@@ -23,7 +29,7 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
         case .missingApplication: "Choose an application to open."
         case .invalidURL: "Enter a complete http or https URL."
         case .keyboardShortcutRequiresApplication:
-            "Keyboard shortcuts can only open applications. Choose an application to continue."
+            "Keyboard shortcuts can't run this action. Choose another action."
         case .windowSwitcherRequiresHorizontalSwipe:
             "Interactive Window Switcher requires the Four-Finger Horizontal Swipe trigger."
         case .horizontalSwipeRequiresWindowSwitcher:
@@ -32,6 +38,13 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
             "This legacy trackpad gesture is no longer supported. Convert or delete it."
         case .continuousSwipeRequiresVolumeAction:
             "Continuous four-finger swipes support Volume Up or Volume Down actions only."
+        case .missingKeystroke: "Record the keys to press."
+        case .invalidKeystroke: "Choose a key to press, not only modifier keys."
+        case .unexpectedKeystroke: "Only Press Keys actions can store keys."
+        case .invalidLink:
+            "Enter a complete link such as https://example.com. File and JavaScript links aren't allowed."
+        case .invalidFilePath: "Choose a file or folder to open."
+        case .invalidCommand: "Choose a command."
         }
     }
 }
@@ -46,7 +59,7 @@ public enum MappingValidator {
             errors.append(.missingKeyCode)
         }
         let value = mapping.action.value.trimmingCharacters(in: .whitespacesAndNewlines)
-        if mapping.trigger.kind == .keyboard, mapping.action.kind != .launchApplication {
+        if mapping.trigger.kind == .keyboard, !ActionCatalog.allows(mapping.action.kind, in: .keyboard) {
             errors.append(.keyboardShortcutRequiresApplication)
         }
         if mapping.trigger.kind == .keyboard, let keyCode = mapping.trigger.keyCode,
@@ -60,6 +73,8 @@ public enum MappingValidator {
             errors.append(.missingActionValue)
         } else if mapping.action.kind == .openURL, !isWebURL(value) {
             errors.append(.invalidURL)
+        } else if let issue = ActionArgumentValidator.issue(for: mapping.action) {
+            errors.append(issue)
         }
         if mapping.action.kind == .windowSwitcher, mapping.trigger.kind != .fourFingerHorizontalSwipe {
             errors.append(.windowSwitcherRequiresHorizontalSwipe)

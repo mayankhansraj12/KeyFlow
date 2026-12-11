@@ -5,6 +5,7 @@ import SwiftUI
 /// Records a global shortcut and explains inline why a chord was rejected.
 struct ShortcutRecorder: View {
     let shortcutLabel: String
+    var purpose: ShortcutRecordingPurpose = .trigger
     let isRecording: Bool
     let onRecordingChanged: (Bool) -> Void
     let onCapture: (UInt16, ModifierKeys) -> Void
@@ -14,6 +15,7 @@ struct ShortcutRecorder: View {
         VStack(alignment: .leading, spacing: 4) {
             ShortcutRecorderButton(
                 shortcutLabel: shortcutLabel,
+                purpose: purpose,
                 isRecording: isRecording,
                 onRecordingChanged: { recording in
                     rejection = nil
@@ -33,6 +35,13 @@ struct ShortcutRecorder: View {
     }
 }
 
+/// What a recording is for: a shortcut KeyFlow listens for must include a
+/// modifier, while keys a Press Keys action sends may be any single key.
+enum ShortcutRecordingPurpose: Equatable {
+    case trigger
+    case keystroke
+}
+
 /// The decision the recorder makes for one key press while recording.
 enum ShortcutRecordingDecision: Equatable {
     case cancel
@@ -41,8 +50,16 @@ enum ShortcutRecordingDecision: Equatable {
 
     static let cancelKeyCode: UInt16 = 53
 
-    static func evaluate(keyCode: UInt16, modifiers: ModifierKeys) -> Self {
+    static func evaluate(keyCode: UInt16, modifiers: ModifierKeys, purpose: ShortcutRecordingPurpose = .trigger)
+        -> Self
+    {
         if keyCode == cancelKeyCode { return .cancel }
+        if purpose == .keystroke {
+            guard KeyStroke(keyCode: keyCode, modifiers: modifiers).isSendable else {
+                return .reject("Press a key, not only modifier keys, or Esc to cancel.")
+            }
+            return .capture(keyCode, modifiers)
+        }
         guard KeyboardShortcutRules.isAllowed(keyCode: keyCode, modifiers: modifiers) else {
             let reason = MappingValidationError.shortcutRequiresModifier.errorDescription ?? ""
             return .reject("\(reason) Press another combination, or Esc to cancel.")
@@ -53,6 +70,7 @@ enum ShortcutRecordingDecision: Equatable {
 
 private struct ShortcutRecorderButton: NSViewRepresentable {
     let shortcutLabel: String
+    let purpose: ShortcutRecordingPurpose
     let isRecording: Bool
     let onRecordingChanged: (Bool) -> Void
     let onCapture: (UInt16, ModifierKeys) -> Void
@@ -78,7 +96,10 @@ private struct ShortcutRecorderButton: NSViewRepresentable {
             // only release the monitor instead of reporting back during a view update.
             context.coordinator.cancelRecording(notify: false)
         }
-        button.title = isRecording ? "Press shortcut… (Esc to cancel)" : shortcutLabel
+        button.title =
+            isRecording
+            ? (purpose == .keystroke ? "Press keys… (Esc to cancel)" : "Press shortcut… (Esc to cancel)")
+            : shortcutLabel
     }
 
     static func dismantleNSView(_: NSButton, coordinator: Coordinator) {
@@ -108,7 +129,8 @@ private struct ShortcutRecorderButton: NSViewRepresentable {
                 guard let self else { return event }
                 switch ShortcutRecordingDecision.evaluate(
                     keyCode: event.keyCode,
-                    modifiers: ModifierKeys(nsEventFlags: event.modifierFlags)
+                    modifiers: ModifierKeys(nsEventFlags: event.modifierFlags),
+                    purpose: parent.purpose
                 ) {
                 case .cancel:
                     finishRecording()

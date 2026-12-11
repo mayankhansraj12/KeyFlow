@@ -2,9 +2,9 @@
 
 ## Supported release
 
-Latest published release: KeyFlow `0.3.0`, an open-source macOS release that
-updates itself from GitHub Releases. Community support covers installation, permissions, keyboard
-app-launch shortcuts, fixed gesture features, the Sound Bar, screenshot
+Latest published release: KeyFlow `0.4.0`, an open-source macOS release that
+updates itself from GitHub Releases. Community support covers installation, permissions,
+keyboard shortcuts and their actions, fixed gesture features, the Sound Bar, screenshot
 behavior, the window switcher, configuration recovery, and privacy-redacted
 diagnostics on macOS 15 or later.
 
@@ -13,9 +13,23 @@ welcome; say that you built from source and include the commit.
 
 Raw multitouch is experimental until the physical matrix is complete.
 The in-app updater starts with 0.2.0; 0.1.7 is updated once by downloading the
-new release. Mac App Store distribution, arbitrary scripts, imports,
-and a wider BetterTouchTool-scale feature set are outside this release's
-support boundary.
+new release. Mac App Store distribution, arbitrary scripts, and a wider
+BetterTouchTool-scale feature set are outside this release's support boundary.
+
+### Moving to another Mac, or going back
+
+Open **Backups and Transfer** under KeyFlow. **Export…** writes the sections you
+choose to a file; on the other Mac, **Choose File…** previews the import, and
+**Merge** adds new items turned off so you can check each one. To go back to
+earlier settings, pick a backup in the list and choose **Restore…**; your
+current settings are set aside next to the configuration first.
+
+### Shortcuts stopped responding
+
+If you pressed Escape five times quickly, KeyFlow paused itself: choose
+**Resume** in the menu bar or on Overview. While a password field or Terminal's
+Secure Keyboard Entry is active, macOS hides key presses from every app like
+KeyFlow; Overview says so, and shortcuts work again once it turns off.
 
 ## Requesting help
 

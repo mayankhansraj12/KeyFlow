@@ -11,6 +11,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     case calibration
     case general
     case permissions
+    case configuration
     case activity
     case updates
     case about
@@ -35,6 +36,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .calibration: "Calibration"
         case .general: "General"
         case .permissions: "Permissions"
+        case .configuration: "Backups and Transfer"
         case .activity: "Activity"
         case .updates: "Updates"
         case .about: "About"
@@ -52,6 +54,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .calibration: "scope"
         case .general: "gearshape"
         case .permissions: "lock.shield"
+        case .configuration: "externaldrive.badge.timemachine"
         case .activity: "clock.arrow.circlepath"
         case .updates: "arrow.down.circle"
         case .about: "info.circle"
@@ -63,7 +66,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .overview: .none
         case .shortcuts: .keyboard
         case .gestures, .soundBar, .windowSwitcher, .customGestures, .calibration: .trackpad
-        case .general, .permissions, .activity, .updates, .about: .keyFlow
+        case .general, .permissions, .configuration, .activity, .updates, .about: .keyFlow
         }
     }
 

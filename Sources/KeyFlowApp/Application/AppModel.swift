@@ -14,7 +14,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var rawTouchContactCount = 0
     @Published private(set) var windowSwitcherPreferences: WindowSwitcherPreferences = .default
     @Published private(set) var gestureSettings: GestureSettings = .default
-    @Published private(set) var applicationPreferences: ApplicationPreferences = .default
+    @Published var applicationPreferences: ApplicationPreferences = .default
     @Published var dockVisibilityRequiresRelaunch = false
     @Published private(set) var macOSScreenshotDestinationDescription: String
     @Published private(set) var permissionStatus: PermissionStatus
@@ -484,7 +484,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func commitChanges() {
+    func commitChanges() {
         guard acceptsConfigurationEdits() else { return }
         revision += 1
         publishRuntimeSnapshot()

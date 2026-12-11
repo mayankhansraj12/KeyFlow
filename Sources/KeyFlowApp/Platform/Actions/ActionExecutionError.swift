@@ -11,6 +11,8 @@ enum ActionExecutionError: LocalizedError, Equatable {
     case screenshotOutputUnavailable
     case screenshotShortcutDisabled
     case screenshotCopyRequiresScreenRecording
+    case invalidArgument
+    case fileNotFound
 
     var errorDescription: String? {
         switch self {
@@ -24,6 +26,8 @@ enum ActionExecutionError: LocalizedError, Equatable {
         case .screenshotOutputUnavailable: "The screenshot was cancelled or did not produce an image."
         case .screenshotShortcutDisabled:
             "The macOS screenshot shortcut is turned off or has no key in System Settings › Keyboard › Keyboard Shortcuts › Screenshots, so no screenshot was taken."
+        case .invalidArgument: "This action's setting is missing or invalid. Edit the action and try again."
+        case .fileNotFound: "The file or folder no longer exists. Choose it again."
         case .screenshotCopyRequiresScreenRecording:
             "macOS took the screenshot, but the additional file copy was skipped: copying screenshots sent to Clipboard, Preview, Mail or Messages needs Screen Recording permission."
         }

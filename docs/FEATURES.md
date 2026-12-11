@@ -1,7 +1,7 @@
 # Feature guide
 
-This guide describes KeyFlow `0.3.0` (released), the version this source tree
-builds. Latest published release: `0.3.0`. Sections marked *New in 0.2.0* were
+This guide describes KeyFlow `0.4.0` (released), the version this source tree
+builds. Latest published release: `0.4.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
@@ -18,7 +18,7 @@ permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
 Keyboard; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
-Permissions, Activity, Updates, and About under KeyFlow. **General** holds launch at
+Permissions, Backups and Transfer, Activity, Updates, and About under KeyFlow. **General** holds launch at
 login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
 a button to pause or resume it. A notice at the top of a page explains when its
@@ -27,7 +27,7 @@ feature is waiting for a permission or the trackpad.
 ## Keyboard shortcuts
 
 Keyboard mappings record a global chord using Command, Option, Control, Shift,
-and Fn modifiers. Each mapping opens one user-selected application and can
+and Fn modifiers. Each mapping runs one action from the action library and can
 optionally suppress the original shortcut.
 
 A shortcut must include ⌘, ⌃, or ⌥; Shift and fn alone do not count, because a
@@ -39,6 +39,32 @@ active app.
 Current keyboard mappings do not support scripts, typed-text actions,
 multi-step action graphs, key sequences, tap/hold behavior, or app-specific
 contexts.
+
+### Action library
+
+*New in 0.4.0.* Keyboard shortcuts and custom gestures that run once choose
+their action from one menu, grouped by kind:
+
+- **Apps, files, and links:** Open Application, Open File or Folder (with its
+  default app), and Open Link (any web, mail, or app link; `file:` and
+  `javascript:` links are refused).
+- **Keyboard:** Press Keys sends one recorded key combination, such as ⌘⇧V,
+  once. KeyFlow sends exactly the recorded modifiers, so keys still held from
+  the shortcut don't leak into it, and KeyFlow never reacts to keys it sends.
+- **Media:** Play / Pause, Mute / Unmute, and Media Control (Next Track,
+  Previous Track, Brightness Up, Brightness Down).
+- **System:** Lock Screen, Sleep Display, Mission Control, Show Desktop, Start
+  Screen Saver, Mute / Unmute Microphone, and Keep Mac Awake On / Off. While a
+  Keep Mac Awake action holds the Mac awake, Overview and the menu bar say so
+  and offer to turn it off; quitting KeyFlow always releases it.
+- **Screenshots:** Screenshot and Custom Screenshot.
+- **Automation:** Run Shortcut runs a shortcut from the Shortcuts app by name.
+  Its output is discarded, it is stopped after a minute, and the editor marks a
+  shortcut that no longer exists as **Missing**.
+
+Opening an app, file, link, or shortcut ignores a repeat of the same action
+while the first is still running. **Run Now** in the shortcut editor runs the
+action once.
 
 ## Audio and media gestures
 
@@ -312,7 +338,8 @@ The menu-bar menu starts with a status line, such as **KeyFlow Is Active** or
 **KeyFlow Is Paused** (with **Grant Accessibility Access…** when a permission is
 missing), and can:
 
-- pause or resume KeyFlow, or stop recording a shortcut;
+- pause or resume KeyFlow, stop recording a shortcut, or stop keeping the Mac
+  awake;
 - open KeyFlow, its Shortcuts or Gestures page, or Gesture Studio;
 - check for updates, and offer an available or installed update;
 - open Support, the Privacy Policy, or About KeyFlow.
@@ -340,6 +367,16 @@ development build started while the installed app runs, says that KeyFlow is
 already running, brings the running copy forward when it is the same app, and
 quits. Relaunching to change Dock visibility waits for the previous copy to
 exit.
+
+### Safety
+
+*New in 0.4.0.* With **Emergency pause** on (General, on by default), pressing
+Escape five times within two seconds pauses every shortcut and gesture. Escape
+still reaches your apps, and the pause is recorded in Activity. If KeyFlow
+didn't finish starting on two launches in a row, the next launch starts paused
+and Overview explains why, with **Resume**. *New in 0.3.0:* Overview says when
+another app's Secure Input (a password field or Terminal's Secure Keyboard
+Entry) hides key presses from shortcuts.
 
 Configuration problems and recovery notices raised while the Gesture Studio or
 Trackpad Calibration window is frontmost are shown in that
@@ -395,6 +432,18 @@ explains how to update manually. See the [update policy](UPDATE_POLICY.md).
   `configuration.reset-<UTC time>.json`.
 - Stored items this version cannot use (for example a gesture saved by a newer
   build) are kept unchanged and inactive.
+- *New in 0.4.0.* **Backups and Transfer** (under KeyFlow) exports chosen
+  sections (Keyboard Shortcuts, Gestures and Custom Gestures, Window Switcher,
+  General Preferences) to a JSON file. Calibration and the custom screenshot
+  folder stay on the Mac. Importing previews every item as **New**, **Same
+  Keys**, **Already Here**, or **Can't Import** before anything changes.
+  **Merge** adds new items turned off (custom gestures then need a Test Lab
+  pass on this Mac); **Replace** swaps the exported sections. KeyFlow backs up
+  the current settings first, and flags apps or files opened by path that may
+  not exist on this Mac.
+- The same page lists every backup and set-aside file with its date and
+  contents, and can restore one (the current settings are set aside first),
+  show it in Finder, or move a set-aside file to the Trash.
 - Activity is bounded and held in memory.
 - Diagnostics exports omit typed text, mapping names, triggers, action values,
   screenshots, and window content.

@@ -16,11 +16,12 @@ outside the public repository.
 - [Privacy](PRIVACY.md) — local data, permissions, diagnostics, and thumbnail
   handling.
 - [Support](SUPPORT.md) — troubleshooting and what to include in an issue.
-- [Release notes for 0.3.0 (unreleased draft)](RELEASE_NOTES_0.3.0.md) — what
-  the version in development adds.
-- [Release notes for 0.2.0](RELEASE_NOTES_0.2.0.md) — changes and limitations
+- [Release notes for 0.4.0](RELEASE_NOTES_0.4.0.md) — changes and limitations
   in the latest published release.
-- [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — the previous release.
+- [Release notes for 0.3.0](RELEASE_NOTES_0.3.0.md) — the previous release.
+- [Release notes for 0.2.0](RELEASE_NOTES_0.2.0.md) — the release that added
+  in-app updates.
+- [Release notes for 0.1.7](RELEASE_NOTES_0.1.7.md) — the first public release.
 - [Update policy](UPDATE_POLICY.md) — how KeyFlow updates itself, and what it verifies first.
 
 ## For contributors
