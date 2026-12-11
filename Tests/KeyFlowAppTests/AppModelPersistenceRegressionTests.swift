@@ -253,10 +253,11 @@ func makePersistenceModel(
 
 /// Polls `condition` until it holds, failing the test after `timeout`. It
 /// returns as soon as the condition holds; the generous default only matters
-/// on a heavily loaded machine such as a shared CI runner.
+/// on a heavily loaded machine such as a shared CI runner under a sanitizer,
+/// and matches the ten-second ceiling of the suites' private helpers.
 @MainActor
 func waitUntil(
-    timeout: Duration = .seconds(5),
+    timeout: Duration = .seconds(10),
     _ condition: () async -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
