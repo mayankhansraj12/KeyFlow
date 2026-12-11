@@ -2,7 +2,7 @@
 
 ## Update model
 
-Latest published release: KeyFlow `0.5.0`. KeyFlow updates itself from GitHub
+Latest published release: KeyFlow `0.6.0`. KeyFlow updates itself from GitHub
 Releases starting with 0.2.0; 0.1.7 has no updater. The bundled `ReleasePolicy.plist` is the machine-readable
 source of this contract (`ReleaseChannel` `github-releases`,
 `AutomaticUpdatesEnabled` `true`); packaging and audit scripts reject an
