@@ -24,13 +24,13 @@ struct MainSectionTests {
         #expect(Set(grouped) == Set(MainSection.allCases))
         #expect(grouped.count == MainSection.allCases.count)
         #expect(MainSection.sections(in: .none) == [.overview])
-        #expect(MainSection.sections(in: .keyboard) == [.shortcuts, .windowLayouts])
+        #expect(MainSection.sections(in: .keyboard) == [.shortcuts, .windowLayouts, .sequences])
     }
 
     @Test("Only the first nine pages get ⌘1–⌘9")
     func keyboardShortcuts() {
         #expect(MainSection.overview.keyboardShortcutDigit == "1")
-        #expect(MainSection.general.keyboardShortcutDigit == "9")
+        #expect(MainSection.calibration.keyboardShortcutDigit == "9")
         #expect(MainSection.permissions.keyboardShortcutDigit == nil)
         #expect(MainSection.activity.keyboardShortcutDigit == nil)
         #expect(MainSection.about.keyboardShortcutDigit == nil)
@@ -39,7 +39,7 @@ struct MainSectionTests {
     @Test("Configuration editors are unavailable while the configuration is read-only")
     func readOnlyPages() {
         let locked = MainSection.allCases.filter(\.requiresEditableConfiguration)
-        #expect(locked == [.shortcuts, .windowLayouts, .gestures, .soundBar, .windowSwitcher])
+        #expect(locked == [.shortcuts, .windowLayouts, .sequences, .gestures, .soundBar, .windowSwitcher])
     }
 
     @MainActor

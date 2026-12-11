@@ -37,7 +37,8 @@ struct ActionLibraryExecutionTests {
                 opener: opener,
                 shortcuts: shortcuts,
                 systemCommands: commands,
-                keepAwake: SystemKeepAwakeController()
+                keepAwake: SystemKeepAwakeController(),
+                text: RecordingTextInserter()
             )
         )
         return Fixture(
