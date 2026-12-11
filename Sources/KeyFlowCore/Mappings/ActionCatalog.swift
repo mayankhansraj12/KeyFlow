@@ -14,6 +14,7 @@ public enum ActionTriggerFamily: String, CaseIterable, Sendable {
 public enum ActionCategory: String, CaseIterable, Sendable {
     case apps
     case keyboard
+    case windows
     case media
     case system
     case screenshots
@@ -24,6 +25,7 @@ public enum ActionCategory: String, CaseIterable, Sendable {
         switch self {
         case .apps: "Apps, Files, and Links"
         case .keyboard: "Keyboard"
+        case .windows: "Windows"
         case .media: "Media"
         case .system: "System"
         case .screenshots: "Screenshots"
@@ -43,6 +45,7 @@ public enum ActionArgumentKind: Sendable {
     case mediaCommand
     case systemCommand
     case shortcut
+    case windowLayout
 }
 
 /// Everything KeyFlow knows about one action kind.
@@ -69,6 +72,9 @@ public enum ActionCatalog {
         .init(kind: .openLink, category: .apps, symbolName: "link", argument: .link, families: oneShot),
         .init(
             kind: .sendKeystroke, category: .keyboard, symbolName: "keyboard", argument: .keystroke,
+            families: oneShot),
+        .init(
+            kind: .windowLayout, category: .windows, symbolName: "rectangle.split.2x1", argument: .windowLayout,
             families: oneShot),
         .init(kind: .playPause, category: .media, symbolName: "playpause.fill", argument: .none, families: oneShot),
         .init(
@@ -146,6 +152,8 @@ public enum ActionArgumentValidator {
             return MediaCommand(rawValue: value) == nil ? .invalidCommand : nil
         case .systemControl:
             return SystemCommand(rawValue: value) == nil ? .invalidCommand : nil
+        case .windowLayout:
+            return WindowLayout(rawValue: value) == nil ? .invalidCommand : nil
         case .runShortcut:
             return value.isEmpty ? .missingActionValue : nil
         case .openURL, .typeText, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,

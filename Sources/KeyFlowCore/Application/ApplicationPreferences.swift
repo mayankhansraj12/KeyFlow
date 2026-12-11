@@ -55,15 +55,19 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
     public var menuBarIconStyle: MenuBarIconStyle
     /// Pressing Escape five times within two seconds pauses KeyFlow (schema 25).
     public var emergencyPauseEnabled: Bool
+    /// Gaps and repeat behavior for Move Window actions (schema 26).
+    public var windowManagement: WindowManagementSettings
 
     public init(
         hideFromDock: Bool = false,
         menuBarIconStyle: MenuBarIconStyle = .touch,
-        emergencyPauseEnabled: Bool = true
+        emergencyPauseEnabled: Bool = true,
+        windowManagement: WindowManagementSettings = .default
     ) {
         self.hideFromDock = hideFromDock
         self.menuBarIconStyle = menuBarIconStyle
         self.emergencyPauseEnabled = emergencyPauseEnabled
+        self.windowManagement = windowManagement
     }
 
     public static let `default` = ApplicationPreferences()
@@ -72,6 +76,7 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         case hideFromDock
         case menuBarIconStyle
         case emergencyPauseEnabled
+        case windowManagement
     }
 
     public init(from decoder: any Decoder) throws {
@@ -81,5 +86,8 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
             try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIconStyle)
             ?? .touch
         emergencyPauseEnabled = try container.decodeIfPresent(Bool.self, forKey: .emergencyPauseEnabled) ?? true
+        windowManagement =
+            (try? container.decodeIfPresent(WindowManagementSettings.self, forKey: .windowManagement)) ?? nil
+            ?? .default
     }
 }

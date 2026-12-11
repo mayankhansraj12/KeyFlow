@@ -30,6 +30,8 @@ struct ActionArgumentRow: View {
             commandRow(SystemCommand.allCases.map { ($0.rawValue, $0.displayName, $0.symbolName) })
         case .shortcut:
             shortcutRow
+        case .windowLayout:
+            commandRow(WindowLayout.allCases.map { ($0.rawValue, $0.displayName, "rectangle.split.2x1") })
         }
     }
 

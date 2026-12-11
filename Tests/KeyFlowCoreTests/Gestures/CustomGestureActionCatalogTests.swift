@@ -12,6 +12,7 @@ struct CustomGestureActionCatalogTests {
             .openFile,
             .openLink,
             .sendKeystroke,
+            .windowLayout,
             .playPause,
             .mediaControl,
             .toggleMute,

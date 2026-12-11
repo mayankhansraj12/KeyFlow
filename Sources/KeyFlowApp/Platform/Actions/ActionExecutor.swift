@@ -38,6 +38,7 @@ struct ActionPerformers {
     var shortcuts: any ShortcutsRunning
     var systemCommands: any SystemCommandPerforming
     var keepAwake: SystemKeepAwakeController
+    var windowLayouts = WindowLayoutPerformer()
 
     static func system(syntheticMarker: Int64) -> ActionPerformers {
         let keystrokes = SystemKeystrokePoster(syntheticMarker: syntheticMarker)
@@ -70,6 +71,8 @@ final class ActionExecutor: ActionExecuting {
 
     /// Kept awake by the Keep Mac Awake system control; shown on Overview.
     var keepAwake: SystemKeepAwakeController { performers.keepAwake }
+    /// Gap and repeat settings for Move Window, read when a layout runs.
+    var windowManagementSettings: @MainActor () -> WindowManagementSettings = { .default }
 
     init(
         syntheticMarker: Int64,
@@ -170,6 +173,12 @@ final class ActionExecutor: ActionExecuting {
             let name = action.value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { throw ActionExecutionError.invalidArgument }
             try await exclusively("shortcut:\(name)") { try await performers.shortcuts.run(named: name) }
+
+        case .windowLayout:
+            guard let layout = WindowLayout(rawValue: action.value) else {
+                throw ActionExecutionError.invalidArgument
+            }
+            try await performers.windowLayouts.perform(layout, settings: windowManagementSettings())
 
         case .openURL, .typeText, .volumeUp, .volumeDown:
             // These kinds stay decodable for old configurations, but no trigger can
