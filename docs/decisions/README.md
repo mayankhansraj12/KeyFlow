@@ -31,3 +31,5 @@ behavior-preserving refactors do not require a record.
 | [0007](0007-export-format-and-backup-browser.md) | Export settings as keyflow-export-v1 and add a backup browser | Accepted |
 | [0008](0008-per-app-rules-and-suspension.md) | Limit shortcuts to apps and pause KeyFlow in chosen apps | Accepted |
 | [0009](0009-window-layouts.md) | Move the focused window with layout actions | Accepted |
+| [0010](0010-action-sequences-and-insert-text.md) | Run named action sequences and insert text | Accepted |
+| [0011](0011-keyflow-url-scheme.md) | Accept opt-in keyflow:// links for sequences, pause, and resume | Accepted |
