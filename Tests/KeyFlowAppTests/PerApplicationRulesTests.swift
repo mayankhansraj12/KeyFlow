@@ -25,7 +25,8 @@ struct PerApplicationRulesTests {
                     name: "Terminal only", isEnabled: true,
                     trigger: .init(kind: .keyboard, keyCode: 40, modifiers: [.command, .option]),
                     action: .init(kind: .launchApplication, value: "com.apple.Safari"),
-                    applicationCondition: ApplicationCondition(mode: .onlyIn, bundleIdentifiers: ["com.apple.Terminal"]))
+                    applicationCondition: ApplicationCondition(mode: .onlyIn, bundleIdentifiers: ["com.apple.Terminal"])
+                )
             ],
             applicationPreferences: preferences
         )
@@ -84,7 +85,9 @@ struct PerApplicationRulesTests {
         let label = ApplicationConditionPresentation.label(
             for: ApplicationCondition(mode: .onlyIn, bundleIdentifiers: ["com.example.unknown", "com.example.other"]))
         #expect(label == "Only in com.example.unknown +1")
-        #expect(ApplicationConditionPresentation.label(for: ApplicationCondition(mode: .exceptIn, bundleIdentifiers: ["x"])) == "Not in x")
+        #expect(
+            ApplicationConditionPresentation.label(for: ApplicationCondition(mode: .exceptIn, bundleIdentifiers: ["x"]))
+                == "Not in x")
         #expect(ApplicationConditionPresentation.label(for: nil) == nil)
     }
 }
