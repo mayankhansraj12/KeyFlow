@@ -60,6 +60,7 @@ struct GeneralSettingsView: View {
                     SecureInputStatusRow(monitor: secureInput)
                 }
             }
+            SuspendedApplicationsSection()
             SettingsSection("Status") {
                 SettingsRow("Keyboard shortcuts") {
                     StatusLabel(keyboardStatus.text, tone: keyboardStatus.tone)

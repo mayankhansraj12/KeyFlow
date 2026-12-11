@@ -23,6 +23,10 @@ final class KeyboardEngine: @unchecked Sendable {
     private var clickRedelivery = ConsumedClickRedelivery()
     private var keyboardTrigger = KeyboardTriggerEngine()
     private var onEmergencyPause: (@Sendable () -> Void)?
+    /// The frontmost app, as given by the frontmost-application monitor.
+    private var frontmostBundleIdentifier: String?
+    private var frontmostApplication = ApplicationContextTable.unknown
+    private var suspendedHere = false
     private var tapResets = 0
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
@@ -73,7 +77,37 @@ final class KeyboardEngine: @unchecked Sendable {
             self.snapshot = snapshot
             keyboardTrigger.emergencyPauseEnabled = snapshot.emergencyPauseEnabled
             keyboardTrigger.abortPendingRecognition()
+            resolveFrontmostApplication()
         }
+    }
+
+    /// Records the frontmost app and returns whether KeyFlow is suspended in
+    /// it. Called on the main thread, never from the tap callback.
+    @discardableResult
+    func setFrontmostApplication(_ bundleIdentifier: String?) -> Bool {
+        lock.withLock {
+            frontmostBundleIdentifier = bundleIdentifier
+            resolveFrontmostApplication()
+            return suspendedHere
+        }
+    }
+
+    /// Whether KeyFlow behaves as paused because the frontmost app is suspended.
+    var isSuspendedHere: Bool { lock.withLock { suspendedHere } }
+
+    /// Must be called with `lock` held.
+    private func resolveFrontmostApplication() {
+        let index = snapshot.applications.index(of: frontmostBundleIdentifier)
+        let suspended = snapshot.applications.isSuspended(index)
+        if index != frontmostApplication {
+            // A consumed key's release is still swallowed after the switch.
+            keyboardTrigger.abortPendingRecognition()
+        }
+        if suspended, !suspendedHere {
+            clearTransientSuppression()
+        }
+        frontmostApplication = index
+        suspendedHere = suspended
     }
 
     /// Times macOS disabled the tap this session (timeouts or user input).
@@ -170,7 +204,8 @@ final class KeyboardEngine: @unchecked Sendable {
         let state = lock.withLock {
             (
                 snapshot: snapshot,
-                paused: paused,
+                paused: paused || suspendedHere,
+                application: frontmostApplication,
                 fingerCount: contactLatch.effectiveFingerCount(at: now),
                 calibrationPolicy: calibrationInputPolicy
             )
@@ -221,7 +256,8 @@ final class KeyboardEngine: @unchecked Sendable {
                 input,
                 index: state.snapshot.keyboardIndex,
                 mappings: state.snapshot.keyboardMappings,
-                isPaused: false
+                isPaused: false,
+                application: state.application
             )
         }
         if decision.signal == .emergencyPause, let handler = lock.withLock({ onEmergencyPause }) {
@@ -315,7 +351,7 @@ final class KeyboardEngine: @unchecked Sendable {
 
     private func suppressesSystemGesture(type: CGEventType, timestamp: TimeInterval) -> Bool {
         lock.withLock {
-            guard !paused else {
+            guard !paused, !suspendedHere else {
                 systemGestureLatch.reset()
                 return false
             }

@@ -15,6 +15,8 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     let secureInput = SecureInputMonitor()
     /// Starts KeyFlow paused after repeated launches that never ran healthily.
     let launchHealth: LaunchHealthRecorder
+    /// Tells the runtime which app is frontmost, for per-app rules.
+    let frontmostApplication = FrontmostApplicationMonitor()
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -96,6 +98,9 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 model.engineStatus == .running
             }
             model.installEmergencyPause()
+            let runtime = model.runtime
+            frontmostApplication.onChange = { runtime.setFrontmostApplication($0) }
+            frontmostApplication.start()
             startSecureInputMonitoring()
             startSoftwareUpdates()
         }
