@@ -23,6 +23,7 @@ final class KeyboardEngine: @unchecked Sendable {
     private var clickRedelivery = ConsumedClickRedelivery()
     private var keyboardTrigger = KeyboardTriggerEngine()
     private var onEmergencyPause: (@Sendable () -> Void)?
+    private var tapResets = 0
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
     var eventTap: CFMachPort?
@@ -74,6 +75,9 @@ final class KeyboardEngine: @unchecked Sendable {
             keyboardTrigger.abortPendingRecognition()
         }
     }
+
+    /// Times macOS disabled the tap this session (timeouts or user input).
+    var tapResetCount: Int { lock.withLock { tapResets } }
 
     /// Called on the action queue when five Escapes ask KeyFlow to pause.
     func setEmergencyPauseHandler(_ handler: (@Sendable () -> Void)?) {
@@ -130,6 +134,7 @@ final class KeyboardEngine: @unchecked Sendable {
             // Events were missed while the tap was off; no pairing or held
             // chord recorded before that can be trusted to see its release.
             let tap = lock.withLock { () -> CFMachPort? in
+                tapResets += 1
                 clearTransientSuppression()
                 return eventTap
             }

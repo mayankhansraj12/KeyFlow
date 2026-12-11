@@ -20,6 +20,8 @@ struct DiagnosticsSnapshot: Sendable {
     let postEventGranted: Bool
     let screenRecordingGranted: Bool
     var configurationState = ConfigurationStateDiagnostics()
+    /// Times macOS disabled the keyboard event tap and KeyFlow re-enabled it.
+    var keyboardTapResets = 0
 }
 
 /// Configuration storage state for support, without any configuration content.
@@ -78,6 +80,7 @@ enum DiagnosticsReportBuilder {
 
         Runtime
         Keyboard: \(snapshot.keyboardStatus)
+        Keyboard tap resets this session: \(snapshot.keyboardTapResets)
         Multitouch: \(snapshot.multitouchStatus)
         Calibration: \(calibrationDescription(snapshot))
         Gesture frames received: \(snapshot.normalGestureMetrics.receivedFrames)

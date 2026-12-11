@@ -32,11 +32,14 @@ protocol RuntimeControlling: InputRecoveryControlling {
     func resetTransientInput()
     /// Called on the main actor when five Escapes ask KeyFlow to pause.
     func setEmergencyPauseHandler(_ handler: @escaping @MainActor () -> Void)
+    /// Times macOS disabled the keyboard event tap this session.
+    var keyboardTapResetCount: Int { get }
 }
 
 extension RuntimeControlling {
     func resetTransientInput() {}
     func setEmergencyPauseHandler(_: @escaping @MainActor () -> Void) {}
+    var keyboardTapResetCount: Int { 0 }
 }
 
 @MainActor
@@ -182,6 +185,8 @@ final class AppRuntimeController: RuntimeControlling {
     func resetTransientInput() {
         keyboardEngine.resetTransientState()
     }
+
+    var keyboardTapResetCount: Int { keyboardEngine.tapResetCount }
 
     func setEmergencyPauseHandler(_ handler: @escaping @MainActor () -> Void) {
         keyboardEngine.setEmergencyPauseHandler {
