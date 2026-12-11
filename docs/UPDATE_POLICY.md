@@ -88,7 +88,8 @@ turns checks off for one launch.
 Configuration files are migrated forward by the new version as usual.
 Downgrades remain unsupported because a prior build may not understand a newer
 configuration schema. For example, 0.2.0 migrates a 0.1.7 configuration from
-schema 20 to schema 24, which 0.1.7 cannot read; keep a copy of the
+schema 20 to schema 24, which 0.1.7 cannot read, and 0.4.0 moves to schema
+25, which 0.3.0 cannot read; keep a copy of the
 configuration before trying a development build. Before a migration rewrites
 the file, KeyFlow keeps a pre-migration copy in the `Backups` directory (the
 three most recent are kept), so the previous file can be recovered by hand.

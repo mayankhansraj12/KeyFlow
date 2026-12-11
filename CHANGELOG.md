@@ -6,6 +6,21 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## Unreleased — 0.4.0
+
+### Added
+
+- An action library: keyboard shortcuts and custom gestures can press other
+  keys, open links, files, and folders, control media and brightness, lock the
+  screen or sleep the display, open Mission Control or the desktop, start the
+  screen saver, mute the microphone, keep the Mac awake, and run shortcuts from
+  the Shortcuts app.
+
+### Changed
+
+- The configuration moves to schema 25. Earlier versions refuse it instead of
+  misreading it.
+
 ## 0.3.0 — 2026-12-11
 
 ### Changed
