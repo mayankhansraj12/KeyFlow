@@ -40,3 +40,14 @@ public enum CustomGestureActionCatalog {
         }
     }
 }
+
+extension CustomGestureActivation {
+    /// The action-library family a gesture with this activation belongs to.
+    public var actionFamily: ActionTriggerFamily {
+        switch self {
+        case .discrete, .staged: .discreteGesture
+        case .continuousOneAxis: .continuousGesture
+        case .continuousTwoAxis: .windowSwitcherGesture
+        }
+    }
+}

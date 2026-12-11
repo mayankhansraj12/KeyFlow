@@ -38,6 +38,7 @@ final class GestureCreatorModel: ObservableObject {
     }
     @Published var selectedActionKind: ActionKind?
     @Published var selectedActionValue = ""
+    @Published var selectedKeyStroke: KeyStroke?
     @Published var isSaving = false
     @Published var saveError: String?
     @Published var savedDefinitionID: UUID?
@@ -211,6 +212,7 @@ final class GestureCreatorModel: ObservableObject {
         earlyReservationZone = .center
         selectedActionKind = nil
         selectedActionValue = ""
+        selectedKeyStroke = nil
         clearDraftState()
         statusMessage = "Configure a gesture, then record guided examples."
     }
@@ -249,9 +251,11 @@ final class GestureCreatorModel: ObservableObject {
         if case let .supported(action)? = definition.action {
             selectedActionKind = action.kind
             selectedActionValue = action.value
+            selectedKeyStroke = action.keyStroke
         } else {
             selectedActionKind = nil
             selectedActionValue = ""
+            selectedKeyStroke = nil
         }
         clearDraftState(preservingAction: true)
         statusMessage =
@@ -332,6 +336,7 @@ final class GestureCreatorModel: ObservableObject {
         if !preservingAction {
             selectedActionKind = nil
             selectedActionValue = ""
+            selectedKeyStroke = nil
         }
         isSaving = false
         saveError = nil
