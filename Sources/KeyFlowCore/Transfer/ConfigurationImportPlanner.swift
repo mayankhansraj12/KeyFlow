@@ -139,7 +139,15 @@ public enum ConfigurationImportPlanner {
                 result.windowSwitcherPreferences = plan.imported.windowSwitcherPreferences
             }
             if plan.sections.contains(.applicationPreferences) {
-                result.applicationPreferences = plan.imported.applicationPreferences
+                var preferences = plan.imported.applicationPreferences
+                // Imports never grant link access: the switch stays as it is
+                // here, and no imported sequence may be run by links.
+                preferences.automation.externalTriggersEnabled =
+                    current.applicationPreferences.automation.externalTriggersEnabled
+                for index in preferences.automation.sequences.indices {
+                    preferences.automation.sequences[index].allowsExternalTrigger = false
+                }
+                result.applicationPreferences = preferences
             }
         }
         return result

@@ -35,6 +35,8 @@ page, after the browser asks) can open a URL, so the sender is never trusted.
 
 - `Info.plist` gains `CFBundleURLTypes`; `Scripts/verify-app.sh` checks it.
 - KeyFlow doesn't record which app opened a link.
+- Imports never grant link access: replacing General Preferences keeps this
+  Mac's link switch, and every imported sequence arrives with links off.
 
 ## Validation and rollback
 
