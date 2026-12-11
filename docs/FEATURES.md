@@ -1,6 +1,6 @@
 # Feature guide
 
-This guide describes KeyFlow `0.5.0` (released), the version this source tree
+This guide describes KeyFlow `0.6.0` (unreleased), the version this source tree
 builds. Latest published release: `0.5.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 

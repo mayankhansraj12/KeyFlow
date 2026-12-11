@@ -6,6 +6,21 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## Unreleased — 0.6.0
+
+### Added
+
+- Sequences: named lists of up to 16 actions with waits, run from any
+  shortcut or custom gesture with Run Sequence.
+- Insert Text types up to 2,000 characters without using the clipboard.
+- Opt-in keyflow:// links let Shortcuts, Stream Deck, and scripts run allowed
+  sequences, or pause and resume KeyFlow.
+
+### Changed
+
+- The configuration moves to schema 27. Earlier versions refuse it instead of
+  misreading it.
+
 ## 0.5.0 — 2026-12-11
 
 ### Added

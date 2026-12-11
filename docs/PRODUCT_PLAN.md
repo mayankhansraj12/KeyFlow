@@ -2,7 +2,7 @@
 
 Updated: 2026-12-11
 Latest published release: `0.5.0` (`12`)
-Source version: `0.5.0` (`12`), released
+Source version: `0.6.0` (`13`), unreleased
 Distribution target: signed direct download with in-app updates for macOS 15 or later
 
 This document describes the product principles behind the shipped code. It is
