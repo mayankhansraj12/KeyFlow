@@ -114,4 +114,19 @@ struct PerApplicationRulesRenderTests {
             #expect(renderedFittingSize(of: section, size: variant.size, appearance: variant.appearance).height > 0)
         }
     }
+
+    @Test("The Activity page with the Trigger Inspector renders in every variant")
+    func activityRenders() async {
+        let model = await makeRenderModel()
+        let page = ActivityView().environmentObject(model)
+        for variant in renderVariants {
+            #expect(renderedFittingSize(of: page, size: variant.size, appearance: variant.appearance).height > 0)
+        }
+        let steps: [TriggerExplainer.Step] = [
+            .accessibilityMissing, .secureInput, .paused, .suspendedInApp, .noRule, .disabled("A"),
+            .invalid("A", "why"),
+            .conflicting("A"), .wrongApp("A"), .overridden("A", by: "B"), .wouldRun("A"),
+        ]
+        #expect(Set(steps.map(TriggerInspectorPresentation.title)).count == steps.count)
+    }
 }

@@ -6,6 +6,8 @@ extension EnvironmentValues {
     @Entry var secureInputMonitor: SecureInputMonitor?
     /// The launch health recorder, absent in previews and render tests.
     @Entry var launchHealth: LaunchHealthRecorder?
+    /// The frontmost-application monitor, absent in previews and render tests.
+    @Entry var frontmostApplication: FrontmostApplicationMonitor?
 }
 
 /// The Overview notice after KeyFlow started paused for safety.

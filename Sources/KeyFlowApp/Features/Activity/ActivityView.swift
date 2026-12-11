@@ -5,22 +5,18 @@ struct ActivityView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Group {
+        SettingsPage(
+            "Activity",
+            intro: "The latest 100 results are kept in memory and never written to disk."
+        ) {
+            TriggerInspectorSection()
             if model.activities.isEmpty {
-                ContentUnavailableView(
-                    "No Activity Yet",
-                    systemImage: MainSection.activity.systemImage,
-                    description: Text("Shortcuts and gestures you use appear here.")
-                )
-                .navigationTitle("Activity")
+                SettingsSection("Recent") {
+                    SettingsRow("No activity yet", detail: "Shortcuts and gestures you use appear here.")
+                }
             } else {
-                SettingsPage(
-                    "Activity",
-                    intro: "The latest 100 results are kept in memory and never written to disk."
-                ) {
-                    SettingsSection {
-                        ForEach(model.activities) { ActivityRow(record: $0) }
-                    }
+                SettingsSection("Recent") {
+                    ForEach(model.activities) { ActivityRow(record: $0) }
                 }
             }
         }
