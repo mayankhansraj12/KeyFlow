@@ -114,3 +114,24 @@ struct WindowLayoutCalculatorTests {
         #expect(WindowRepeatBehavior.allCases.allSatisfy { !$0.displayName.isEmpty })
     }
 }
+
+@Suite("Recommended window shortcuts")
+struct RecommendedWindowShortcutsTests {
+    @Test("Free keys are added, matching ones are already set, and used keys are left alone")
+    func outcomes() {
+        let entries = RecommendedWindowShortcuts.entries
+        #expect(entries.count == 11)
+        #expect(Set(entries.map(\.keyCode)).count == entries.count)
+        let existingLayout = RecommendedWindowShortcuts.mapping(for: entries[0])
+        let other = Mapping(
+            name: "Open Safari", isEnabled: true,
+            trigger: .init(kind: .keyboard, keyCode: entries[1].keyCode, modifiers: [.control, .option]),
+            action: .init(kind: .launchApplication, value: "com.apple.Safari"))
+        let results = RecommendedWindowShortcuts.outcomes(for: [existingLayout, other])
+        #expect(results[0].outcome == .alreadySet)
+        #expect(results[1].outcome == .conflict("Open Safari"))
+        #expect(results.dropFirst(2).allSatisfy { $0.outcome == .willAdd })
+        #expect(MappingValidator.validate(existingLayout).isEmpty)
+        #expect(existingLayout.name == "Move Window: Left Half")
+    }
+}

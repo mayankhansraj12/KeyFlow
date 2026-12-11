@@ -65,6 +65,10 @@ public enum WindowLayout: String, Codable, CaseIterable, Identifiable, Sendable 
         }
     }
 
+    /// Whether the layout places the window in a fixed region or centres it,
+    /// as opposed to restoring it or moving it to another display.
+    public var placesWindow: Bool { region != nil || self == .center }
+
     /// Halves that change size when the same layout is repeated.
     var cyclesSize: Bool {
         [.leftHalf, .rightHalf, .topHalf, .bottomHalf].contains(self)
