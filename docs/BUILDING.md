@@ -47,7 +47,11 @@ script and property-list linting, and the production metadata audit.
 
 - `./Scripts/test.sh all` runs every test.
 - `./Scripts/test.sh functional` skips the wall-clock budgets (tests whose
-  names start with `performanceBudget`). Sanitizer and coverage runs use it.
+  names start with `performanceBudget`). It runs in two passes: every suite
+  except the SwiftUI render suites (types named `…RenderTests`) in parallel,
+  then the render suites serially, because laying views out on the main
+  thread can starve the timers other tests wait on. `parallel` and `render`
+  run one pass each. Sanitizer and coverage runs use these modes.
 - `./Scripts/test.sh performance` runs only the wall-clock budgets.
 - `./Scripts/validate.sh` runs the functional tests in parallel, then the
   wall-clock budgets serially, so other tests cannot distort their timing.
@@ -78,13 +82,14 @@ without failing the test, while a real regression slows all of them.
 CI enforces two line-coverage floors: **60%** for everything under `Sources/`
 and **87%** for `Sources/KeyFlowCore/`. They are measured as follows:
 
-1. `Scripts/test.sh functional --enable-code-coverage` runs the functional
-   suite with instrumentation. Wall-clock budgets are excluded because
-   instrumentation distorts timing.
+1. `Scripts/test.sh parallel` and then `Scripts/test.sh render`, each with
+   `--enable-code-coverage`, run the functional suite's two passes with
+   instrumentation, and `llvm-profdata merge` combines their profiles.
+   Wall-clock budgets are excluded because instrumentation distorts timing.
 2. Every XCTest bundle under `swift build --show-bin-path` is passed to
    `llvm-cov` (`KeyFlowPackageTests.xctest` on toolchains that produce a
    combined bundle, otherwise every per-target `*Tests.xctest`), together with
-   the merged profile from `swift test --show-codecov-path`.
+   the merged profile of both passes.
 3. `llvm-cov export -summary-only` reports executable-line coverage per file.
    The script sums covered and executable lines over files whose path,
    relative to the repository root, starts with `Sources/` (all targets,
