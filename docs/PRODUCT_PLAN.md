@@ -38,7 +38,7 @@ proprietary presets. It develops its own focused workflows and architecture.
 
 KeyFlow `0.3.0` provides:
 
-- global keyboard chords that open a selected application;
+- global keyboard chords that run an action from the action library;
 - optional suppression of the original keyboard shortcut;
 - conflict-safe three-, four-, and five-finger tap/click features;
 - continuous four- and five-finger volume adjustment;

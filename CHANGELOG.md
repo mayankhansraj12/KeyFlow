@@ -15,11 +15,19 @@ a download until it receives a date.
   screen or sleep the display, open Mission Control or the desktop, start the
   screen saver, mute the microphone, keep the Mac awake, and run shortcuts from
   the Shortcuts app.
+- Backups and Transfer: export chosen settings to a file, preview and merge or
+  replace them on another Mac, and restore, reveal, or remove stored backups.
+- Emergency pause: pressing Escape five times within two seconds pauses every
+  shortcut and gesture (on by default, in General).
+- Safe start: after two launches in a row that didn't finish starting, KeyFlow
+  starts paused and explains why.
+- Diagnostics exports include how often macOS reset the keyboard event tap.
 
 ### Changed
 
 - The configuration moves to schema 25. Earlier versions refuse it instead of
   misreading it.
+- Shortcut rows show what each shortcut does, and **Open Now** is **Run Now**.
 
 ## 0.3.0 — 2026-12-11
 

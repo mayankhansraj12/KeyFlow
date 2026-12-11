@@ -13,6 +13,7 @@ This policy describes KeyFlow 0.2.0. Calibration profiles, saved custom gestures
 - Stored items this version cannot use, such as a gesture or calibration saved by another KeyFlow version, are kept unchanged in the file and stay inactive.
 - If gesture calibration is applied, the configuration stores derived recognition thresholds, algorithm/profile versions, aggregate quality, completed trial kinds, the number of accepted trials, the date, and the macOS major version and build number (`ProductBuildVersion`). It does not store calibration frames or per-contact coordinates.
 - Saved custom gestures store their name, bounded recognition parameters, assigned local action, qualification metadata, and coexistence policy. Historical definitions may retain a legacy safety-tested marker. A saved shape also stores a normalized 32-point centroid-path template, its size/rotation invariance choices, the trackpad's width-to-height ratio when it is not square, and its minimum match score (50–99% for gestures created or edited in 0.2.0); it does not store source examples, individual finger paths, or Test Lab attempts.
+- KeyFlow's user defaults hold a small launch record (whether the last launch finished starting, and how many in a row did not) so it can start paused after repeated failed launches. It contains no settings or input.
 - The Activity view keeps at most 100 execution results in memory and does not persist them.
 - KeyFlow writes lifecycle and error diagnostics to macOS Unified Logging (subsystem `app.keyflow.desktop`). See [What KeyFlow logs](#what-keyflow-logs).
 
@@ -23,11 +24,27 @@ This policy describes KeyFlow 0.2.0. Calibration profiles, saved custom gestures
 - Screen Recording is optional. It renders window thumbnails in the interactive switcher, and it is needed to save an additional screenshot copy when macOS sends screenshots to Clipboard, Preview, Mail, or Messages. Without it, the switcher uses window titles and application icons, and screenshots still work without the extra copy.
 - The first time a screenshot copy needs the folder macOS saves screenshots to (often Desktop) or a folder you chose in Documents, Downloads, or on an external or network volume, macOS may ask you to allow KeyFlow to access that folder. KeyFlow only lists recent screenshot files there and copies the one you just took.
 
-KeyFlow checks once per second whether macOS Secure Input is on, so it can explain why keyboard shortcuts stop working while a password field or Terminal's Secure Keyboard Entry is active. It learns only yes or no, never which app turned it on.
-
 KeyFlow's diagnostics export includes versions, aggregate mapping counts, runtime and permission state, and configuration storage state: the supported and stored schema, the load, save, and recovery outcome (including the name of a preserved file), and the number of stored items this version cannot use. It deliberately excludes mapping names, triggers, action values, typed text, and raw touch data.
 
 The raw multi-finger compatibility provider reads trackpad contact geometry locally. Calibration, gesture creation, optional recognition re-teaching, Live Touch, and the saved-gesture Test Lab use exclusive non-executing routes: they cannot dispatch configured actions while inspecting or recording input. Gesture Studio releases input whenever its window is in the background. Calibration frames are bounded in memory and discarded when the calibration session ends; Studio example buffers are bounded in memory and destroyed when the Studio window closes (switching Studio tabs keeps an unsaved draft in memory until then). Raw contact frames, individual contact coordinates, and recorded examples are never written to disk or transmitted. The direct saved-gesture editor changes only persisted derived parameters and does not inspect touch input. Re-teaching asks for new examples because it cannot recover old raw traces. Only the derived configuration described above is persisted.
+
+## Actions
+
+- Links, files, and folders are handed to macOS to open with their default app. The update check remains KeyFlow's only network request; KeyFlow itself never fetches a link.
+- Press Keys sends only the key combination you recorded, tagged so KeyFlow ignores it.
+- Run Shortcut stores only the shortcut's name and runs it with `/usr/bin/shortcuts`; its output is discarded. Listing your shortcuts in the editor runs `shortcuts list` and keeps the names in memory only.
+- Keep Mac Awake holds a named power assertion until you turn it off or quit KeyFlow.
+- Logs never contain links, paths, keys, or shortcut names; they record only the action kind and an error category.
+
+## Emergency pause and Secure Input
+
+- To detect the emergency pause, KeyFlow keeps the times of your last five Escape presses in memory for two seconds and never stores or logs them.
+- KeyFlow checks once per second whether macOS Secure Input is on; it learns only yes or no, never which app turned it on.
+
+## Export and import
+
+- KeyFlow writes an export only when you ask, to the location you choose, readable only by you. It contains the sections you select (including shortcut names, keys, and action values) and never calibration, the custom screenshot folder, revisions, backups, or stored items this version can't use.
+- Importing reads the chosen file once, keeps no copy, and runs, opens, or resolves nothing in it until you confirm, and even then merged items are added turned off.
 
 ## What KeyFlow logs
 
