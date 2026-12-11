@@ -12,9 +12,19 @@ extension AppModel {
         commitChanges()
     }
 
-    /// Connects the keyboard engine's Escape counter to pausing.
+    /// Connects the keyboard engine's Escape counter to pausing, and lets
+    /// Move Window actions read the current gap and repeat settings.
     func installEmergencyPause() {
         runtime.setEmergencyPauseHandler { [weak self] in self?.handleEmergencyPause() }
+        (actionExecutor as? ActionExecutor)?.windowManagementSettings = { [weak self] in
+            self?.applicationPreferences.windowManagement ?? .default
+        }
+    }
+
+    func setWindowManagement(_ settings: WindowManagementSettings) {
+        guard applicationPreferences.windowManagement != settings else { return }
+        applicationPreferences.windowManagement = settings
+        commitChanges()
     }
 
     func handleEmergencyPause() {

@@ -146,6 +146,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case mediaControl
     case systemControl
     case runShortcut
+    case windowLayout
 
     public var id: String { rawValue }
 
@@ -167,6 +168,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .mediaControl: "Media Control"
         case .systemControl: "System Control"
         case .runShortcut: "Run Shortcut"
+        case .windowLayout: "Move Window"
         }
     }
 
@@ -178,6 +180,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openFile: "File or folder"
         case .mediaControl, .systemControl: "Command"
         case .runShortcut: "Shortcut"
+        case .windowLayout: "Layout"
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             "No configuration required"
@@ -193,6 +196,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .mediaControl: MediaCommand.nextTrack.rawValue
         case .systemControl: SystemCommand.lockScreen.rawValue
         case .runShortcut: "My Shortcut"
+        case .windowLayout: WindowLayout.leftHalf.rawValue
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             ""
@@ -202,7 +206,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     public var requiresValue: Bool {
         switch self {
         case .openURL, .launchApplication, .typeText, .openLink, .openFile, .mediaControl, .systemControl,
-            .runShortcut:
+            .runShortcut, .windowLayout:
             true
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
