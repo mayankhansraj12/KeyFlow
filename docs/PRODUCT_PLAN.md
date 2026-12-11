@@ -1,8 +1,8 @@
 # KeyFlow product direction
 
 Updated: 2026-12-11
-Latest published release: `0.2.0` (`9`)
-Source version: `0.3.0` (`10`), unreleased
+Latest published release: `0.3.0` (`10`)
+Source version: `0.3.0` (`10`), released
 Distribution target: signed direct download with in-app updates for macOS 15 or later
 
 This document describes the product principles behind the shipped code. It is
@@ -36,7 +36,7 @@ proprietary presets. It develops its own focused workflows and architecture.
 
 ## Latest published release
 
-KeyFlow `0.2.0` provides:
+KeyFlow `0.3.0` provides:
 
 - global keyboard chords that open a selected application;
 - optional suppression of the original keyboard shortcut;
@@ -52,7 +52,9 @@ KeyFlow `0.2.0` provides:
 - privacy-redacted diagnostics and bounded in-memory activity;
 - Gesture Studio custom gestures, Live Touch, and a non-executing Test Lab;
 - Quick and Full trackpad calibration;
-- signed, verified in-app updates from GitHub Releases.
+- signed, verified in-app updates from GitHub Releases;
+- a sidebar main window with an Overview page and a first-run welcome guide;
+- a notice when another app's Secure Input hides key presses from shortcuts.
 
 The exact supported behavior and limitations are maintained in
 [Features](FEATURES.md) and [Implementation status](IMPLEMENTATION_STATUS.md).

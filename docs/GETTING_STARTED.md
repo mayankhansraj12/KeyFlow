@@ -12,8 +12,8 @@ optional Screen Recording permission.
 
 1. Download the DMG from
    [the latest published release](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
-   (currently KeyFlow 0.2.0, also available directly as
-   [KeyFlow-0.2.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.2.0/KeyFlow-0.2.0.dmg)).
+   (currently KeyFlow 0.3.0, also available directly as
+   [KeyFlow-0.3.0.dmg](https://github.com/mayankhansraj12/KeyFlow/releases/download/v0.3.0/KeyFlow-0.3.0.dmg)).
 2. Open the DMG.
 3. Drag **KeyFlow** into **Applications**.
 4. Eject the KeyFlow installer.
@@ -94,9 +94,8 @@ The interactive four-finger window switcher is turned on and customized
 separately in **Window Switcher**. **Restore Defaults** in its toolbar resets
 its layout and appearance after you confirm.
 
-Gesture Studio, custom gestures, and trackpad calibration are new in KeyFlow
-0.2.0, which is not yet published. They are available only when you
-[build from source](BUILDING.md); see the [feature guide](FEATURES.md).
+Gesture Studio, custom gestures, and trackpad calibration arrived in KeyFlow
+0.2.0; see the [feature guide](FEATURES.md).
 
 ## Safety and recovery
 

@@ -1,12 +1,12 @@
 # Implementation Status
 
 Updated: 2026-12-11
-Source version: `0.3.0` (`10`), unreleased
-Latest published release: `0.2.0`
+Source version: `0.3.0` (`10`), released
+Latest published release: `0.3.0`
 
 This document describes the source tree. Gesture Studio, custom gestures,
 trackpad calibration, in-app updates, and configuration schemas 21–24 are new
-in 0.2.0. The 0.3.0 source tree redesigns the interface around a shared design
+in 0.2.0. KeyFlow 0.3.0 redesigns the interface around a shared design
 system without changing configuration or recognition; see the
 [changelog](../CHANGELOG.md).
 

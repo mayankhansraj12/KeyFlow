@@ -6,7 +6,7 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
-## Unreleased — 0.3.0
+## 0.3.0 — 2026-12-11
 
 ### Changed
 
