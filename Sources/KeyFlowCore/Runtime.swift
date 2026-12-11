@@ -46,6 +46,8 @@ public struct RuntimeSnapshot: Sendable {
     public let revision: Int
     public let keyboardMappings: [Mapping]
     public let keyboardIndex: KeyboardTriggerIndex
+    /// Apps named by rule conditions or the suspended list, as integers.
+    public let applications: ApplicationContextTable
     /// Whether five Escapes within two seconds pause KeyFlow.
     public let emergencyPauseEnabled: Bool
     public let gestureMappings: [TriggerKind: [Mapping]]
@@ -68,7 +70,11 @@ public struct RuntimeSnapshot: Sendable {
                 && !conflictIDs.contains($0.id)
                 && $0.trigger.kind == .keyboard
         }
-        keyboardIndex = KeyboardTriggerIndex(mappings: keyboardMappings)
+        applications = ApplicationContextTable(
+            conditions: keyboardMappings.map(\.applicationCondition),
+            suspendedApplications: configuration.applicationPreferences.suspendedApplications
+        )
+        keyboardIndex = KeyboardTriggerIndex(mappings: keyboardMappings, applications: applications)
         emergencyPauseEnabled = configuration.applicationPreferences.emergencyPauseEnabled
 
         let gestureMappings = RuntimeSnapshot.builtInGestureMappings(from: configuration.gestureSettings)

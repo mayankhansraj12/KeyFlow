@@ -18,6 +18,8 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
     case invalidLink
     case invalidFilePath
     case invalidCommand
+    case missingConditionApplications
+    case tooManyConditionApplications
 
     public var errorDescription: String? {
         switch self {
@@ -45,6 +47,8 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
             "Enter a complete link such as https://example.com. File and JavaScript links aren't allowed."
         case .invalidFilePath: "Choose a file or folder to open."
         case .invalidCommand: "Choose a command."
+        case .missingConditionApplications: "Choose at least one app, or let the shortcut work everywhere."
+        case .tooManyConditionApplications: "Choose at most 32 apps for one shortcut."
         }
     }
 }
@@ -81,6 +85,14 @@ public enum MappingValidator {
         }
         if mapping.trigger.kind == .fourFingerHorizontalSwipe, mapping.action.kind != .windowSwitcher {
             errors.append(.horizontalSwipeRequiresWindowSwitcher)
+        }
+        if let condition = mapping.applicationCondition {
+            let identifiers = condition.bundleIdentifiers.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            if identifiers.isEmpty {
+                errors.append(.missingConditionApplications)
+            } else if identifiers.count > ApplicationCondition.maximumApplications {
+                errors.append(.tooManyConditionApplications)
+            }
         }
         if mapping.trigger.kind.isLegacyTrackpadGesture {
             errors.append(.unsupportedTrackpadGesture)
@@ -128,17 +140,18 @@ public enum MappingCollectionValidator {
         let candidates = mappings.filter {
             $0.isEnabled && MappingValidator.validate($0).isEmpty
         }
-        var firstMappingByTrigger: [TriggerDefinition: UUID] = [:]
+        var mappingsByTrigger: [TriggerDefinition: [Mapping]] = [:]
         var conflicts: Set<UUID> = []
 
+        // Same keys conflict only when the apps they apply in overlap.
         for mapping in candidates {
             let trigger = normalized(mapping.trigger)
-            if let firstID = firstMappingByTrigger[trigger] {
-                conflicts.insert(firstID)
+            for earlier in mappingsByTrigger[trigger, default: []]
+            where ApplicationCondition.domainsOverlap(earlier.applicationCondition, mapping.applicationCondition) {
+                conflicts.insert(earlier.id)
                 conflicts.insert(mapping.id)
-            } else {
-                firstMappingByTrigger[trigger] = mapping.id
             }
+            mappingsByTrigger[trigger, default: []].append(mapping)
         }
         return conflicts
     }

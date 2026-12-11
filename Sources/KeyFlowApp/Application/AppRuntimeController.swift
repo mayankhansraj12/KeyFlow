@@ -34,12 +34,15 @@ protocol RuntimeControlling: InputRecoveryControlling {
     func setEmergencyPauseHandler(_ handler: @escaping @MainActor () -> Void)
     /// Times macOS disabled the keyboard event tap this session.
     var keyboardTapResetCount: Int { get }
+    /// Tells the runtime which app is frontmost, for per-app rules and suspension.
+    func setFrontmostApplication(_ bundleIdentifier: String?)
 }
 
 extension RuntimeControlling {
     func resetTransientInput() {}
     func setEmergencyPauseHandler(_: @escaping @MainActor () -> Void) {}
     var keyboardTapResetCount: Int { 0 }
+    func setFrontmostApplication(_: String?) {}
 }
 
 @MainActor
@@ -180,6 +183,7 @@ final class AppRuntimeController: RuntimeControlling {
         gestureMonitor.updateVolumePreferences(snapshot.volumePreferences)
         gestureMonitor.updateRecognitionThresholds(snapshot.gestureRecognitionThresholds)
         keyboardEngine.update(snapshot: snapshot)
+        gestureMonitor.setPaused(paused || keyboardEngine.isSuspendedHere)
     }
 
     func resetTransientInput() {
@@ -201,7 +205,7 @@ final class AppRuntimeController: RuntimeControlling {
             cancelActiveContinuousGestures()
         }
         keyboardEngine.setPaused(paused)
-        gestureMonitor.setPaused(paused)
+        gestureMonitor.setPaused(paused || keyboardEngine.isSuspendedHere)
     }
 
     func receiveGesture(_ kind: TriggerKind) {

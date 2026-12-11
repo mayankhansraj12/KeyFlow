@@ -51,6 +51,12 @@ struct ShortcutEditorRows: View {
                 .frame(width: KFLayout.menuControlWidth)
             }
             Divider()
+            VStack(spacing: 0) {
+                ApplicationConditionRow(condition: mapping.applicationCondition) { condition in
+                    model.updateMapping(id: mapping.id) { $0.applicationCondition = condition }
+                }
+            }
+            Divider()
             SettingsToggleRow(
                 title: "Reserve for KeyFlow",
                 detail: "The active app does not also receive this shortcut.",

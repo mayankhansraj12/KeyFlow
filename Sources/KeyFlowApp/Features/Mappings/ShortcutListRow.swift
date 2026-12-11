@@ -44,7 +44,12 @@ struct ShortcutListRow: View {
                             .font(.kfRowTitle)
                             .foregroundStyle(actionSummary.isIncomplete ? Color.secondary : Color.primary)
                             .lineLimit(1)
-                        StatusBadge(status.badgeText, tone: status.tone)
+                        HStack(spacing: KFSpacing.xs) {
+                            StatusBadge(status.badgeText, tone: status.tone)
+                            if let apps = ApplicationConditionPresentation.label(for: mapping.applicationCondition) {
+                                StatusBadge(apps, tone: .info)
+                            }
+                        }
                     }
                     Spacer(minLength: KFSpacing.m)
                     if let keys = ShortcutPresentation.shortcutText(for: mapping) {
