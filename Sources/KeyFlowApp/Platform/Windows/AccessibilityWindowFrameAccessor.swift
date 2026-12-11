@@ -42,10 +42,11 @@ struct AccessibilityWindowFrameAccessor: WindowFrameAccessing {
         AXUIElementSetMessagingTimeout(application, AccessibilitySnapshotReader.messagingTimeout)
         // Some apps animate every frame change while this is on; turn it off
         // for the move and always put it back.
-        let enhanced = bool(application, Self.enhancedUserInterface as CFString) ?? false
-        if enhanced { AXUIElementSetAttributeValue(application, Self.enhancedUserInterface as CFString, kCFBooleanFalse) }
+        let attribute = Self.enhancedUserInterface as CFString
+        let enhanced = bool(application, attribute) ?? false
+        if enhanced { AXUIElementSetAttributeValue(application, attribute, kCFBooleanFalse) }
         defer {
-            if enhanced { AXUIElementSetAttributeValue(application, Self.enhancedUserInterface as CFString, kCFBooleanTrue) }
+            if enhanced { AXUIElementSetAttributeValue(application, attribute, kCFBooleanTrue) }
         }
         // Size, position, size: shrinking first lets the move succeed near a
         // screen edge, and the second size applies once the window has moved.
