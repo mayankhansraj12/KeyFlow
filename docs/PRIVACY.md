@@ -36,6 +36,11 @@ The raw multi-finger compatibility provider reads trackpad contact geometry loca
 - Keep Mac Awake holds a named power assertion until you turn it off or quit KeyFlow.
 - Logs never contain links, paths, keys, or shortcut names; they record only the action kind and an error category.
 
+## Sequences, Insert Text, and links
+
+- Insert Text types through key events, never the clipboard, and its text never appears in logs or Activity. It stops while Secure Input is on.
+- `keyflow://` links do nothing unless you turn them on, and then run only sequences you marked. A link carries no data, and KeyFlow doesn't record which app opened it.
+
 ## Apps in front and window layouts
 
 - KeyFlow notices which app is in front, through a macOS notification that needs no permission, only to choose which shortcuts apply and whether to pause. The app's identifier stays in memory and is never logged or stored, except for apps you list yourself.

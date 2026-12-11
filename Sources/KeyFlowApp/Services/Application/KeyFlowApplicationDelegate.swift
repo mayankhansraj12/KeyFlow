@@ -17,6 +17,8 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     let launchHealth: LaunchHealthRecorder
     /// Tells the runtime which app is frontmost, for per-app rules.
     let frontmostApplication = FrontmostApplicationMonitor()
+    /// Routes opt-in keyflow:// links to sequences.
+    let externalTriggers = ExternalTriggerRouter()
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -98,6 +100,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 model.engineStatus == .running
             }
             model.installEmergencyPause()
+            model.installAutomation()
             let runtime = model.runtime
             frontmostApplication.onChange = { runtime.setFrontmostApplication($0) }
             frontmostApplication.start()
@@ -121,6 +124,13 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
             softwareUpdatePresenter = presenter
         }
         softwareUpdate.start()
+    }
+
+    func application(_: NSApplication, open urls: [URL]) {
+        guard !isDuplicateInstance else { return }
+        Task {
+            for url in urls { await externalTriggers.handle(url, model: model) }
+        }
     }
 
     func applicationWillTerminate(_: Notification) {

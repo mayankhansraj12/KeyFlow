@@ -18,6 +18,18 @@ function cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# Hosted runners sometimes report a new disk image as busy; retry briefly and
+# say which attempt failed instead of exiting silently.
+function with_retries() {
+    local attempt
+    for attempt in 1 2 3; do
+        "$@" && return 0
+        print -u2 "Attempt $attempt failed: $1 $2"
+        sleep $(( attempt * 5 ))
+    done
+    return 1
+}
+
 "$ROOT/Scripts/verify-app.sh" "$APP_DIR"
 lipo "$APP_DIR/Contents/MacOS/KeyFlowApp" -verify_arch arm64 x86_64
 
@@ -28,8 +40,8 @@ ditto -x -k "$ARCHIVE" "$WORK_DIR/archive"
 
 ditto "$APP_DIR" "$WORK_DIR/staging/KeyFlow.app"
 ln -s /Applications "$WORK_DIR/staging/Applications"
-hdiutil create -volname "KeyFlow Local Qualification" -srcfolder "$WORK_DIR/staging" -format UDZO -ov "$DMG" -quiet
-hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$MOUNT_POINT" -quiet
+with_retries hdiutil create -volname "KeyFlow Local Qualification" -srcfolder "$WORK_DIR/staging" -format UDZO -ov "$DMG" -quiet
+with_retries hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$MOUNT_POINT" -quiet
 MOUNTED=1
 "$ROOT/Scripts/verify-app.sh" "$MOUNT_POINT/KeyFlow.app"
 

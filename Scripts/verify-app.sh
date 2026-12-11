@@ -29,6 +29,8 @@ SCREEN_CAPTURE_DESCRIPTION="$(/usr/libexec/PlistBuddy -c 'Print :NSScreenCapture
     exit 1
 }
 
+URL_SCHEME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$CONTENTS/Info.plist" 2>/dev/null || true)"
+[[ "$URL_SCHEME" == "keyflow" ]] || { print -u2 "The keyflow URL scheme is not registered"; exit 1; }
 PRIVACY_POLICY_URL="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowPrivacyPolicyURL' "$CONTENTS/Info.plist")"
 SUPPORT_URL="$(/usr/libexec/PlistBuddy -c 'Print :KeyFlowSupportURL' "$CONTENTS/Info.plist")"
 [[ "$PRIVACY_POLICY_URL" == https://* && "$SUPPORT_URL" == https://* ]] || {

@@ -59,19 +59,23 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
     public var windowManagement: WindowManagementSettings
     /// Bundle identifiers of apps where KeyFlow pauses itself (schema 26).
     public var suspendedApplications: [String]
+    /// Named sequences and the keyflow:// link switch (schema 27).
+    public var automation: AutomationSettings
 
     public init(
         hideFromDock: Bool = false,
         menuBarIconStyle: MenuBarIconStyle = .touch,
         emergencyPauseEnabled: Bool = true,
         windowManagement: WindowManagementSettings = .default,
-        suspendedApplications: [String] = []
+        suspendedApplications: [String] = [],
+        automation: AutomationSettings = .default
     ) {
         self.hideFromDock = hideFromDock
         self.menuBarIconStyle = menuBarIconStyle
         self.emergencyPauseEnabled = emergencyPauseEnabled
         self.windowManagement = windowManagement
         self.suspendedApplications = suspendedApplications
+        self.automation = automation
     }
 
     public static let `default` = ApplicationPreferences()
@@ -82,6 +86,7 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         case emergencyPauseEnabled
         case windowManagement
         case suspendedApplications
+        case automation
     }
 
     public init(from decoder: any Decoder) throws {
@@ -97,5 +102,6 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         suspendedApplications = Array(
             ((try? container.decodeIfPresent([String].self, forKey: .suspendedApplications)) ?? nil ?? [])
                 .prefix(ApplicationContextTable.maximumSuspendedApplications))
+        automation = (try? container.decodeIfPresent(AutomationSettings.self, forKey: .automation)) ?? nil ?? .default
     }
 }

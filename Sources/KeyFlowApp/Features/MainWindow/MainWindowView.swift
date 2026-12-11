@@ -30,6 +30,7 @@ struct MainWindowView: View {
         }
         .frame(minWidth: 860, minHeight: 560)
         .environment(\.keyFlowNavigate, KeyFlowNavigateAction { [navigator] in navigator.show($0) })
+        .environment(\.availableSequences, model.applicationPreferences.automation.sequences)
         .textSelection(.disabled)
         .onAppear(perform: evaluateOnboarding)
         .onChange(of: model.configurationStatus) { _, _ in evaluateOnboarding() }
@@ -70,6 +71,7 @@ struct MainWindowView: View {
             case .overview: OverviewView()
             case .shortcuts: MappingsView()
             case .windowLayouts: WindowLayoutsView()
+            case .sequences: SequencesView()
             case .gestures: GestureSettingsView()
             case .soundBar: SoundBarSettingsView()
             case .windowSwitcher: WindowSwitcherSettingsView()

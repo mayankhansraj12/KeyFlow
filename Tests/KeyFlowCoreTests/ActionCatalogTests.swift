@@ -20,9 +20,10 @@ struct ActionCatalogTests {
         #expect(ActionCatalog.descriptors.count == ActionKind.allCases.count)
         #expect(
             ActionCatalog.actions(for: .keyboard) == [
-                .launchApplication, .openFile, .openLink, .sendKeystroke, .windowLayout, .playPause, .mediaControl,
+                .launchApplication, .openFile, .openLink, .sendKeystroke, .insertText, .windowLayout, .playPause,
+                .mediaControl,
                 .toggleMute,
-                .systemControl, .captureScreenshot, .captureSelectionScreenshot, .runShortcut,
+                .systemControl, .captureScreenshot, .captureSelectionScreenshot, .runShortcut, .runSequence,
             ]
         )
         #expect(ActionCatalog.actions(for: .continuousGesture) == [.volumeUp, .volumeDown])

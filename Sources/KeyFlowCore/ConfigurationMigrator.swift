@@ -214,6 +214,11 @@ public enum ConfigurationMigrator {
             // per-app conditions on shortcuts, and apps where KeyFlow pauses.
             // Absent fields mean no gap, cycling sizes, everywhere, and none.
             migrated.schemaVersion = 26
+        case 26:
+            // Schema 27 adds named action sequences, the Run Sequence and
+            // Insert Text actions, and the opt-in keyflow:// link switch,
+            // which is off when absent.
+            migrated.schemaVersion = 27
         default:
             throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }
@@ -267,7 +272,8 @@ public enum ConfigurationMigrator {
         case .captureScreenshot: .screenshot
         case .captureSelectionScreenshot: .customScreenshot
         case .openURL, .launchApplication, .typeText, .volumeUp, .volumeDown, .windowSwitcher, .sendKeystroke,
-            .openLink, .openFile, .mediaControl, .systemControl, .runShortcut, .windowLayout:
+            .openLink, .openFile, .mediaControl, .systemControl, .runShortcut, .windowLayout, .runSequence,
+            .insertText:
             nil
         }
     }

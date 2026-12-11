@@ -5,6 +5,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     case overview
     case shortcuts
     case windowLayouts
+    case sequences
     case gestures
     case soundBar
     case windowSwitcher
@@ -31,6 +32,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .overview: "Overview"
         case .shortcuts: "Shortcuts"
         case .windowLayouts: "Window Layouts"
+        case .sequences: "Sequences"
         case .gestures: "Gestures"
         case .soundBar: "Sound Bar"
         case .windowSwitcher: "Window Switcher"
@@ -50,6 +52,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .overview: "square.grid.2x2"
         case .shortcuts: "keyboard"
         case .windowLayouts: "rectangle.split.2x1"
+        case .sequences: "list.number"
         case .gestures: "hand.tap"
         case .soundBar: "speaker.wave.2"
         case .windowSwitcher: "rectangle.3.group"
@@ -67,7 +70,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     var group: Group {
         switch self {
         case .overview: .none
-        case .shortcuts, .windowLayouts: .keyboard
+        case .shortcuts, .windowLayouts, .sequences: .keyboard
         case .gestures, .soundBar, .windowSwitcher, .customGestures, .calibration: .trackpad
         case .general, .permissions, .configuration, .activity, .updates, .about: .keyFlow
         }
@@ -83,7 +86,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// read-only, so no edit is silently discarded.
     var requiresEditableConfiguration: Bool {
         switch self {
-        case .shortcuts, .windowLayouts, .gestures, .soundBar, .windowSwitcher: true
+        case .shortcuts, .windowLayouts, .sequences, .gestures, .soundBar, .windowSwitcher: true
         default: false
         }
     }

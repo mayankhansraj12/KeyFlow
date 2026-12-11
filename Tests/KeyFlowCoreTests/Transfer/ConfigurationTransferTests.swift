@@ -187,6 +187,28 @@ struct ConfigurationTransferTests {
     }
 }
 
+@Suite("Importing sequences")
+struct SequenceImportTests {
+    @Test("Replacing preferences imports sequences without link access")
+    func importsNeverGrantLinks() throws {
+        var exported = KeyFlowConfiguration()
+        exported.applicationPreferences.automation = AutomationSettings(
+            sequences: [
+                ActionSequence(
+                    name: "Remote", steps: [ActionStep(action: .init(kind: .playPause, value: ""))],
+                    allowsExternalTrigger: true)
+            ],
+            externalTriggersEnabled: true
+        )
+        let data = try ConfigurationExporter.export(exported, sections: [.applicationPreferences], appVersion: "0.6.0")
+        let plan = try ConfigurationImportPlanner.plan(data, current: .init())
+        let replaced = ConfigurationImportPlanner.apply(plan, to: .init(), mode: .replace)
+        #expect(replaced.applicationPreferences.automation.sequences.map(\.name) == ["Remote"])
+        #expect(!replaced.applicationPreferences.automation.externalTriggersEnabled)
+        #expect(replaced.applicationPreferences.automation.sequences.allSatisfy { !$0.allowsExternalTrigger })
+    }
+}
+
 @Suite("Configuration archives")
 struct ConfigurationArchiveTests {
     @Test("Backups and set-aside files are listed, restored, and only set-aside files can be trashed")

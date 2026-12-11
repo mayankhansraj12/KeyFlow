@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import KeyFlowCore
 
@@ -39,6 +40,8 @@ struct ActionPerformers {
     var systemCommands: any SystemCommandPerforming
     var keepAwake: SystemKeepAwakeController
     var windowLayouts = WindowLayoutPerformer()
+    var text: any TextInserting
+    var sequences = SequenceRunner()
 
     static func system(syntheticMarker: Int64) -> ActionPerformers {
         let keystrokes = SystemKeystrokePoster(syntheticMarker: syntheticMarker)
@@ -54,7 +57,8 @@ struct ActionPerformers {
                 microphone: SystemMicrophoneMuteController(),
                 keepAwake: keepAwake
             ),
-            keepAwake: keepAwake
+            keepAwake: keepAwake,
+            text: SystemTextInserter(syntheticMarker: syntheticMarker)
         )
     }
 }
@@ -73,6 +77,17 @@ final class ActionExecutor: ActionExecuting {
     var keepAwake: SystemKeepAwakeController { performers.keepAwake }
     /// Gap and repeat settings for Move Window, read when a layout runs.
     var windowManagementSettings: @MainActor () -> WindowManagementSettings = { .default }
+    /// Keeps the model's pause observation alive for as long as the executor.
+    var pauseObservation: AnyCancellable?
+    /// Looks up a sequence by identifier when a Run Sequence action runs.
+    var sequenceLookup: @MainActor (UUID) -> ActionSequence? = { _ in nil }
+
+    /// Stops every running sequence, for pause, sleep, and quit.
+    func cancelRunningSequences() {
+        performers.sequences.cancelAll()
+    }
+
+    var runningSequenceCount: Int { performers.sequences.runningCount }
 
     init(
         syntheticMarker: Int64,
@@ -173,6 +188,22 @@ final class ActionExecutor: ActionExecuting {
             let name = action.value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { throw ActionExecutionError.invalidArgument }
             try await exclusively("shortcut:\(name)") { try await performers.shortcuts.run(named: name) }
+
+        case .insertText:
+            guard !action.value.isEmpty else { throw ActionExecutionError.invalidArgument }
+            try await performers.text.insert(action.value)
+
+        case .runSequence:
+            guard let id = UUID(uuidString: action.value) else { throw ActionExecutionError.invalidArgument }
+            guard let sequence = sequenceLookup(id), ActionSequenceValidator.validate(sequence).isEmpty else {
+                throw SequenceRunner.RunError.missingSequence
+            }
+            try await performers.sequences.run(sequence) { [weak self] step in
+                guard ActionCatalog.allows(step.kind, in: .sequenceStep) else {
+                    throw ActionExecutionError.invalidArgument
+                }
+                try await self?.execute(step)
+            }
 
         case .windowLayout:
             guard let layout = WindowLayout(rawValue: action.value) else {

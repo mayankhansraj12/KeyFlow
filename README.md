@@ -50,8 +50,8 @@ AppKit, Quartz, Accessibility, Core Audio, and ScreenCaptureKit, runs entirely
 on your Mac, and updates itself from signed GitHub releases.
 
 > [!IMPORTANT]
-> Latest published release: KeyFlow `0.5.0`.
-> This source tree: KeyFlow `0.5.0` (released). Raw multi-finger gestures use
+> Latest published release: KeyFlow `0.6.0`.
+> This source tree: KeyFlow `0.6.0` (released). Raw multi-finger gestures use
 > an isolated compatibility layer built on an undocumented macOS framework and
 > remain experimental.
 
@@ -72,6 +72,7 @@ on your Mac, and updates itself from signed GitHub releases.
 | | Feature | What it does |
 |---|---|---|
 | ⌨️ | **Keyboard shortcuts** *(action library new in 0.4.0)* | Record a global keyboard chord and choose what it does: open an app, file, or link, press other keys, control media and brightness, lock the screen, run a shortcut, and more. |
+| 🔁 | **Sequences and links** *(new in 0.6.0)* | Run several actions in order from one shortcut, insert text, and let Shortcuts or Stream Deck run allowed sequences through opt-in keyflow:// links. |
 | 🪟 | **Window layouts** *(new in 0.5.0)* | Snap the focused window to halves, thirds, and quarters, maximize, center, restore, or move it to another display, with recommended ⌃⌥ shortcuts. |
 | 🎯 | **Per-app shortcuts** *(new in 0.5.0)* | Limit a shortcut to some apps or exclude apps, pause KeyFlow in games or remote desktops, and see why a shortcut didn't run. |
 | 💾 | **Backups and transfer** *(new in 0.4.0)* | Export settings to a file, preview and merge them on another Mac, and restore earlier backups. |

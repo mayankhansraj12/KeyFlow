@@ -1,7 +1,7 @@
 # Feature guide
 
-This guide describes KeyFlow `0.5.0` (released), the version this source tree
-builds. Latest published release: `0.5.0`. Sections marked *New in 0.2.0* were
+This guide describes KeyFlow `0.6.0` (released), the version this source tree
+builds. Latest published release: `0.6.0`. Sections marked *New in 0.2.0* were
 not part of 0.1.7; the [changelog](../CHANGELOG.md) lists what changed.
 
 KeyFlow focuses on a polished set of keyboard, audio, screenshot, and
@@ -17,7 +17,7 @@ KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
-Keyboard, with Window Layouts; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
+Keyboard, with Window Layouts and Sequences; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
 Permissions, Backups and Transfer, Activity, Updates, and About under KeyFlow. **General** holds launch at
 login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
@@ -84,6 +84,29 @@ machine, or a remote desktop.
 **Why Didn't My Shortcut Run?** in Activity records a shortcut and lists, step
 by step, what would stop it or which shortcut would run in the last app you
 used. Nothing is stored.
+
+## Sequences and Insert Text
+
+*New in 0.6.0.* The **Sequences** page (under Keyboard) holds named lists of up
+to 16 actions, each with an optional wait of up to 10 seconds (30 seconds in
+total). A shortcut or custom gesture runs one with **Run Sequence**; a sequence
+can't run another sequence. If it's triggered again while running, it either
+ignores the repeat or starts over. At most four sequences run at once, each for
+up to a minute; the first step that fails stops the run, and pausing KeyFlow
+stops every sequence. **Run Now** tests one.
+
+**Insert Text** types up to 2,000 characters as if from the keyboard, in any
+shortcut, gesture, or sequence. It never uses the clipboard and stops if
+another app's Secure Input turns on.
+
+### Links from other apps
+
+**Allow keyflow:// links** (off by default) lets Shortcuts, Stream Deck, shell
+scripts, and web pages open `keyflow://run/<id>` to run a sequence you marked
+**Allow links**, or `keyflow://pause` and `keyflow://resume`. Links carry no
+text, links, or keys; at most five are accepted per second; and `resume` lifts
+only a pause a link set. The editor shows each sequence's link, and warns when
+a sequence that links may run types text or presses keys.
 
 ## Window layouts
 

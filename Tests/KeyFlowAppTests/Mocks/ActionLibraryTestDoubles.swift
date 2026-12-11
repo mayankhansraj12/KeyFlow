@@ -115,3 +115,14 @@ final class ScriptedProcessRunner: ProcessRunning, @unchecked Sendable {
         return result
     }
 }
+
+@MainActor
+final class RecordingTextInserter: TextInserting {
+    var inserted: [String] = []
+    var failure: InsertTextError?
+
+    func insert(_ text: String) async throws {
+        if let failure { throw failure }
+        inserted.append(text)
+    }
+}

@@ -147,6 +147,8 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case systemControl
     case runShortcut
     case windowLayout
+    case runSequence
+    case insertText
 
     public var id: String { rawValue }
 
@@ -169,6 +171,8 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .systemControl: "System Control"
         case .runShortcut: "Run Shortcut"
         case .windowLayout: "Move Window"
+        case .runSequence: "Run Sequence"
+        case .insertText: "Insert Text"
         }
     }
 
@@ -181,6 +185,8 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .mediaControl, .systemControl: "Command"
         case .runShortcut: "Shortcut"
         case .windowLayout: "Layout"
+        case .runSequence: "Sequence"
+        case .insertText: "Text"
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             "No configuration required"
@@ -197,6 +203,8 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .systemControl: SystemCommand.lockScreen.rawValue
         case .runShortcut: "My Shortcut"
         case .windowLayout: WindowLayout.leftHalf.rawValue
+        case .runSequence: ""
+        case .insertText: "Kind regards,"
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:
             ""
@@ -206,7 +214,7 @@ public enum ActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
     public var requiresValue: Bool {
         switch self {
         case .openURL, .launchApplication, .typeText, .openLink, .openFile, .mediaControl, .systemControl,
-            .runShortcut, .windowLayout:
+            .runShortcut, .windowLayout, .runSequence, .insertText:
             true
         case .sendKeystroke, .volumeUp, .volumeDown, .toggleMute, .playPause, .captureScreenshot,
             .captureSelectionScreenshot, .windowSwitcher:

@@ -1,8 +1,8 @@
 # KeyFlow product direction
 
 Updated: 2026-12-11
-Latest published release: `0.5.0` (`12`)
-Source version: `0.5.0` (`12`), released
+Latest published release: `0.6.0` (`13`)
+Source version: `0.6.0` (`13`), released
 Distribution target: signed direct download with in-app updates for macOS 15 or later
 
 This document describes the product principles behind the shipped code. It is
@@ -36,7 +36,7 @@ proprietary presets. It develops its own focused workflows and architecture.
 
 ## Latest published release
 
-KeyFlow `0.5.0` provides:
+KeyFlow `0.6.0` provides:
 
 - global keyboard chords that run an action from the action library;
 - optional suppression of the original keyboard shortcut;
@@ -58,7 +58,8 @@ KeyFlow `0.5.0` provides:
 - an action library for shortcuts and custom gestures, an emergency pause, and
   Backups and Transfer;
 - window layouts, per-app shortcuts, pausing in chosen apps, and the Trigger
-  Inspector.
+  Inspector;
+- sequences, Insert Text, and opt-in keyflow:// links.
 
 The exact supported behavior and limitations are maintained in
 [Features](FEATURES.md) and [Implementation status](IMPLEMENTATION_STATUS.md).
