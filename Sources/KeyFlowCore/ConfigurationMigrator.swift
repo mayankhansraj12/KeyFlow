@@ -202,6 +202,13 @@ public enum ConfigurationMigrator {
             // so each free-form gesture can persist an explicit 1–100% match
             // requirement. Existing learned tolerances remain unchanged.
             migrated.schemaVersion = 24
+        case 24:
+            // Schema 25 adds the action library: Press Keys with an optional
+            // stored `keyStroke`, Open Link, Open File or Folder, Media and
+            // System Control, and Run Shortcut, plus the emergency pause
+            // preference. Every new field decodes optionally, so nothing is
+            // rewritten; older builds refuse the file instead of misreading it.
+            migrated.schemaVersion = 25
         default:
             throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }
@@ -254,7 +261,9 @@ public enum ConfigurationMigrator {
         case .playPause: .playPause
         case .captureScreenshot: .screenshot
         case .captureSelectionScreenshot: .customScreenshot
-        case .openURL, .launchApplication, .typeText, .volumeUp, .volumeDown, .windowSwitcher: nil
+        case .openURL, .launchApplication, .typeText, .volumeUp, .volumeDown, .windowSwitcher, .sendKeystroke,
+            .openLink, .openFile, .mediaControl, .systemControl, .runShortcut:
+            nil
         }
     }
 }

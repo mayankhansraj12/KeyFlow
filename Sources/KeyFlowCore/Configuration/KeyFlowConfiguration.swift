@@ -1,7 +1,7 @@
 import Foundation
 
 public struct KeyFlowConfiguration: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 24
+    public static let currentSchemaVersion = 25
 
     public var schemaVersion: Int
     public var revision: Int

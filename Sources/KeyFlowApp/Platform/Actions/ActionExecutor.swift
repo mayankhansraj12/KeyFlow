@@ -29,25 +29,62 @@ extension ActionExecuting {
     func previewVolumeHUD() {}
 }
 
+/// The performers behind the action library, each behind a protocol so tests
+/// can replace it.
+@MainActor
+struct ActionPerformers {
+    var keystrokes: any KeystrokePosting
+    var opener: any ResourceOpening
+    var shortcuts: any ShortcutsRunning
+    var systemCommands: any SystemCommandPerforming
+    var keepAwake: SystemKeepAwakeController
+
+    static func system(syntheticMarker: Int64) -> ActionPerformers {
+        let keystrokes = SystemKeystrokePoster(syntheticMarker: syntheticMarker)
+        let opener = SystemResourceOpener()
+        let keepAwake = SystemKeepAwakeController()
+        return ActionPerformers(
+            keystrokes: keystrokes,
+            opener: opener,
+            shortcuts: SystemShortcutsRunner(),
+            systemCommands: SystemCommandPerformer(
+                keystrokes: keystrokes,
+                opener: opener,
+                microphone: SystemMicrophoneMuteController(),
+                keepAwake: keepAwake
+            ),
+            keepAwake: keepAwake
+        )
+    }
+}
+
 @MainActor
 final class ActionExecutor: ActionExecuting {
     private let audioController: any AudioControlling
     private let mediaKeyController: any MediaKeyControlling
     private let volumeHUD: any VolumeHUDControlling
     private let screenshots: ScreenshotActionExecutor
+    private let performers: ActionPerformers
+    /// Launches, opens, and shortcuts ignore a repeat while the first is running.
+    private var running: Set<String> = []
+
+    /// Kept awake by the Keep Mac Awake system control; shown on Overview.
+    var keepAwake: SystemKeepAwakeController { performers.keepAwake }
 
     init(
         syntheticMarker: Int64,
         audioController: (any AudioControlling)? = nil,
         mediaKeyController: (any MediaKeyControlling)? = nil,
         volumeHUD: (any VolumeHUDControlling)? = nil,
-        screenshots: ScreenshotActionExecutor? = nil
+        screenshots: ScreenshotActionExecutor? = nil,
+        performers: ActionPerformers? = nil
     ) {
         self.audioController = audioController ?? SystemAudioController()
         self.mediaKeyController = mediaKeyController ?? SystemMediaKeyController()
         self.volumeHUD = volumeHUD ?? SystemVolumeHUDController()
         self.screenshots =
             screenshots ?? ScreenshotActionExecutor(system: SystemScreenshotAccess(syntheticMarker: syntheticMarker))
+        self.performers = performers ?? .system(syntheticMarker: syntheticMarker)
         self.volumeHUD.prepare()
     }
 
@@ -97,12 +134,57 @@ final class ActionExecutor: ActionExecuting {
         case .windowSwitcher:
             throw ActionExecutionError.interactiveGestureRequired
 
+        case .sendKeystroke:
+            guard let keyStroke = action.keyStroke, performers.keystrokes.post(keyStroke) else {
+                throw ActionExecutionError.eventCreationFailed
+            }
+
+        case .openLink:
+            let value = action.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard ActionArgumentValidator.isOpenableLink(value), let url = URL(string: value) else {
+                throw ActionExecutionError.invalidArgument
+            }
+            try await exclusively("link:\(value)") { try await performers.opener.open(url) }
+
+        case .openFile:
+            let path = action.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard path.hasPrefix("/") else { throw ActionExecutionError.invalidArgument }
+            guard performers.opener.fileExists(at: path) else { throw ActionExecutionError.fileNotFound }
+            try await exclusively("file:\(path)") {
+                try await performers.opener.open(URL(fileURLWithPath: path))
+            }
+
+        case .mediaControl:
+            guard let command = MediaCommand(rawValue: action.value) else {
+                throw ActionExecutionError.invalidArgument
+            }
+            guard mediaKeyController.press(command) else { throw ActionExecutionError.eventCreationFailed }
+
+        case .systemControl:
+            guard let command = SystemCommand(rawValue: action.value) else {
+                throw ActionExecutionError.invalidArgument
+            }
+            try await performers.systemCommands.perform(command)
+
+        case .runShortcut:
+            let name = action.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { throw ActionExecutionError.invalidArgument }
+            try await exclusively("shortcut:\(name)") { try await performers.shortcuts.run(named: name) }
+
         case .openURL, .typeText, .volumeUp, .volumeDown:
             // These kinds stay decodable for old configurations, but no trigger can
             // run them one-shot: URL and text actions were retired, and volume runs
             // only through executeContinuousVolume.
             throw ActionExecutionError.unsupportedAction(action.kind)
         }
+    }
+
+    /// Runs `body` unless the same action is already running, in which case
+    /// the repeat is ignored rather than queued.
+    private func exclusively(_ key: String, _ body: () async throws -> Void) async throws {
+        guard running.insert(key).inserted else { return }
+        defer { running.remove(key) }
+        try await body()
     }
 
     func executeContinuousVolume(

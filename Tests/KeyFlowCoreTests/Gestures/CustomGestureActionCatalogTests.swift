@@ -5,16 +5,22 @@ import Testing
 
 @Suite("Custom gesture action compatibility")
 struct CustomGestureActionCatalogTests {
-    @Test("Discrete and staged gestures expose only bounded local product actions")
+    @Test("Discrete and staged gestures expose the action library in menu order")
     func discreteCatalog() {
         let expected: [ActionKind] = [
             .launchApplication,
+            .openFile,
+            .openLink,
+            .sendKeystroke,
+            .playPause,
+            .mediaControl,
+            .toggleMute,
             .volumeUp,
             .volumeDown,
-            .toggleMute,
-            .playPause,
+            .systemControl,
             .captureScreenshot,
             .captureSelectionScreenshot,
+            .runShortcut,
         ]
 
         #expect(CustomGestureActionCatalog.compatibleActions(for: .discrete) == expected)
