@@ -48,3 +48,12 @@ project-logs/
 *.code-workspace
 AGENTS.local.md
 CLAUDE.local.md
+
+# Compiler intermediates that a stray compile can write into the working folder
+*.d
+*.dia
+*.swiftdeps
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+*.o
