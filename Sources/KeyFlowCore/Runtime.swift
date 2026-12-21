@@ -50,6 +50,7 @@ public struct RuntimeSnapshot: Sendable {
     public let applications: ApplicationContextTable
     /// Whether five Escapes within two seconds pause KeyFlow.
     public let emergencyPauseEnabled: Bool
+    public let hyperKey: HyperKeySettings
     public let gestureMappings: [TriggerKind: [Mapping]]
     public let volumePreferences: VolumeAdjustmentPreferences
     public let gestureRecognitionThresholds: GestureRecognitionThresholds
@@ -76,6 +77,7 @@ public struct RuntimeSnapshot: Sendable {
         )
         keyboardIndex = KeyboardTriggerIndex(mappings: keyboardMappings, applications: applications)
         emergencyPauseEnabled = configuration.applicationPreferences.emergencyPauseEnabled
+        hyperKey = configuration.applicationPreferences.hyperKey
 
         let gestureMappings = RuntimeSnapshot.builtInGestureMappings(from: configuration.gestureSettings)
         self.gestureMappings = Dictionary(grouping: gestureMappings) {

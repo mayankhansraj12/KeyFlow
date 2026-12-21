@@ -4,6 +4,7 @@ import SwiftUI
 enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     case overview
     case shortcuts
+    case hyperKey
     case windowLayouts
     case sequences
     case gestures
@@ -31,6 +32,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .overview: "Overview"
         case .shortcuts: "Shortcuts"
+        case .hyperKey: "Hyper Key"
         case .windowLayouts: "Window Layouts"
         case .sequences: "Sequences"
         case .gestures: "Gestures"
@@ -51,6 +53,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .overview: "square.grid.2x2"
         case .shortcuts: "keyboard"
+        case .hyperKey: "capslock"
         case .windowLayouts: "rectangle.split.2x1"
         case .sequences: "list.number"
         case .gestures: "hand.tap"
@@ -70,7 +73,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     var group: Group {
         switch self {
         case .overview: .none
-        case .shortcuts, .windowLayouts, .sequences: .keyboard
+        case .shortcuts, .hyperKey, .windowLayouts, .sequences: .keyboard
         case .gestures, .soundBar, .windowSwitcher, .customGestures, .calibration: .trackpad
         case .general, .permissions, .configuration, .activity, .updates, .about: .keyFlow
         }
@@ -86,7 +89,7 @@ enum MainSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// read-only, so no edit is silently discarded.
     var requiresEditableConfiguration: Bool {
         switch self {
-        case .shortcuts, .windowLayouts, .sequences, .gestures, .soundBar, .windowSwitcher: true
+        case .shortcuts, .hyperKey, .windowLayouts, .sequences, .gestures, .soundBar, .windowSwitcher: true
         default: false
         }
     }

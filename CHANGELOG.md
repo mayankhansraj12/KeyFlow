@@ -14,8 +14,13 @@ a download until it receives a date.
   of new features, published as GitHub prereleases. Beta copies also receive
   every stable release, and switching back never installs an older build.
 
+- Hyper Key (beta): Caps Lock becomes ✦, a modifier no app uses, for
+  conflict-free shortcuts; a quick tap sends Escape.
+
 ### Changed
 
+- The configuration moves to schema 28. Earlier versions refuse it instead of
+  misreading it.
 - Swift compiler intermediates are ignored, so a stray compile can't leave
   files in the repository root.
 

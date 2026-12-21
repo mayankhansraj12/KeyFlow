@@ -12,11 +12,13 @@ public struct ModifierKeys: OptionSet, Codable, Hashable, Sendable {
     public static let control = ModifierKeys(rawValue: 1 << 2)
     public static let shift = ModifierKeys(rawValue: 1 << 3)
     public static let function = ModifierKeys(rawValue: 1 << 4)
+    /// KeyFlow's own modifier: Caps Lock held while Hyper Key is on.
+    public static let hyper = ModifierKeys(rawValue: 1 << 5)
 
-    public static let supportedMask: ModifierKeys = [.command, .option, .control, .shift, .function]
+    public static let supportedMask: ModifierKeys = [.command, .option, .control, .shift, .function, .hyper]
 
     public var displayName: String {
-        var result = ""
+        var result = contains(.hyper) ? "✦" : ""
         if contains(.control) { result += "⌃" }
         if contains(.option) { result += "⌥" }
         if contains(.shift) { result += "⇧" }

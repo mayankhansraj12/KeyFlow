@@ -61,6 +61,8 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
     public var suspendedApplications: [String]
     /// Named sequences and the keyflow:// link switch (schema 27).
     public var automation: AutomationSettings
+    /// Caps Lock as the ✦ Hyper modifier (schema 28).
+    public var hyperKey: HyperKeySettings
 
     public init(
         hideFromDock: Bool = false,
@@ -68,7 +70,8 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         emergencyPauseEnabled: Bool = true,
         windowManagement: WindowManagementSettings = .default,
         suspendedApplications: [String] = [],
-        automation: AutomationSettings = .default
+        automation: AutomationSettings = .default,
+        hyperKey: HyperKeySettings = .default
     ) {
         self.hideFromDock = hideFromDock
         self.menuBarIconStyle = menuBarIconStyle
@@ -76,6 +79,7 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         self.windowManagement = windowManagement
         self.suspendedApplications = suspendedApplications
         self.automation = automation
+        self.hyperKey = hyperKey
     }
 
     public static let `default` = ApplicationPreferences()
@@ -87,6 +91,7 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
         case windowManagement
         case suspendedApplications
         case automation
+        case hyperKey
     }
 
     public init(from decoder: any Decoder) throws {
@@ -103,5 +108,6 @@ public struct ApplicationPreferences: Codable, Equatable, Sendable {
             ((try? container.decodeIfPresent([String].self, forKey: .suspendedApplications)) ?? nil ?? [])
                 .prefix(ApplicationContextTable.maximumSuspendedApplications))
         automation = (try? container.decodeIfPresent(AutomationSettings.self, forKey: .automation)) ?? nil ?? .default
+        hyperKey = (try? container.decodeIfPresent(HyperKeySettings.self, forKey: .hyperKey)) ?? nil ?? .default
     }
 }
