@@ -141,3 +141,26 @@ public struct UpdateCheckSchedule: Equatable, Sendable {
         nextCheck(lastSuccess: lastSuccess, lastAttempt: lastAttempt, now: now) <= now
     }
 }
+
+/// Which releases the updater offers. Beta also receives stable releases as
+/// soon as they're newer, and leaving beta never installs an older build.
+public enum UpdateChannel: String, Codable, CaseIterable, Identifiable, Sendable {
+    case stable
+    case beta
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .stable: "Stable"
+        case .beta: "Beta"
+        }
+    }
+
+    public var detail: String {
+        switch self {
+        case .stable: "Only finished releases."
+        case .beta: "Early builds of new features, which may have rough edges. You get stable releases too."
+        }
+    }
+}

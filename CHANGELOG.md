@@ -6,6 +6,19 @@ The first dated heading is the latest published release. An `Unreleased`
 section describes the version this source tree builds; it is not available as
 a download until it receives a date.
 
+## Unreleased — 0.7.0
+
+### Added
+
+- A beta update channel: choose Beta on the Updates page to get early builds
+  of new features, published as GitHub prereleases. Beta copies also receive
+  every stable release, and switching back never installs an older build.
+
+### Changed
+
+- Swift compiler intermediates are ignored, so a stray compile can't leave
+  files in the repository root.
+
 ## 0.6.0 — 2026-12-11
 
 ### Added

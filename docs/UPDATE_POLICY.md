@@ -31,13 +31,24 @@ one. A scheduled check shows its window without activating KeyFlow, so typing
 in another app is not interrupted. **Skip This Version** hides one build from
 scheduled checks; a manual check still shows it.
 
+### Channels
+
+*New in 0.7.0.* **Update channel** on the Updates page chooses **Stable**
+(the default) or **Beta**. Stable offers only releases marked **Latest**.
+Beta also offers early builds of new features, published as GitHub
+prereleases tagged `v<version>-beta.<n>`, and moves to a stable release as soon
+as it is the newest build. Switching back to Stable never installs an older
+build: KeyFlow keeps the beta build until a newer stable release arrives.
+
 ## Feed and verification
 
 Each release publishes `KeyFlow-update.json` beside its DMG and ZIP. Installed
 copies read that asset from whichever release is marked **Latest** on
 [GitHub Releases](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
 (the `KeyFlowUpdateManifestURL` in Info.plist), so only the Latest release is
-offered. The file contains the exact
+offered. Copies on the beta channel read the same signed manifest from the
+`beta-feed` release (the `KeyFlowUpdateBetaManifestURL`), which every release,
+stable or beta, replaces with its own manifest. The file contains the exact
 bytes of a JSON manifest (version, build number, minimum macOS version, ZIP
 URL, size, and SHA-256, and release notes) and an Ed25519 signature over those
 bytes.

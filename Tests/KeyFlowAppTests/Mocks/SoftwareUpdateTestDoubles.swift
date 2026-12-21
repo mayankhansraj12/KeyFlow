@@ -51,6 +51,7 @@ final class FakeUpdateTransport: UpdateTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var manifestResult: Result<Data, any Error>
     private var _fetchCount = 0
+    private var _fetchedURLs: [URL] = []
     private var _downloads: [URL] = []
     var downloadError: (any Error)?
     /// When set, downloads wait this long (cancellable) before finishing.
@@ -61,6 +62,7 @@ final class FakeUpdateTransport: UpdateTransport, @unchecked Sendable {
     }
 
     var fetchCount: Int { lock.withLock { _fetchCount } }
+    var fetchedURLs: [URL] { lock.withLock { _fetchedURLs } }
     var downloads: [URL] { lock.withLock { _downloads } }
 
     func respond(with result: Result<Data, any Error>) {
@@ -70,6 +72,7 @@ final class FakeUpdateTransport: UpdateTransport, @unchecked Sendable {
     func fetch(_ url: URL, maximumBytes: Int) async throws -> Data {
         let result = lock.withLock { () -> Result<Data, any Error> in
             _fetchCount += 1
+            _fetchedURLs.append(url)
             return manifestResult
         }
         return try result.get()

@@ -35,7 +35,7 @@
   Implementation status, Support, Update policy, and Product direction moved to
   the new published release (`python3 Scripts/audit-documentation.py
   --require-released` passes).
-- Create a signed annotated `v<CFBundleShortVersionString>` tag on the reviewed `main` commit and push both before building. The release preflight rejects a missing, lightweight, unsigned, untrusted, divergent, or unpushed tag.
+- Create a signed annotated `v<CFBundleShortVersionString>` tag (or `v<version>-beta.<n>` for a beta) on the reviewed `main` commit and push both before building. The release preflight rejects a missing, lightweight, unsigned, untrusted, divergent, or unpushed tag.
 - `Scripts/validate.sh` passes.
 - `Scripts/qualify-local-package.sh` passes before the credentialed release build.
 - CI passes on the exact release commit. The release workflow checks this
@@ -47,6 +47,18 @@
 - `NSScreenCaptureUsageDescription`, product license, and third-party notices are present in the packaged app.
 - Schema migration and backup recovery tests pass.
 - AddressSanitizer and ThreadSanitizer test runs pass on the release commit.
+
+## Beta releases
+
+- Promote `dev` to `main` as for a stable release, but leave the changelog
+  section and release notes marked unreleased: a beta ships the draft notes.
+- Give each beta a new, higher `CFBundleVersion`; the version string stays the
+  upcoming release's.
+- Create a signed annotated `v<version>-beta.<n>` tag on the `main` commit and
+  push it. CI on `main` then publishes a GitHub prerelease, never marked
+  Latest, and replaces the manifest in the `beta-feed` release.
+- The stable release that follows uses `v<version>` with a higher build than
+  every beta, so beta copies move to it.
 
 ## Build and distribution gate
 
