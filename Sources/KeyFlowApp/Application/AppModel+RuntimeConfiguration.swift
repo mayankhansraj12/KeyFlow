@@ -15,11 +15,13 @@ struct RuntimeSnapshotInputs: Equatable {
     let gestureSettings: GestureSettings
     let emergencyPauseEnabled: Bool
     let suspendedApplications: [String]
+    let hyperKey: HyperKeySettings
 
     init(_ configuration: KeyFlowConfiguration) {
         mappings = configuration.mappings
         emergencyPauseEnabled = configuration.applicationPreferences.emergencyPauseEnabled
         suspendedApplications = configuration.applicationPreferences.suspendedApplications
+        hyperKey = configuration.applicationPreferences.hyperKey
         var settings = configuration.gestureSettings
         settings.volumePreferences.hudAppearance = .default
         settings.volumePreferences.percentageAlignment = .left

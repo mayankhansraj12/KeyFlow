@@ -18,9 +18,17 @@ on:
         options:
           - self-signed
           - developer-id
+      tag:
+        description: >-
+          Release tag; empty means v<version>. Use v<version>-beta.<n> for a
+          beta, published as a prerelease on the beta update channel
+        required: false
+        default: ""
+        type: string
   # Releases follow CI: when CI succeeds for a push to main whose commit carries
-  # the signed v<version> tag and that version has no release yet, the release
-  # is built, signed, and published automatically. Every other CI run is a
+  # the signed v<version> tag (stable) or v<version>-beta.<n> tag (beta) and
+  # that tag has no release yet, the release is built, signed, and published
+  # automatically. Every other CI run is a
   # no-op here. The run executes in the main branch context, so the protected
   # production environment accepts it.
   workflow_run:
@@ -52,10 +60,12 @@ jobs:
       commit: ${{ steps.plan.outputs.commit }}
       publish: ${{ steps.plan.outputs.publish }}
       signing: ${{ steps.plan.outputs.signing }}
+      tag: ${{ steps.plan.outputs.tag }}
+      channel: ${{ steps.plan.outputs.channel }}
 
     steps:
       - name: Check out the candidate commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
@@ -72,28 +82,56 @@ jobs:
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
           PUBLISH_INPUT: ${{ inputs.publish_release }}
           SIGNING_INPUT: ${{ inputs.signing }}
+          TAG_INPUT: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           VERSION="$(python3 -c 'import plistlib; print(plistlib.load(open("Resources/Info.plist", "rb"))["CFBundleShortVersionString"])')"
+          channel_for() {
+            if [[ "$1" == "v$VERSION" ]]; then
+              echo stable
+            elif [[ "$1" =~ ^v${VERSION//./\\.}-beta\.[0-9]+$ ]]; then
+              echo beta
+            else
+              echo invalid
+            fi
+          }
           {
             echo "commit=$COMMIT"
             if [[ "$EVENT" == "workflow_dispatch" ]]; then
+              TAG="${TAG_INPUT:-v$VERSION}"
+              CHANNEL="$(channel_for "$TAG")"
+              if [[ "$CHANNEL" == invalid ]]; then
+                echo "$TAG is neither v$VERSION nor v$VERSION-beta.<n>." >&2
+                exit 1
+              fi
               echo "release=true"
               echo "publish=$PUBLISH_INPUT"
               echo "signing=$SIGNING_INPUT"
+              echo "tag=$TAG"
+              echo "channel=$CHANNEL"
             else
-              TAG_COMMIT="$(git ls-remote "https://github.com/$REPOSITORY.git" "refs/tags/v$VERSION^{}" | awk '{ print $1 }')"
-              if [[ "$TAG_COMMIT" != "$COMMIT" ]]; then
-                echo "No v$VERSION tag on $COMMIT; nothing to release." >&2
+              # The stable tag wins; otherwise the newest beta tag on this commit.
+              TAG=""
+              REMOTE_TAGS="$(git ls-remote "https://github.com/$REPOSITORY.git" "refs/tags/v$VERSION*")"
+              if [[ "$(awk -v ref="refs/tags/v$VERSION^{}" '$2 == ref { print $1 }' <<< "$REMOTE_TAGS")" == "$COMMIT" ]]; then
+                TAG="v$VERSION"
+              else
+                TAG="$(awk -v commit="$COMMIT" '$1 == commit && $2 ~ /\^\{\}$/ { sub("refs/tags/", "", $2); sub("\\^\\{\\}", "", $2); print $2 }' <<< "$REMOTE_TAGS" \
+                  | grep -E "^v${VERSION//./\\.}-beta\.[0-9]+$" | sort -t. -k4 -n | tail -n 1 || true)"
+              fi
+              if [[ -z "$TAG" ]]; then
+                echo "No v$VERSION or v$VERSION-beta.<n> tag on $COMMIT; nothing to release." >&2
                 echo "release=false"
-              elif gh release view "v$VERSION" --repo "$REPOSITORY" >/dev/null 2>&1; then
-                echo "v$VERSION is already released." >&2
+              elif gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
+                echo "$TAG is already released." >&2
                 echo "release=false"
               else
-                echo "Releasing v$VERSION from $COMMIT after CI passed." >&2
+                echo "Releasing $TAG from $COMMIT after CI passed." >&2
                 echo "release=true"
                 echo "publish=true"
                 echo "signing=self-signed"
+                echo "tag=$TAG"
+                echo "channel=$(channel_for "$TAG")"
               fi
             fi
           } >> "$GITHUB_OUTPUT"
@@ -116,7 +154,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.commit }}
           fetch-depth: 0
@@ -167,6 +205,8 @@ jobs:
 
       - name: Verify source, validate, and build universal executable
         id: source
+        env:
+          KEYFLOW_RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
           # release.sh build runs release-preflight.sh (clean tree, signed tag
@@ -180,7 +220,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload universal executable
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KeyFlow-universal-executable
           path: release/KeyFlowApp-universal
@@ -201,7 +241,7 @@ jobs:
 
     steps:
       - name: Check out verified commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
@@ -290,6 +330,7 @@ jobs:
           KEYFLOW_UPDATE_SIGNING_KEY: ${{ secrets.KEYFLOW_UPDATE_SIGNING_KEY }}
           KEYFLOW_RELEASE_REPOSITORY: ${{ github.repository }}
           KEYFLOW_RELEASE_VERIFIED_COMMIT: ${{ needs.build.outputs.commit }}
+          KEYFLOW_RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: ./Scripts/release.sh sign release/KeyFlowApp-universal
 
       - name: Remove ephemeral signing material
@@ -299,7 +340,7 @@ jobs:
           rm -f "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.p8
 
       - name: Upload signed artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KeyFlow-signed
           path: |
@@ -325,7 +366,7 @@ jobs:
 
     steps:
       - name: Check out release notes
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
@@ -343,24 +384,55 @@ jobs:
           gh run download "$RUN_ID" --repo "$REPOSITORY" --name KeyFlow-signed --dir release
           (cd release && sha256sum --check SHA256SUMS)
 
-      # --latest matters: installed copies read the update manifest from
-      # releases/latest/download/KeyFlow-update.json.
+      # Stable releases are marked latest: installed copies on the stable
+      # channel read releases/latest/download/KeyFlow-update.json. Betas are
+      # prereleases, which "latest" never points to.
       - name: Publish DMG, ZIP, update manifest, and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
           COMMIT: ${{ needs.build.outputs.commit }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
         run: |
           set -euo pipefail
-          gh release create "v$VERSION" \
+          if [[ "$CHANNEL" == beta ]]; then
+            KIND=(--prerelease --latest=false)
+            TITLE="KeyFlow $VERSION Beta ${TAG##*-beta.}"
+          else
+            KIND=(--latest)
+            TITLE="KeyFlow $VERSION"
+          fi
+          gh release create "$TAG" \
             "release/KeyFlow-$VERSION.dmg" \
             "release/KeyFlow-$VERSION.zip" \
             release/KeyFlow-update.json \
             release/SHA256SUMS \
             --repo "$REPOSITORY" \
             --target "$COMMIT" \
-            --title "KeyFlow $VERSION" \
+            --title "$TITLE" \
             --notes-file "docs/RELEASE_NOTES_$VERSION.md" \
             --verify-tag \
-            --latest
+            "${KIND[@]}"
+
+      # Copies on the beta channel read beta-feed/KeyFlow-update.json. Every
+      # release, stable or beta, replaces it, so beta users also move to a
+      # stable release as soon as it is the newest build.
+      - name: Refresh the beta update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! gh release view beta-feed --repo "$REPOSITORY" >/dev/null 2>&1; then
+            gh release create beta-feed \
+              --repo "$REPOSITORY" \
+              --target "$COMMIT" \
+              --title "Beta update feed" \
+              --notes "The signed update manifest that KeyFlow copies on the beta channel read. It always describes the newest release, stable or beta. Download KeyFlow from the releases marked Latest or Pre-release instead." \
+              --prerelease \
+              --latest=false
+          fi
+          gh release upload beta-feed release/KeyFlow-update.json --repo "$REPOSITORY" --clobber

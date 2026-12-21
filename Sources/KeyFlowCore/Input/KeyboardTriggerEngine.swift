@@ -10,6 +10,18 @@ public struct KeyboardTriggerEngine: Sendable {
     private var escapeCounter = EmergencyPauseCounter()
     /// Off until the emergency pause setting exists; the counter stays dormant.
     public var emergencyPauseEnabled = false
+    /// Hyper Key: F18 (Caps Lock remapped) acts as the ✦ modifier.
+    public var hyperKey = HyperKeySettings.default {
+        didSet { if !hyperKey.isEnabled { hyper.reset() } }
+    }
+    private var hyper = HyperKeyState()
+
+    public var isHyperHeld: Bool { hyper.isHeld }
+
+    /// For the event tap's physical key check: Hyper isn't really held.
+    public mutating func releaseHyper() {
+        hyper.reset()
+    }
 
     public init() {
         consumedKeyCodes.reserveCapacity(8)
@@ -26,11 +38,17 @@ public struct KeyboardTriggerEngine: Sendable {
         isPaused: Bool,
         application: Int32 = ApplicationContextTable.unknown
     ) -> KeyInputDecision {
+        if hyperKey.isEnabled, event.keyCode == HyperKeySettings.keyCode {
+            return handleHyperKey(event, isPaused: isPaused)
+        }
         switch event.phase {
         case .up:
             return consumedKeyCodes.remove(event.keyCode) == nil ? .passThrough : .swallow
         case .down:
             guard !isPaused else { return .passThrough }
+            if hyper.isHeld {
+                return handleWithHyper(event, index: index, mappings: mappings, application: application)
+            }
             if event.isRepeat {
                 // A repeat never fires a rule again; a consumed chord stays
                 // swallowed for as long as its key is held.
@@ -59,6 +77,44 @@ public struct KeyboardTriggerEngine: Sendable {
         }
     }
 
+    /// F18 is Hyper itself: never passed to apps while Hyper Key is on.
+    private mutating func handleHyperKey(_ event: KeyInputEvent, isPaused: Bool) -> KeyInputDecision {
+        switch event.phase {
+        case .down:
+            guard !isPaused else { return .passThrough }
+            hyper.press(at: event.timestamp, isRepeat: event.isRepeat)
+            return .swallow
+        case .up:
+            let wasHeld = hyper.isHeld
+            let tapped = hyper.release(at: event.timestamp)
+            guard wasHeld else { return isPaused ? .passThrough : .swallow }
+            return KeyInputDecision(
+                disposition: .swallow, signal: tapped && hyperKey.tapSendsEscape ? .hyperTap : .none)
+        }
+    }
+
+    /// A key pressed while Hyper is held matches with ✦ and is always
+    /// swallowed, so Caps Lock combinations never type into the app.
+    private mutating func handleWithHyper(
+        _ event: KeyInputEvent,
+        index: KeyboardTriggerIndex,
+        mappings: [Mapping],
+        application: Int32
+    ) -> KeyInputDecision {
+        hyper.interrupt()
+        if event.isRepeat {
+            return .swallow
+        }
+        consumedKeyCodes.insert(event.keyCode)
+        var modifiers = event.modifiers
+        modifiers.insert(.hyper)
+        guard
+            let position = index.ruleIndex(keyCode: event.keyCode, modifiers: modifiers, application: application),
+            mappings.indices.contains(Int(position))
+        else { return KeyInputDecision(disposition: .swallow, signal: .unmatchedHyperKey) }
+        return KeyInputDecision(disposition: .swallow, firedRuleIndex: position)
+    }
+
     /// For a snapshot swap or an app switch: forgets partial recognition but
     /// keeps the swallowed-key ledger, so the release of a swallowed key is
     /// still swallowed.
@@ -72,5 +128,6 @@ public struct KeyboardTriggerEngine: Sendable {
     public mutating func resetTransientState() {
         consumedKeyCodes.removeAll(keepingCapacity: true)
         escapeCounter.reset()
+        hyper.reset()
     }
 }

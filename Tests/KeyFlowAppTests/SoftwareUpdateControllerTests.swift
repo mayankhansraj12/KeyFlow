@@ -313,4 +313,47 @@ struct SoftwareUpdateControllerTests {
         }
         #expect(SoftwareUpdateController.describe(UpdateTransportError.httpStatus(404)).contains("404"))
     }
+
+    @Test("The beta channel reads the beta feed, remembers the choice, and offers no older build")
+    func betaChannel() async throws {
+        let beta = try #require(
+            URL(string: "https://github.com/mayankhansraj12/KeyFlow/releases/download/beta-feed/KeyFlow-update.json"))
+        let base = signing.configuration()
+        let configuration = SoftwareUpdateConfiguration(
+            bundleIdentifier: base.bundleIdentifier, version: base.version, build: base.build,
+            bundleURL: base.bundleURL, manifestURL: base.manifestURL, betaManifestURL: beta,
+            publicKeys: base.publicKeys)
+        #expect(configuration.manifestURL(for: .beta) == beta)
+        #expect(configuration.manifestURL(for: .stable) == base.manifestURL)
+        #expect(base.manifestURL(for: .beta) == base.manifestURL)
+        let insecure = SoftwareUpdateConfiguration(
+            bundleIdentifier: base.bundleIdentifier, version: base.version, build: base.build,
+            bundleURL: base.bundleURL, manifestURL: base.manifestURL,
+            betaManifestURL: URL(string: "http://example.com/feed.json"), publicKeys: base.publicKeys)
+        #expect(insecure.betaManifestURL == nil)
+
+        let older = try harness(manifest: signing.manifest(build: 8), configuration: configuration)
+        older.controller.setChannel(.beta)
+        older.controller.setChannel(.beta)
+        #expect(older.preferences.channel == .beta)
+        #expect(older.controller.channel == .beta)
+        await older.controller.checkForUpdates()?.value
+        #expect(older.transport.fetchedURLs.last == beta)
+        #expect(older.installer.prepared.isEmpty)
+        older.controller.setChannel(.stable)
+        await older.controller.checkForUpdates()?.value
+        #expect(older.transport.fetchedURLs.last == base.manifestURL)
+        #expect(UpdateChannel.allCases.allSatisfy { !$0.displayName.isEmpty && !$0.detail.isEmpty })
+    }
+
+    @Test("The channel preference is stored in user defaults and defaults to stable")
+    func channelPreference() throws {
+        let suite = "keyflow.channel.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = UserDefaultsSoftwareUpdatePreferences(defaults: defaults)
+        #expect(preferences.channel == .stable)
+        preferences.channel = .beta
+        #expect(UserDefaultsSoftwareUpdatePreferences(defaults: defaults).channel == .beta)
+    }
 }

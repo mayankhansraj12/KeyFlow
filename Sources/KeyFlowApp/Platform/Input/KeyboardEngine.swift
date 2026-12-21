@@ -23,6 +23,9 @@ final class KeyboardEngine: @unchecked Sendable {
     private var clickRedelivery = ConsumedClickRedelivery()
     private var keyboardTrigger = KeyboardTriggerEngine()
     private var onEmergencyPause: (@Sendable () -> Void)?
+    /// Whether Caps Lock (or the F18 it is mapped to) is physically down.
+    private let hyperKeyIsDown: @Sendable () -> Bool
+    private let postHyperTap: @Sendable () -> Void
     /// The frontmost app, as given by the frontmost-application monitor.
     private var frontmostBundleIdentifier: String?
     private var frontmostApplication = ApplicationContextTable.unknown
@@ -60,9 +63,13 @@ final class KeyboardEngine: @unchecked Sendable {
         },
         allowsFixedClickMappings: @escaping @Sendable () -> Bool = { true },
         replayClick: (@Sendable (RedeliverableClick) -> Void)? = nil,
-        pointerLocation: @escaping @Sendable () -> CGPoint? = { CGEvent(source: nil)?.location }
+        pointerLocation: @escaping @Sendable () -> CGPoint? = { CGEvent(source: nil)?.location },
+        hyperKeyIsDown: @escaping @Sendable () -> Bool = KeyboardEngine.physicalHyperKeyIsDown,
+        postHyperTap: (@Sendable () -> Void)? = nil
     ) {
         self.syntheticMarker = syntheticMarker
+        self.hyperKeyIsDown = hyperKeyIsDown
+        self.postHyperTap = postHyperTap ?? { KeyboardEngine.postEscape(marker: syntheticMarker) }
         self.replayClick = replayClick ?? { SyntheticClickReplay.post($0, marker: syntheticMarker) }
         self.pointerLocation = pointerLocation
         self.onMatch = onMatch
@@ -76,6 +83,7 @@ final class KeyboardEngine: @unchecked Sendable {
         lock.withLock {
             self.snapshot = snapshot
             keyboardTrigger.emergencyPauseEnabled = snapshot.emergencyPauseEnabled
+            keyboardTrigger.hyperKey = snapshot.hyperKey
             keyboardTrigger.abortPendingRecognition()
             resolveFrontmostApplication()
         }
@@ -194,6 +202,9 @@ final class KeyboardEngine: @unchecked Sendable {
             let decision = lock.withLock {
                 keyboardTrigger.handle(input, index: snapshot.keyboardIndex, mappings: [], isPaused: paused)
             }
+            if decision.signal == .hyperTap {
+                executionQueue.async { [postHyperTap] in postHyperTap() }
+            }
             return decision.disposition == .swallow ? nil : passThrough
         }
 
@@ -250,6 +261,13 @@ final class KeyboardEngine: @unchecked Sendable {
             isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
             timestamp: now
         )
+        // Never trust a held Hyper the hardware disagrees with: a missed F18
+        // release must not swallow every later key.
+        if input.keyCode != HyperKeySettings.keyCode, lock.withLock({ keyboardTrigger.isHyperHeld }),
+            !hyperKeyIsDown()
+        {
+            lock.withLock { keyboardTrigger.releaseHyper() }
+        }
         let decision = lock.withLock {
             clickRedelivery.invalidate()
             return keyboardTrigger.handle(

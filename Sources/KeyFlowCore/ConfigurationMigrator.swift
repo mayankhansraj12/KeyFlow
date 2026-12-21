@@ -219,6 +219,16 @@ public enum ConfigurationMigrator {
             // Insert Text actions, and the opt-in keyflow:// link switch,
             // which is off when absent.
             migrated.schemaVersion = 27
+        case 27:
+            // Schema 28 adds Hyper Key, which gives modifier bit 5 a meaning.
+            // No earlier build set that bit, but clear it so no stored
+            // shortcut silently becomes a ✦ shortcut.
+            let hyper = ModifierKeys.hyper
+            for index in migrated.mappings.indices {
+                migrated.mappings[index].trigger.modifiers.remove(hyper)
+                migrated.mappings[index].action.keyStroke?.modifiers.remove(hyper)
+            }
+            migrated.schemaVersion = 28
         default:
             throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }

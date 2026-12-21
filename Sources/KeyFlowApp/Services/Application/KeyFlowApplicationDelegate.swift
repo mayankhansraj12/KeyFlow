@@ -19,6 +19,8 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     let frontmostApplication = FrontmostApplicationMonitor()
     /// Routes opt-in keyflow:// links to sequences.
     let externalTriggers = ExternalTriggerRouter()
+    /// Maps Caps Lock to F18 while Hyper Key is on.
+    let hyperKey = HyperKeyRemapper()
     /// Presents configuration alerts in whichever KeyFlow window is key.
     let windowAlerts = KeyFlowWindowAlertSurface()
     private let instanceLock: SingleInstanceLock
@@ -101,6 +103,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
             }
             model.installEmergencyPause()
             model.installAutomation()
+            model.installHyperKey(hyperKey)
             let runtime = model.runtime
             frontmostApplication.onChange = { runtime.setFrontmostApplication($0) }
             frontmostApplication.start()
@@ -135,6 +138,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_: Notification) {
         guard !isDuplicateInstance else { return }
+        hyperKey.setActive(false)
         launchHealth.markQuit()
     }
 

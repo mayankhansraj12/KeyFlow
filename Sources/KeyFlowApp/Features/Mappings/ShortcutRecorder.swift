@@ -112,6 +112,8 @@ private struct ShortcutRecorderButton: NSViewRepresentable {
         weak var button: NSButton?
         private var monitor: Any?
         private var windowCloseObserver: NSObjectProtocol?
+        /// Caps Lock held while Hyper Key is on (KeyFlow maps it to F18).
+        private var hyperHeld = false
 
         var isMonitoring: Bool { monitor != nil }
 
@@ -125,11 +127,19 @@ private struct ShortcutRecorderButton: NSViewRepresentable {
 
         private func beginRecording() {
             parent.onRecordingChanged(true)
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
+            hyperHeld = false
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
                 guard let self else { return event }
+                if event.keyCode == HyperKeySettings.keyCode, parent.purpose == .trigger {
+                    hyperHeld = event.type == .keyDown
+                    return nil
+                }
+                guard event.type == .keyDown else { return event }
+                var modifiers = ModifierKeys(nsEventFlags: event.modifierFlags)
+                if hyperHeld { modifiers.insert(.hyper) }
                 switch ShortcutRecordingDecision.evaluate(
                     keyCode: event.keyCode,
-                    modifiers: ModifierKeys(nsEventFlags: event.modifierFlags),
+                    modifiers: modifiers,
                     purpose: parent.purpose
                 ) {
                 case .cancel:

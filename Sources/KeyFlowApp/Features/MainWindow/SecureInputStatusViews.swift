@@ -11,6 +11,8 @@ extension EnvironmentValues {
     @Entry var frontmostApplication: FrontmostApplicationMonitor?
     /// Sequences a Run Sequence action can choose, injected by each window.
     @Entry var availableSequences: [ActionSequence] = []
+    /// The Caps Lock mapping, absent in previews and render tests.
+    @Entry var hyperKeyRemapper: HyperKeyRemapper?
 }
 
 /// The Overview notice after KeyFlow started paused for safety.

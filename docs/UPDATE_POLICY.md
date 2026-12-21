@@ -31,13 +31,24 @@ one. A scheduled check shows its window without activating KeyFlow, so typing
 in another app is not interrupted. **Skip This Version** hides one build from
 scheduled checks; a manual check still shows it.
 
+### Channels
+
+*New in 0.7.0.* **Update channel** on the Updates page chooses **Stable**
+(the default) or **Beta**. Stable offers only releases marked **Latest**.
+Beta also offers early builds of new features, published as GitHub
+prereleases tagged `v<version>-beta.<n>`, and moves to a stable release as soon
+as it is the newest build. Switching back to Stable never installs an older
+build: KeyFlow keeps the beta build until a newer stable release arrives.
+
 ## Feed and verification
 
 Each release publishes `KeyFlow-update.json` beside its DMG and ZIP. Installed
 copies read that asset from whichever release is marked **Latest** on
 [GitHub Releases](https://github.com/mayankhansraj12/KeyFlow/releases/latest)
 (the `KeyFlowUpdateManifestURL` in Info.plist), so only the Latest release is
-offered. The file contains the exact
+offered. Copies on the beta channel read the same signed manifest from the
+`beta-feed` release (the `KeyFlowUpdateBetaManifestURL`), which every release,
+stable or beta, replaces with its own manifest. The file contains the exact
 bytes of a JSON manifest (version, build number, minimum macOS version, ZIP
 URL, size, and SHA-256, and release notes) and an Ed25519 signature over those
 bytes.
@@ -90,7 +101,8 @@ Downgrades remain unsupported because a prior build may not understand a newer
 configuration schema. For example, 0.2.0 migrates a 0.1.7 configuration from
 schema 20 to schema 24, which 0.1.7 cannot read, 0.4.0 moves to schema
 25, which 0.3.0 cannot read, 0.5.0 moves to schema 26, which 0.4.0 cannot read,
-and 0.6.0 moves to schema 27, which 0.5.0 cannot read; keep a copy of the
+0.6.0 moves to schema 27, which 0.5.0 cannot read,
+and 0.7.0 moves to schema 28, which 0.6.0 cannot read; keep a copy of the
 configuration before trying a development build. Before a migration rewrites
 the file, KeyFlow keeps a pre-migration copy in the `Backups` directory (the
 three most recent are kept), so the previous file can be recovered by hand.

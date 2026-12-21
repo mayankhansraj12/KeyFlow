@@ -70,6 +70,7 @@ struct MainWindowView: View {
             switch section {
             case .overview: OverviewView()
             case .shortcuts: MappingsView()
+            case .hyperKey: HyperKeyView()
             case .windowLayouts: WindowLayoutsView()
             case .sequences: SequencesView()
             case .gestures: GestureSettingsView()

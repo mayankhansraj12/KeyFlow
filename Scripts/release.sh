@@ -47,6 +47,8 @@ RELEASE_POLICY="$ROOT/Resources/ReleasePolicy.plist"
 UPDATE_MANIFEST_NAME="$(/usr/libexec/PlistBuddy -c 'Print :UpdateManifestAsset' "$RELEASE_POLICY")"
 UPDATE_MANIFEST="$RELEASE_DIR/$UPDATE_MANIFEST_NAME"
 REPOSITORY="${KEYFLOW_RELEASE_REPOSITORY:-mayankhansraj12/KeyFlow}"
+# v<version> for a stable release, v<version>-beta.<n> for a beta.
+RELEASE_TAG="${KEYFLOW_RELEASE_TAG:-v$VERSION}"
 ARCHIVE_NAME="KeyFlow-$VERSION.zip"
 DMG_NAME="KeyFlow-$VERSION.dmg"
 ARCHIVE="$RELEASE_DIR/$ARCHIVE_NAME"
@@ -169,9 +171,9 @@ function sign_update_manifest() {
         --version "$VERSION" \
         --build "$BUILD" \
         --minimum-system "$MINIMUM_SYSTEM" \
-        --archive-url "https://github.com/$REPOSITORY/releases/download/v$VERSION/$ARCHIVE_NAME" \
+        --archive-url "https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/$ARCHIVE_NAME" \
         --notes-file "$ROOT/docs/RELEASE_NOTES_$VERSION.md" \
-        --notes-url "https://github.com/$REPOSITORY/releases/tag/v$VERSION" \
+        --notes-url "https://github.com/$REPOSITORY/releases/tag/$RELEASE_TAG" \
         --trusted-keys "$INFO_PLIST" \
         --output "$UPDATE_MANIFEST"
 }

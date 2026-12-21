@@ -55,6 +55,7 @@ final class SoftwareUpdateController: ObservableObject {
 
     @Published private(set) var state: SoftwareUpdateState
     @Published private(set) var mode: UpdateMode
+    @Published private(set) var channel: UpdateChannel
     @Published private(set) var lastSuccessfulCheck: Date?
     @Published private(set) var skippedBuild: Int?
 
@@ -100,6 +101,7 @@ final class SoftwareUpdateController: ObservableObject {
         self.timing = timing
         self.relaunch = relaunch
         mode = preferences.mode
+        channel = preferences.channel
         lastSuccessfulCheck = preferences.lastSuccessfulCheck
         skippedBuild = preferences.skippedBuild
         state = configuration.unavailableReason.map(SoftwareUpdateState.unavailable) ?? .idle
@@ -148,6 +150,15 @@ final class SoftwareUpdateController: ObservableObject {
         schedulerTask = nil
         operation?.cancel()
         operation = nil
+    }
+
+    /// Switching channel takes effect at the next check; nothing older is
+    /// ever installed, so leaving beta keeps the current build until stable
+    /// catches up.
+    func setChannel(_ newChannel: UpdateChannel) {
+        guard newChannel != channel else { return }
+        preferences.channel = newChannel
+        channel = newChannel
     }
 
     func setMode(_ newMode: UpdateMode) {
@@ -246,7 +257,7 @@ final class SoftwareUpdateController: ObservableObject {
     }
 
     private func performCheck(userInitiated: Bool) async {
-        guard let verifier, let manifestURL = configuration.manifestURL else { return }
+        guard let verifier, let manifestURL = configuration.manifestURL(for: channel) else { return }
         state = .checking
         preferences.lastCheckAttempt = now()
         do {

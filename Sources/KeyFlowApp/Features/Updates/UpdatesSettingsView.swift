@@ -48,6 +48,20 @@ struct UpdatesSettingsView: View {
                     ForEach(UpdateMode.allCases) { Text($0.displayName).tag($0) }
                 }
                 .disabled(!updates.isAvailable)
+                SettingsPickerRow(
+                    title: "Update channel", detail: updates.channel.detail,
+                    selection: Binding(get: { updates.channel }, set: { updates.setChannel($0) })
+                ) {
+                    ForEach(UpdateChannel.allCases) { Text($0.displayName).tag($0) }
+                }
+                .disabled(!updates.isAvailable)
+                if updates.channel == .beta {
+                    SettingsRow(
+                        "Leaving beta",
+                        detail: "Switching back to Stable keeps this build until a newer stable release arrives. "
+                            + "KeyFlow never installs an older version."
+                    )
+                }
                 if let skipped = updates.skippedBuild {
                     SettingsRow("Skipped build \(skipped)", detail: "Scheduled checks will not offer it again.") {
                         Button("Offer It Again") { updates.clearSkippedVersion() }
