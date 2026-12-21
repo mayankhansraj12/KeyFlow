@@ -33,3 +33,4 @@ behavior-preserving refactors do not require a record.
 | [0009](0009-window-layouts.md) | Move the focused window with layout actions | Accepted |
 | [0010](0010-action-sequences-and-insert-text.md) | Run named action sequences and insert text | Accepted |
 | [0011](0011-keyflow-url-scheme.md) | Accept opt-in keyflow:// links for sequences, pause, and resume | Accepted |
+| [0012](0012-beta-update-channel.md) | Offer a beta update channel through GitHub prereleases | Accepted |

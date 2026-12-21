@@ -5,6 +5,7 @@ import KeyFlowCore
 /// read from its Info.plist.
 struct SoftwareUpdateConfiguration: Equatable, Sendable {
     static let manifestURLKey = "KeyFlowUpdateManifestURL"
+    static let betaManifestURLKey = "KeyFlowUpdateBetaManifestURL"
     static let publicKeysKey = "KeyFlowUpdatePublicKeys"
     static let disableEnvironmentKey = "KEYFLOW_DISABLE_UPDATES"
 
@@ -13,6 +14,8 @@ struct SoftwareUpdateConfiguration: Equatable, Sendable {
     let build: Int
     let bundleURL: URL
     let manifestURL: URL?
+    /// The beta feed; without one, the beta channel reads the stable feed.
+    let betaManifestURL: URL?
     let publicKeys: [String]
     /// Why updates cannot work in this copy, or nil when they can.
     let unavailableReason: String?
@@ -23,6 +26,7 @@ struct SoftwareUpdateConfiguration: Equatable, Sendable {
         build: Int,
         bundleURL: URL,
         manifestURL: URL?,
+        betaManifestURL: URL? = nil,
         publicKeys: [String],
         unavailableReason: String? = nil
     ) {
@@ -31,6 +35,7 @@ struct SoftwareUpdateConfiguration: Equatable, Sendable {
         self.build = build
         self.bundleURL = bundleURL
         self.manifestURL = manifestURL
+        self.betaManifestURL = betaManifestURL.flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil }
         self.publicKeys = publicKeys
         self.unavailableReason =
             unavailableReason
@@ -43,6 +48,7 @@ struct SoftwareUpdateConfiguration: Equatable, Sendable {
     ) -> SoftwareUpdateConfiguration {
         let info = bundle.infoDictionary ?? [:]
         let manifest = (info[manifestURLKey] as? String).flatMap(URL.init(string:))
+        let betaManifest = (info[betaManifestURLKey] as? String).flatMap(URL.init(string:))
         let keys = (info[publicKeysKey] as? [String]) ?? []
         let disabled =
             environment[disableEnvironmentKey] == "1"
@@ -53,9 +59,17 @@ struct SoftwareUpdateConfiguration: Equatable, Sendable {
             build: Int(info["CFBundleVersion"] as? String ?? "") ?? 0,
             bundleURL: bundle.bundleURL,
             manifestURL: manifest,
+            betaManifestURL: betaManifest,
             publicKeys: keys,
             unavailableReason: disabled
         )
+    }
+
+    func manifestURL(for channel: UpdateChannel) -> URL? {
+        switch channel {
+        case .stable: manifestURL
+        case .beta: betaManifestURL ?? manifestURL
+        }
     }
 
     private static func reason(bundleURL: URL, manifestURL: URL?, publicKeys: [String], build: Int) -> String? {
@@ -81,6 +95,7 @@ protocol SoftwareUpdatePreferencesStoring: AnyObject {
     var lastSuccessfulCheck: Date? { get set }
     var lastCheckAttempt: Date? { get set }
     var skippedBuild: Int? { get set }
+    var channel: UpdateChannel { get set }
 }
 
 @MainActor
@@ -90,6 +105,7 @@ final class UserDefaultsSoftwareUpdatePreferences: SoftwareUpdatePreferencesStor
         static let lastSuccessfulCheck = "updates.lastSuccessfulCheck"
         static let lastCheckAttempt = "updates.lastCheckAttempt"
         static let skippedBuild = "updates.skippedBuild"
+        static let channel = "updates.channel"
     }
 
     private let defaults: UserDefaults
@@ -117,6 +133,11 @@ final class UserDefaultsSoftwareUpdatePreferences: SoftwareUpdatePreferencesStor
         get { defaults.object(forKey: Key.skippedBuild) as? Int }
         set { defaults.set(newValue, forKey: Key.skippedBuild) }
     }
+
+    var channel: UpdateChannel {
+        get { defaults.string(forKey: Key.channel).flatMap(UpdateChannel.init(rawValue:)) ?? .stable }
+        set { defaults.set(newValue.rawValue, forKey: Key.channel) }
+    }
 }
 
 /// Preferences that live only in memory, for an updater that never persists.
@@ -126,4 +147,5 @@ final class EphemeralSoftwareUpdatePreferences: SoftwareUpdatePreferencesStoring
     var lastSuccessfulCheck: Date?
     var lastCheckAttempt: Date?
     var skippedBuild: Int?
+    var channel: UpdateChannel = .stable
 }
