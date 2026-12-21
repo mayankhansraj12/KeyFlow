@@ -10,6 +10,16 @@
   everyone else. You still get every stable release, and switching back to
   Stable never installs an older version.
 
+- **Hyper Key (beta).** Turn Caps Lock into ✦, a modifier no app uses, so
+  your shortcuts never clash with an app's. A quick tap sends Escape.
+
+## Changes worth knowing
+
+- The configuration moves to schema 28. KeyFlow 0.6.0 and earlier can't read
+  it; a pre-migration backup is kept automatically.
+- Hyper Key is off by default. It's the first feature that changes how a key
+  reaches every app, so it arrives on the beta channel first.
+
 ## Installation and updates
 
 KeyFlow 0.2.0 and later offer this version through the in-app updater once it

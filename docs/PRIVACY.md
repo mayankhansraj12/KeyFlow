@@ -36,6 +36,10 @@ The raw multi-finger compatibility provider reads trackpad contact geometry loca
 - Keep Mac Awake holds a named power assertion until you turn it off or quit KeyFlow.
 - Logs never contain links, paths, keys, or shortcut names; they record only the action kind and an error category.
 
+## Hyper Key
+
+- With Hyper Key on, KeyFlow asks macOS to report Caps Lock as F18 and removes that mapping when you turn Hyper Key off, pause, or quit. Key presses are matched as they happen and are never stored or logged.
+
 ## Sequences, Insert Text, and links
 
 - Insert Text types through key events, never the clipboard, and its text never appears in logs or Activity. It stops while Secure Input is on.

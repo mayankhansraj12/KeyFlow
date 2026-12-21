@@ -31,6 +31,14 @@ Run?** in Activity: switch to the app, come back, and press the shortcut there
 to see which rule KeyFlow would use. Apps listed under **Pause in These Apps**
 in General pause KeyFlow entirely.
 
+### Caps Lock does nothing
+
+With Hyper Key on, Caps Lock is ✦ instead of switching letter case; turn it off
+on the Hyper Key page to get Caps Lock back. If KeyFlow crashed with Hyper Key
+on, relaunch KeyFlow or log out. As a last resort, run
+`hidutil property --set '{"UserKeyMapping":[]}'` in Terminal, which clears every
+key remapping, including ones from other apps.
+
 ### Shortcuts stopped responding
 
 If you pressed Escape five times quickly, KeyFlow paused itself: choose

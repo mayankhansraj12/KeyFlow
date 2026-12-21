@@ -121,7 +121,7 @@ public enum MappingValidator {
 /// carry a modifier that ordinary typing never produces. Function keys are the
 /// only keys that may stand alone; Shift and fn do not count as modifiers here.
 public enum KeyboardShortcutRules {
-    public static let requiredModifiers: ModifierKeys = [.command, .control, .option]
+    public static let requiredModifiers: ModifierKeys = [.command, .control, .option, .hyper]
 
     /// Virtual key codes for F1–F20.
     public static let functionKeyCodes: Set<UInt16> = [

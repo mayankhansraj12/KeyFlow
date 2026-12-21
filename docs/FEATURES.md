@@ -17,7 +17,7 @@ KeyFlow is active, anything that needs your attention (such as a missing
 permission or a shortcut conflict) with a button to fix it, a card for each
 feature, quick switches for the most-used settings, and recent activity. The
 other pages are listed in a sidebar: Shortcuts under
-Keyboard, with Window Layouts and Sequences; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
+Keyboard, with Hyper Key, Window Layouts, and Sequences; Gestures, Sound Bar, and Window Switcher under Trackpad; and General,
 Permissions, Backups and Transfer, Activity, Updates, and About under KeyFlow. **General** holds launch at
 login, Dock and menu-bar icon choices, Pause KeyFlow, and engine status. **Go** in the menu bar (⌘1–⌘9) opens a
 page directly. The bottom of the sidebar shows whether KeyFlow is active, with
@@ -65,6 +65,18 @@ their action from one menu, grouped by kind:
 Opening an app, file, link, or shortcut ignores a repeat of the same action
 while the first is still running. **Run Now** in the shortcut editor runs the
 action once.
+
+### Hyper Key
+
+*New in 0.7.0, beta.* **Hyper Key** (under Keyboard) turns Caps Lock into ✦, a
+modifier no app uses: hold Caps Lock and press a key to run a ✦ shortcut, and
+record one on the Shortcuts page by holding Caps Lock while recording. Keys
+pressed with ✦ never type into apps. A quick tap of Caps Lock on its own sends
+Escape (optional). While Hyper Key is on, Caps Lock doesn't switch letter case.
+
+KeyFlow does this by asking macOS to report Caps Lock as F18, and removes that
+mapping when you turn Hyper Key off, pause KeyFlow, or quit. It won't turn on
+if another app or Keyboard settings already remaps Caps Lock.
 
 ### Per-app shortcuts
 

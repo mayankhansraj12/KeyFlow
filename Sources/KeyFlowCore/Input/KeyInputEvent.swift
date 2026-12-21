@@ -34,6 +34,10 @@ public struct KeyInputDecision: Equatable, Sendable {
     public enum Signal: UInt8, Sendable {
         case none
         case emergencyPause
+        /// Hyper was tapped on its own: send its tap action (Escape).
+        case hyperTap
+        /// A key pressed with Hyper had no shortcut; it was swallowed anyway.
+        case unmatchedHyperKey
     }
 
     public var disposition: Disposition
