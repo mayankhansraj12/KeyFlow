@@ -28,8 +28,11 @@ extension KeyboardEngine {
     func reenableEventTapIfNeeded() -> Bool {
         guard let tap = lock.withLock({ eventTap }) else { return true }
         if !tap.isEnabled { tap.setEnabled(true) }
+        let isEnabled = tap.isEnabled
         refreshTapInterest()
-        return tap.isEnabled
+        // The tap thread may have replaced this tap meanwhile, which disables
+        // it; that says nothing about the tap in use now.
+        return isEnabled || lock.withLock { eventTap !== tap }
     }
 
     /// Safe at any point of start-up: a worker that has not published its run
