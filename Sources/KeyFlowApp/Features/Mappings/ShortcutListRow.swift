@@ -10,6 +10,14 @@ struct ShortcutListRow: View {
     let isExpanded: Bool
     let onToggleExpanded: () -> Void
     let isEnabled: Binding<Bool>
+    /// Starts dragging the row to another place; without it there is no grip.
+    var onDrag: (() -> NSItemProvider)?
+    /// The moves offered to VoiceOver as actions of the row.
+    var availableMoves: [ShortcutListMove] = []
+    var onMove: (ShortcutListMove) -> Void = { _ in }
+
+    /// Lines text under the row up with its title.
+    private static let detailInset = ShortcutDragHandle.width + 28 + KFSpacing.m
 
     private var status: ShortcutStatus {
         ShortcutPresentation.status(for: mapping, hasConflict: hasConflict)
@@ -22,13 +30,13 @@ struct ShortcutListRow: View {
                 Label(message, systemImage: status.tone == .caution ? status.tone.symbol : "info.circle")
                     .font(.kfRowDetail)
                     .foregroundStyle(status.tone == .caution ? Color.orange : Color.secondary)
-                    .padding(.horizontal, KFLayout.rowPaddingH)
+                    .padding(.trailing, KFLayout.rowPaddingH)
                     .padding(.bottom, KFLayout.rowPaddingV)
-                    .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
+                    .padding(.leading, Self.detailInset)
             }
             if isExpanded {
                 ShortcutEditorRows(mapping: mapping, hasConflict: hasConflict)
-                    .padding(.leading, KFLayout.rowIconWidth + KFSpacing.m + 4)
+                    .padding(.leading, Self.detailInset - KFLayout.rowPaddingH)
                     .transition(.opacity)
             }
         }
@@ -63,6 +71,11 @@ struct ShortcutListRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilitySummary)
             .accessibilityHint(isExpanded ? "Collapses the shortcut editor" : "Expands the shortcut editor")
+            .accessibilityActions {
+                ForEach(availableMoves, id: \.self) { move in
+                    Button(move.title) { onMove(move) }
+                }
+            }
 
             Toggle("Turn on \(actionSummary.title)", isOn: isEnabled)
                 .toggleStyle(.switch)
@@ -79,9 +92,16 @@ struct ShortcutListRow: View {
             .help(isExpanded ? "Hide details" : "Show details")
             .accessibilityLabel(isExpanded ? "Hide details" : "Show details")
         }
-        .padding(.horizontal, KFLayout.rowPaddingH)
+        .padding(.leading, ShortcutDragHandle.width)
+        .padding(.trailing, KFLayout.rowPaddingH)
         .padding(.vertical, KFLayout.rowPaddingV)
         .frame(minHeight: KFLayout.rowMinHeight + 8)
+        .overlay(alignment: .leading) {
+            if let onDrag {
+                ShortcutDragHandle(
+                    title: actionSummary.title, keys: ShortcutPresentation.shortcutText(for: mapping), onDrag: onDrag)
+            }
+        }
     }
 
     private var actionSummary: ActionPresentation.Summary {

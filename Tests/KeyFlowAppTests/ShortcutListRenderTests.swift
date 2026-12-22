@@ -56,4 +56,16 @@ struct ShortcutListRenderTests {
         #expect(height("track") < height(""))
         #expect(height("next track") < height("track"))
     }
+
+    @Test("A drag preview has one readable width, whatever the title and keys")
+    func dragPreviewWidth() {
+        let previews = [
+            ShortcutDragPreview(title: "Open Notes", keys: "⌃⌥K"),
+            ShortcutDragPreview(title: "Open an Application with a Name Too Long for One Line", keys: "⌃⌥⇧⌘Space"),
+            ShortcutDragPreview(title: "Choose an App", keys: nil),
+        ]
+        for preview in previews {
+            #expect(renderedFittingSize(of: preview, size: .zero).width == ShortcutDragPreview.width)
+        }
+    }
 }
