@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var mappings: [Mapping] = []
+    @Published var mappings: [Mapping] = []
     @Published private(set) var revision = 0
     @Published private(set) var engineStatus: KeyboardEngineStatus = .stopped
     @Published private(set) var activities: [ActivityRecord] = []
