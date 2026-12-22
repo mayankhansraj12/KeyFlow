@@ -107,6 +107,7 @@ struct ShortcutEditorRows: View {
                     .disabled(!ShortcutPresentation.canOpenNow(mapping, hasConflict: hasConflict))
             }
             Spacer()
+            Button("Duplicate") { model.duplicateMapping(id: mapping.id) }
             Button("Delete Shortcut", role: .destructive) {
                 model.deleteMapping(id: mapping.id)
             }

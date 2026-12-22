@@ -105,6 +105,8 @@ struct MappingsView: View {
             )
         )
         .contextMenu {
+            Button("Duplicate") { model.duplicateMapping(id: mapping.id) }
+            Divider()
             Button("Delete Shortcut", role: .destructive) { model.deleteMapping(id: mapping.id) }
         }
     }
