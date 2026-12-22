@@ -12,15 +12,10 @@ enum ReleaseNotesFormatter {
     }
 
     private static func formatLine(_ line: Substring) -> String {
-        let trimmed = line.drop(while: { $0 == " " })
-        let level = trimmed.prefix(while: { $0 == "#" }).count
-        if (1...6).contains(level), trimmed.dropFirst(level).first == " " {
-            let title = trimmed.dropFirst(level).trimmingCharacters(in: .whitespaces)
-            return title.isEmpty ? "" : "**\(title)**"
+        switch ReleaseNotesLine(line) {
+        case let .heading(_, title): title.isEmpty ? "" : "**\(title)**"
+        case let .bullet(text): "•  " + text
+        case let .text(text): text
         }
-        if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
-            return "•  " + trimmed.dropFirst(2)
-        }
-        return String(line)
     }
 }
