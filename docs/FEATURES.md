@@ -410,7 +410,8 @@ missing), and can:
 - pause or resume KeyFlow, stop recording a shortcut, or stop keeping the Mac
   awake;
 - open KeyFlow, its Shortcuts or Gestures page, or Gesture Studio;
-- check for updates, and offer an available or installed update;
+- check for updates, offer an available or installed update, and offer
+  **What's New** after one;
 - open Support, the Privacy Policy, or About KeyFlow.
 
 Its icon is the style chosen in General, and switches to a pause symbol while
@@ -477,6 +478,13 @@ release:
 bring new features first and may have rough edges; beta copies also receive
 every stable release, and switching back to Stable never installs an older
 build.
+
+*New in 0.7.0.* The first time a newer build runs, Overview shows **Updated to
+KeyFlow** with the version, and the menu-bar menu gains **What's New in
+KeyFlow**. Both open that version's release notes in a window and stay until
+you open the notes or choose **Dismiss**; nothing opens by itself. A new
+installation shows the welcome guide instead. **What's New** on the About page
+opens the notes at any time. They are part of the app, so no network is used.
 
 Before installing, KeyFlow verifies the release's Ed25519 signature, the
 download's SHA-256 checksum, and that the new app is signed by the same

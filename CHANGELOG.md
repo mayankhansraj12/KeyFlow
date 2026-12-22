@@ -17,6 +17,10 @@ a download until it receives a date.
 - Hyper Key (beta): Caps Lock becomes ✦, a modifier no app uses, for
   conflict-free shortcuts; a quick tap sends Escape.
 
+- What's New: after an update, a banner on Overview and an item in the
+  menu-bar menu offer the version's release notes, which are now bundled in
+  the app. They stay available from the About page.
+
 ### Changed
 
 - The configuration moves to schema 28. Earlier versions refuse it instead of
