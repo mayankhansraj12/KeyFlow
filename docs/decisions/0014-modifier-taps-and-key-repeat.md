@@ -34,7 +34,8 @@ easy to mistake for ordinary typing.
 - **Veto.** Just before a tap fires, KeyFlow asks whether Secure Input is on,
   because macOS then hides key presses and ⇧ with a letter looks like a tap of
   ⇧. It also asks how long ago the hardware last produced a key press, click,
-  drag, or scroll; anything since the first press cancels the tap.
+  drag, or scroll; anything since the first press cancels the tap. These
+  questions go to macOS from the action queue, never from the tap callback.
 - **Repeat while held.** An optional setting on reserved Press Keys shortcuts.
   The first press runs as before. Each autorepeat macOS sends for the same
   keys presses the recorded keys again, straight from the engine's queue and
