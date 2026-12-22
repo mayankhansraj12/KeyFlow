@@ -15,32 +15,36 @@ final class KeyboardEngine: @unchecked Sendable {
     static let systemGestureEventTypes: Set<UInt32> = [18, 19, 20, 29, 30, 31, 32]
 
     let lock = NSLock()
-    private var snapshot = RuntimeSnapshot(configuration: .init())
-    private var paused = false
+    var snapshot = RuntimeSnapshot(configuration: .init())
+    private(set) var paused = false
     private var contactLatch = GestureContactLatch()
     private var customGestureSuppressionFingerCount: Int?
     private var suppressedMouseUps = MouseUpSuppressionTable()
     private var clickRedelivery = ConsumedClickRedelivery()
-    private var keyboardTrigger = KeyboardTriggerEngine()
+    var keyboardTrigger = KeyboardTriggerEngine()
     private var onEmergencyPause: (@Sendable () -> Void)?
     /// Whether Caps Lock (or the F18 it is mapped to) is physically down.
     private let hyperKeyIsDown: @Sendable () -> Bool
     private let postHyperTap: @Sendable () -> Void
+    let modifierTapVeto: ModifierTapVeto
     /// The frontmost app, as given by the frontmost-application monitor.
     private var frontmostBundleIdentifier: String?
-    private var frontmostApplication = ApplicationContextTable.unknown
-    private var suspendedHere = false
+    private(set) var frontmostApplication = ApplicationContextTable.unknown
+    private(set) var suspendedHere = false
     private var tapResets = 0
     private var systemGestureLatch = SystemGestureSuppressionLatch()
     private var calibrationInputPolicy: GestureCalibrationKeyboardPolicy?
-    var eventTap: CFMachPort?
+    let installTap: EventTapInstaller
+    var eventTap: (any InstalledEventTap)?
+    /// What `eventTap` observes beyond the events KeyFlow always needs.
+    var tapInterest: EventInterest = []
     var runLoop: CFRunLoop?
     var thread: Thread?
     var runGeneration: UInt64 = 0
 
-    private let executionQueue = DispatchQueue(label: "app.keyflow.action-dispatch", qos: .userInteractive)
+    let executionQueue = DispatchQueue(label: "app.keyflow.action-dispatch", qos: .userInteractive)
     private let syntheticMarker: Int64
-    private let onMatch: @Sendable (Mapping) -> Void
+    let onMatch: @Sendable (Mapping) -> Void
     let onStatus: @Sendable (KeyboardEngineStatus) -> Void
     private let onGestureClick: @Sendable (Int, GesturePhysicalClickPhase) -> Bool
     private let onCalibrationClick: @Sendable (GestureCalibrationClickEvent) -> Bool
@@ -65,10 +69,14 @@ final class KeyboardEngine: @unchecked Sendable {
         replayClick: (@Sendable (RedeliverableClick) -> Void)? = nil,
         pointerLocation: @escaping @Sendable () -> CGPoint? = { CGEvent(source: nil)?.location },
         hyperKeyIsDown: @escaping @Sendable () -> Bool = KeyboardEngine.physicalHyperKeyIsDown,
-        postHyperTap: (@Sendable () -> Void)? = nil
+        postHyperTap: (@Sendable () -> Void)? = nil,
+        modifierTapVeto: ModifierTapVeto = .system,
+        installTap: @escaping EventTapInstaller = SystemEventTap.install
     ) {
         self.syntheticMarker = syntheticMarker
         self.hyperKeyIsDown = hyperKeyIsDown
+        self.modifierTapVeto = modifierTapVeto
+        self.installTap = installTap
         self.postHyperTap = postHyperTap ?? { KeyboardEngine.postEscape(marker: syntheticMarker) }
         self.replayClick = replayClick ?? { SyntheticClickReplay.post($0, marker: syntheticMarker) }
         self.pointerLocation = pointerLocation
@@ -87,6 +95,7 @@ final class KeyboardEngine: @unchecked Sendable {
             keyboardTrigger.abortPendingRecognition()
             resolveFrontmostApplication()
         }
+        refreshTapInterest()
     }
 
     /// Records the frontmost app and returns whether KeyFlow is suspended in
@@ -94,6 +103,7 @@ final class KeyboardEngine: @unchecked Sendable {
     @discardableResult
     func setFrontmostApplication(_ bundleIdentifier: String?) -> Bool {
         lock.withLock {
+            if bundleIdentifier != frontmostBundleIdentifier { keyboardTrigger.endGesturesForApplicationSwitch() }
             frontmostBundleIdentifier = bundleIdentifier
             resolveFrontmostApplication()
             return suspendedHere
@@ -175,12 +185,12 @@ final class KeyboardEngine: @unchecked Sendable {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             // Events were missed while the tap was off; no pairing or held
             // chord recorded before that can be trusted to see its release.
-            let tap = lock.withLock { () -> CFMachPort? in
+            let tap = lock.withLock { () -> (any InstalledEventTap)? in
                 tapResets += 1
                 clearTransientSuppression()
                 return eventTap
             }
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            tap?.setEnabled(true)
             return passThrough
         }
 
@@ -189,6 +199,12 @@ final class KeyboardEngine: @unchecked Sendable {
         guard event.getIntegerValueField(.eventSourceUserData) != syntheticMarker else {
             return passThrough
         }
+
+        if type == .flagsChanged {
+            observeModifierChange(event, now: now)
+            return passThrough
+        }
+        if Self.interruptsModifierTap(type) { lock.withLock { keyboardTrigger.interruptModifierTap() } }
 
         if type == .leftMouseUp || type == .rightMouseUp {
             return handleMouseUp(type: type, event: event, timestamp: now)
