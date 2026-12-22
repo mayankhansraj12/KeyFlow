@@ -36,6 +36,12 @@ that may stand alone. Recording pauses every mapping while it waits for a
 chord, so it stops after 15 seconds or as soon as KeyFlow is no longer the
 active app.
 
+*New in 0.7.0.* Keys are shown with the characters of your current keyboard
+layout and update when you switch. With a layout without Latin letters or an
+input method, such as Russian or Japanese, KeyFlow shows the last Latin layout
+used. A shortcut belongs to the physical key, so switching layouts never moves
+it.
+
 Current keyboard mappings do not support scripts, key sequences, or separate
 actions for tapping and holding one key.
 

@@ -8,8 +8,11 @@ public struct KeyStroke: Codable, Hashable, Sendable {
         self.modifiers = modifiers
     }
 
-    public var displayName: String {
-        modifiers.displayName + KeyCodeNames.name(for: keyCode)
+    public var displayName: String { displayName(keyName: KeyCodeNames.name(for:)) }
+
+    /// The keys, with the main one named by `keyName`.
+    public func displayName(keyName: (UInt16) -> String) -> String {
+        modifiers.displayName + keyName(keyCode)
     }
 
     /// Modifier keys on their own (⌘, ⇧, ⌥, ⌃, fn, Caps Lock) are not keys a

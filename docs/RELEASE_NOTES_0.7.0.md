@@ -27,6 +27,10 @@
   app, keys, or status, duplicate a shortcut as a starting point for the next
   one, and drag shortcuts into the order you like.
 
+- **Key names that match your keyboard.** Shortcuts show the characters of your
+  keyboard layout, for example on French or German keyboards. The physical key
+  that runs a shortcut stays the same.
+
 ## Changes worth knowing
 
 - The configuration moves to schema 29. KeyFlow 0.6.0 and earlier, and the first

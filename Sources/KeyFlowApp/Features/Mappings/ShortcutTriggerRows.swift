@@ -64,7 +64,7 @@ struct ShortcutTriggerRows: View {
         case .keys:
             SettingsRow("Shortcut", detail: "Click, then press the keys. Include ⌘, ⌃, or ⌥, or use F1–F20 alone.") {
                 ShortcutRecorder(
-                    shortcutLabel: trigger.displayName,
+                    shortcutLabel: trigger.localizedName,
                     isRecording: recording.isRecording,
                     onRecordingChanged: recording.setRecording,
                     onCapture: { keyCode, modifiers in

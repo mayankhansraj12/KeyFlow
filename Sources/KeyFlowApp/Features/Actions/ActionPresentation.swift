@@ -23,7 +23,7 @@ enum ActionPresentation {
                 isIncomplete: value.isEmpty)
         case .sendKeystroke:
             return Summary(
-                title: action.keyStroke.map { "Press \($0.displayName)" } ?? "Record Keys to Press",
+                title: action.keyStroke.map { "Press \($0.localizedName)" } ?? "Record Keys to Press",
                 symbolName: descriptor.symbolName, isIncomplete: action.keyStroke == nil)
         case .openLink:
             return Summary(

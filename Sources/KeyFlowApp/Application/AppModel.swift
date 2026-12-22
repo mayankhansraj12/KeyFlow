@@ -547,7 +547,7 @@ final class AppModel: ObservableObject {
             .init(
                 timestamp: startedAt,
                 mappingName: mapping.name,
-                trigger: mapping.trigger.displayName,
+                trigger: mapping.trigger.localizedName,
                 action: mapping.action.kind.displayName,
                 outcome: outcome
             )
