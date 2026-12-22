@@ -10,6 +10,12 @@ IDENTITY="${CODE_SIGN_IDENTITY:-KeyFlow Local Development}"
 KEYCHAIN_ARGS=()
 CODESIGN_TIMESTAMP_ARGS=()
 
+# What's New shows the notes of the version being built, so a build without
+# them would never tell anyone what changed.
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Resources/Info.plist")"
+RELEASE_NOTES="$ROOT/docs/RELEASE_NOTES_$VERSION.md"
+[[ -s "$RELEASE_NOTES" ]] || { print -u2 "Missing or empty ${RELEASE_NOTES#$ROOT/}"; exit 1; }
+
 cd "$ROOT"
 if [[ -n "${KEYFLOW_EXECUTABLE:-}" ]]; then
     EXECUTABLE="$KEYFLOW_EXECUTABLE"
@@ -29,6 +35,7 @@ install -m 644 "$ROOT/Resources/PrivacyInfo.xcprivacy" "$CONTENTS/Resources/Priv
 install -m 644 "$ROOT/Resources/ReleasePolicy.plist" "$CONTENTS/Resources/ReleasePolicy.plist"
 install -m 644 "$ROOT/Resources/ThirdPartyNotices.txt" "$CONTENTS/Resources/ThirdPartyNotices.txt"
 install -m 644 "$ROOT/LICENSE" "$CONTENTS/Resources/License.txt"
+install -m 644 "$RELEASE_NOTES" "$CONTENTS/Resources/ReleaseNotes.md"
 
 if [[ -z "${CODE_SIGN_IDENTITY:-}" ]]; then
     LOCAL_KEYCHAIN="$($ROOT/Scripts/setup-local-signing.sh)"

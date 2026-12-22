@@ -18,7 +18,8 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")"
 
 # The release notes for the version in Info.plist are what the release
-# workflow publishes, so they must exist before any credentialed step runs.
+# workflow publishes and what the app bundles for What's New, so they must
+# exist before any credentialed step runs.
 for required in \
     "$INFO_PLIST" \
     "$PRIVACY_MANIFEST" \
