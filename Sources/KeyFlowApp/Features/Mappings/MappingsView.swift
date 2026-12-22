@@ -61,7 +61,7 @@ struct MappingsView: View {
         return SettingsPage("Shortcuts") {
             if !visible.isEmpty {
                 SettingsSection(
-                    footer: "Shortcuts open apps. Each needs ⌘, ⌃, or ⌥; F1–F20 can be used alone."
+                    footer: "Shortcut keys need ⌘, ⌃, ⌥, or ✦; F1–F20 work alone. A modifier key can also be tapped."
                 ) {
                     ForEach(visible) { mapping in
                         row(
