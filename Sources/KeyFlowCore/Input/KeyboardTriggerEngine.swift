@@ -15,6 +15,7 @@ public struct KeyboardTriggerEngine: Sendable {
         didSet { if !hyperKey.isEnabled { hyper.reset() } }
     }
     private var hyper = HyperKeyState()
+    private var modifierTap = ModifierTapDetector()
 
     public var isHyperHeld: Bool { hyper.isHeld }
 
@@ -38,6 +39,8 @@ public struct KeyboardTriggerEngine: Sendable {
         isPaused: Bool,
         application: Int32 = ApplicationContextTable.unknown
     ) -> KeyInputDecision {
+        // Any key at all means a held modifier is being used as a modifier.
+        modifierTap.reset()
         if hyperKey.isEnabled, event.keyCode == HyperKeySettings.keyCode {
             return handleHyperKey(event, isPaused: isPaused)
         }
@@ -75,6 +78,33 @@ public struct KeyboardTriggerEngine: Sendable {
             consumedKeyCodes.insert(event.keyCode)
             return KeyInputDecision(disposition: .swallow, firedRuleIndex: position, signal: signal)
         }
+    }
+
+    /// Feeds one modifier change and returns the modifier-tap rule it completes.
+    /// Modifier keys are never swallowed, so there is nothing else to decide.
+    /// Keys without a rule here, fn and Caps Lock included, end any tap.
+    public mutating func handleModifier(
+        _ event: ModifierInputEvent,
+        index: KeyboardTriggerIndex,
+        mappings: [Mapping],
+        isPaused: Bool,
+        application: Int32 = ApplicationContextTable.unknown
+    ) -> ModifierTapMatch? {
+        // A held ✦ is a modifier too, so nothing pressed with it is a tap.
+        guard !isPaused, !hyper.isHeld,
+            let position = index.tapRuleIndex(keyCode: event.keyCode, application: application),
+            mappings.indices.contains(Int(position))
+        else {
+            modifierTap.reset()
+            return nil
+        }
+        return modifierTap.handle(event, requiredTaps: mappings[Int(position)].trigger.tapCount)
+            .map { ModifierTapMatch(ruleIndex: position, startedAt: $0) }
+    }
+
+    /// For clicks and trackpad gestures: ends a modifier tap in progress.
+    public mutating func interruptModifierTap() {
+        modifierTap.reset()
     }
 
     /// F18 is Hyper itself: never passed to apps while Hyper Key is on.
@@ -120,6 +150,7 @@ public struct KeyboardTriggerEngine: Sendable {
     /// still swallowed.
     public mutating func abortPendingRecognition() {
         escapeCounter.reset()
+        modifierTap.reset()
     }
 
     /// For a disabled tap, pause, Secure Input, sleep, or stop: forgets
@@ -129,5 +160,6 @@ public struct KeyboardTriggerEngine: Sendable {
         consumedKeyCodes.removeAll(keepingCapacity: true)
         escapeCounter.reset()
         hyper.reset()
+        modifierTap.reset()
     }
 }

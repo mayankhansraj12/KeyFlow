@@ -1,10 +1,11 @@
 /// Keyboard rules keyed by key code and supported modifier bits, built once per
 /// runtime snapshot so a key press costs one dictionary lookup instead of a scan.
+/// Modifier-tap rules share the table under keys no chord can have.
 public struct KeyboardTriggerIndex: Sendable, Equatable {
-    /// At most this many rules share one chord (different apps).
+    /// At most this many rules share one trigger (different apps).
     public static let maximumCandidates = 8
 
-    private let rulesByChord: [UInt32: [Int32]]
+    private let rulesByTrigger: [UInt32: [Int32]]
     private let conditions: [CompiledApplicationCondition?]
 
     /// Indexes `mappings` in order. Rules on the same chord are kept in order
@@ -17,12 +18,15 @@ public struct KeyboardTriggerIndex: Sendable, Equatable {
         index.reserveCapacity(mappings.count)
         for (position, mapping) in mappings.enumerated() {
             guard let keyCode = mapping.trigger.keyCode else { continue }
-            let key = Self.key(keyCode: keyCode, modifiers: mapping.trigger.modifiers)
+            let key =
+                mapping.trigger.kind == .modifierTap
+                ? Self.tapKey(keyCode: keyCode)
+                : Self.key(keyCode: keyCode, modifiers: mapping.trigger.modifiers)
             if index[key, default: []].count < Self.maximumCandidates {
                 index[key, default: []].append(Int32(position))
             }
         }
-        rulesByChord = index
+        rulesByTrigger = index
         conditions = mappings.map { table.compile($0.applicationCondition) }
     }
 
@@ -35,7 +39,17 @@ public struct KeyboardTriggerIndex: Sendable, Equatable {
         modifiers: ModifierKeys,
         application: Int32 = ApplicationContextTable.unknown
     ) -> Int32? {
-        guard let candidates = rulesByChord[Self.key(keyCode: keyCode, modifiers: modifiers)] else { return nil }
+        rule(for: Self.key(keyCode: keyCode, modifiers: modifiers), application: application)
+    }
+
+    /// The modifier-tap rule for this key in the app at `application`, with
+    /// the same precedence as chords.
+    public func tapRuleIndex(keyCode: UInt16, application: Int32 = ApplicationContextTable.unknown) -> Int32? {
+        rule(for: Self.tapKey(keyCode: keyCode), application: application)
+    }
+
+    private func rule(for key: UInt32, application: Int32) -> Int32? {
+        guard let candidates = rulesByTrigger[key] else { return nil }
         var exceptMatch: Int32?
         var unconditional: Int32?
         for candidate in candidates {
@@ -52,9 +66,14 @@ public struct KeyboardTriggerIndex: Sendable, Equatable {
         return exceptMatch ?? unconditional
     }
 
-    public var count: Int { rulesByChord.count }
+    public var count: Int { rulesByTrigger.count }
 
     static func key(keyCode: UInt16, modifiers: ModifierKeys) -> UInt32 {
         UInt32(keyCode) << 8 | UInt32(truncatingIfNeeded: modifiers.intersection(.supportedMask).rawValue & 0xFF)
+    }
+
+    /// A chord's key fits in 24 bits, so bit 24 marks a modifier tap.
+    static func tapKey(keyCode: UInt16) -> UInt32 {
+        1 << 24 | UInt32(keyCode) << 8
     }
 }
