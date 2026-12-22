@@ -25,6 +25,21 @@ private final class FakeEventTap: InstalledEventTap, @unchecked Sendable {
     }
 }
 
+/// A disabled tap that can't be enabled again and runs a hook when asked.
+private final class DisabledTap: InstalledEventTap, @unchecked Sendable {
+    private let onQuery: @Sendable () -> Void
+
+    init(onQuery: @escaping @Sendable () -> Void = {}) { self.onQuery = onQuery }
+
+    var isEnabled: Bool {
+        onQuery()
+        return false
+    }
+    func setEnabled(_: Bool) {}
+    func makeRunLoopSource() -> CFRunLoopSource? { nil }
+    func invalidate() {}
+}
+
 /// Hands out fake taps and records them, with a hook that runs on the tap
 /// thread while a tap is being installed.
 private final class FakeTapFactory: @unchecked Sendable {
@@ -146,6 +161,20 @@ struct EventTapReplacementTests {
         #expect(factory.taps[1].mask == withModifiers)
         #expect(statuses.all == [.starting, .running])
         engine.stop()
+    }
+
+    @Test("A health check fails for a tap that stays disabled, but not for one replaced during the check")
+    func replacedDuringHealthCheck() {
+        let broken = makeEngine()
+        broken.eventTap = DisabledTap()
+        #expect(!broken.reenableEventTapIfNeeded())
+        let engine = makeEngine()
+        let replacement = FakeEventTap(mask: withModifiers)
+        engine.eventTap = DisabledTap { [weak engine] in
+            engine?.lock.withLock { engine?.eventTap = replacement }
+        }
+        #expect(engine.reenableEventTapIfNeeded())
+        #expect(replacement.isEnabled)
     }
 
     @Test("A need that arises before or during start-up is met without an extra restart")
