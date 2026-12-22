@@ -28,6 +28,13 @@ a download until it receives a date.
 - Repeat while held: a Press Keys shortcut can keep pressing its keys for as
   long as you hold it.
 
+- Search on the Shortcuts page finds shortcuts by action, app, keys (⌘K or
+  "command k"), and status.
+- Duplicate copies a shortcut directly below the original, turned off.
+- Shortcuts can be put in any order by dragging, or with Move Up, Move Down,
+  Move to Top, and Move to Bottom in a shortcut's context menu and as
+  VoiceOver actions.
+
 ### Changed
 
 - The configuration moves to schema 29 (schema 28 in the first beta). Earlier

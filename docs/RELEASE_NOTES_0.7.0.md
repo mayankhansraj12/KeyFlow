@@ -23,6 +23,10 @@
 - **Repeat while held.** A shortcut that presses keys can keep pressing them
   while you hold it, at your Mac's key repeat speed.
 
+- **Find and arrange your shortcuts.** Search the Shortcuts page by action,
+  app, keys, or status, duplicate a shortcut as a starting point for the next
+  one, and drag shortcuts into the order you like.
+
 ## Changes worth knowing
 
 - The configuration moves to schema 29. KeyFlow 0.6.0 and earlier, and the first
