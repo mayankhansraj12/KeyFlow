@@ -20,6 +20,7 @@ struct KeyFlowApp: App {
                 .environment(\.launchHealth, applicationDelegate.launchHealth)
                 .environment(\.frontmostApplication, applicationDelegate.frontmostApplication)
                 .environment(\.hyperKeyRemapper, applicationDelegate.hyperKey)
+                .environment(\.whatsNew, applicationDelegate.whatsNew)
                 .keyFlowWindow(.main, alerts: applicationDelegate.windowAlerts)
         }
         .defaultSize(width: 1000, height: 680)
@@ -53,7 +54,8 @@ struct KeyFlowApp: App {
             KeyFlowMenu(
                 model: applicationDelegate.model,
                 updates: applicationDelegate.softwareUpdate,
-                navigator: navigator
+                navigator: navigator,
+                whatsNew: applicationDelegate.whatsNew
             )
         } label: {
             KeyFlowMenuBarLabel(model: applicationDelegate.model)

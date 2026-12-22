@@ -10,6 +10,7 @@ struct OverviewView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.secureInputMonitor) private var secureInput
     @Environment(\.launchHealth) private var launchHealth
+    @Environment(\.whatsNew) private var whatsNew
 
     var body: some View {
         let status = model.runtimeStatus
@@ -24,6 +25,9 @@ struct OverviewView: View {
             }
             if let keepAwake = model.keepAwakeController {
                 KeepAwakeBanner(controller: keepAwake)
+            }
+            if let whatsNew {
+                WhatsNewBanner(controller: whatsNew)
             }
             if !overview.attention.isEmpty {
                 OverviewAttentionList(items: overview.attention, perform: perform)
