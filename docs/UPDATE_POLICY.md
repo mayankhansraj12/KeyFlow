@@ -108,7 +108,7 @@ configuration schema. For example, 0.2.0 migrates a 0.1.7 configuration from
 schema 20 to schema 24, which 0.1.7 cannot read, 0.4.0 moves to schema
 25, which 0.3.0 cannot read, 0.5.0 moves to schema 26, which 0.4.0 cannot read,
 0.6.0 moves to schema 27, which 0.5.0 cannot read,
-and 0.7.0 moves to schema 28, which 0.6.0 cannot read; keep a copy of the
+and 0.7.0 moves to schema 29, which 0.6.0 cannot read; keep a copy of the
 configuration before trying a development build. Before a migration rewrites
 the file, KeyFlow keeps a pre-migration copy in the `Backups` directory (the
 three most recent are kept), so the previous file can be recovered by hand.

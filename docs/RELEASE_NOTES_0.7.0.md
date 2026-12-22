@@ -16,12 +16,23 @@
 - **What's New.** After an update, Overview and the menu-bar menu offer these
   notes until you open or dismiss them. Find them again under About.
 
+- **Modifier taps.** Tap or double-tap a ⌘, ⌥, ⌃, or ⇧ key on its own to run a
+  shortcut. The left and right keys are separate, and the key still works
+  normally with other keys.
+
+- **Repeat while held.** A shortcut that presses keys can keep pressing them
+  while you hold it, at your Mac's key repeat speed.
+
 ## Changes worth knowing
 
-- The configuration moves to schema 28. KeyFlow 0.6.0 and earlier can't read
-  it; a pre-migration backup is kept automatically.
+- The configuration moves to schema 29. KeyFlow 0.6.0 and earlier, and the first
+  0.7.0 beta, can't read it; a pre-migration backup is kept automatically.
 - Hyper Key is off by default. It's the first feature that changes how a key
   reaches every app, so it arrives on the beta channel first.
+- One modifier key can have a tap or a double tap, not both in the same app.
+  Taps don't work while Secure Input is on, for example in a password field.
+- KeyFlow sees modifier keys being pressed only while a modifier-tap shortcut
+  is on.
 
 ## Installation and updates
 

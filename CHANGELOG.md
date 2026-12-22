@@ -21,10 +21,17 @@ a download until it receives a date.
   menu-bar menu offer the version's release notes, which are now bundled in
   the app. They stay available from the About page.
 
+- Modifier taps: run a shortcut by tapping or double-tapping a left or right
+  ⌘, ⌥, ⌃, or ⇧ key on its own. The key keeps working normally, and typing,
+  clicking, scrolling, or Secure Input never counts as a tap.
+
+- Repeat while held: a Press Keys shortcut can keep pressing its keys for as
+  long as you hold it.
+
 ### Changed
 
-- The configuration moves to schema 28. Earlier versions refuse it instead of
-  misreading it.
+- The configuration moves to schema 29 (schema 28 in the first beta). Earlier
+  versions refuse it instead of misreading it.
 - Swift compiler intermediates are ignored, so a stray compile can't leave
   files in the repository root.
 
