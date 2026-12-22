@@ -1,13 +1,15 @@
 import KeyFlowCore
 import SwiftUI
 
-/// Shortcuts: one searchable list of shortcuts, each expanding in place into
-/// its editor. Only one row is expanded at a time, so at most one shortcut
-/// recorder exists, as before.
+/// Shortcuts: one searchable list of shortcuts in the user's own order, each
+/// expanding in place into its editor. Only one row is expanded at a time, so
+/// at most one shortcut recorder exists, as before.
 struct MappingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var list: ShortcutListState
+    @State private var drag = ShortcutDragState()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
 
     /// `initiallyExpandedMappingID` opens one shortcut's editor and
     /// `initialSearchText` starts a search on first display.
@@ -55,13 +57,19 @@ struct MappingsView: View {
     private var shortcutList: some View {
         let visible = visibleShortcuts
         let conflicts = model.conflictingMappingIDs
+        let listedIDs = shortcuts.map(\.id)
         return SettingsPage("Shortcuts") {
             if !visible.isEmpty {
                 SettingsSection(
                     footer: "Shortcuts open apps. Each needs ⌘, ⌃, or ⌥; F1–F20 can be used alone."
                 ) {
                     ForEach(visible) { mapping in
-                        row(for: mapping, hasConflict: conflicts.contains(mapping.id))
+                        row(
+                            for: mapping,
+                            hasConflict: conflicts.contains(mapping.id),
+                            moves: canReorder
+                                ? ShortcutListOrder.availableCommands(for: mapping.id, listedIDs: listedIDs) : []
+                        )
                     }
                 }
             }
@@ -92,7 +100,12 @@ struct MappingsView: View {
         return { ShortcutSearchContent(mapping: $0, hasConflict: conflicts.contains($0.id)) }
     }
 
-    private func row(for mapping: Mapping, hasConflict: Bool) -> some View {
+    /// The user's order can change only while every shortcut is showing.
+    private var canReorder: Bool {
+        isEnabled && !list.isSearching && shortcuts.count > 1
+    }
+
+    private func row(for mapping: Mapping, hasConflict: Bool, moves: [ShortcutListMove]) -> some View {
         ShortcutListRow(
             mapping: mapping,
             application: ApplicationSelectionCache.shared.selection(for: mapping.action.value),
@@ -102,10 +115,19 @@ struct MappingsView: View {
             isEnabled: Binding(
                 get: { mapping.isEnabled },
                 set: { value in model.updateMapping(id: mapping.id) { $0.isEnabled = value } }
-            )
+            ),
+            onDrag: canReorder ? { drag.begin(mapping.id) } : nil,
+            availableMoves: moves,
+            onMove: { move(mapping.id, $0) }
         )
+        .modifier(ShortcutDropModifier(rowID: mapping.id, isEnabled: canReorder, drag: $drag, onMove: move))
         .contextMenu {
             Button("Duplicate") { model.duplicateMapping(id: mapping.id) }
+            Divider()
+            ForEach(ShortcutListMove.commands, id: \.self) { command in
+                Button(command.title) { move(mapping.id, command) }
+                    .disabled(!moves.contains(command))
+            }
             Divider()
             Button("Delete Shortcut", role: .destructive) { model.deleteMapping(id: mapping.id) }
         }
@@ -113,6 +135,15 @@ struct MappingsView: View {
 
     private func toggle(_ id: UUID) {
         withAnimation(KFMotion.animation(reduceMotion: reduceMotion)) { list.toggle(id) }
+    }
+
+    /// Moves a shortcut and tells VoiceOver where it went.
+    private func move(_ id: UUID, _ move: ShortcutListMove) {
+        let moved = withAnimation(KFMotion.animation(reduceMotion: reduceMotion)) {
+            model.moveMapping(id: id, move, among: shortcuts.map(\.id))
+        }
+        guard moved, let position = shortcuts.firstIndex(where: { $0.id == id }) else { return }
+        AccessibilityNotification.Announcement("Moved to position \(position + 1) of \(shortcuts.count)").post()
     }
 
     private func addShortcut() {

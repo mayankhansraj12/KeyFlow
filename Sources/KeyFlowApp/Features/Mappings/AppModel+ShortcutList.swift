@@ -17,4 +17,17 @@ extension AppModel {
         // A refused edit was rolled back, so there is nothing to select.
         if mappings.contains(where: { $0.id == copy.id }) { selectedMappingID = copy.id }
     }
+
+    /// Moves a shortcut among `listedIDs`, the entries the list shows, and
+    /// returns whether its place changed. A move that changes nothing is not
+    /// an edit and saves nothing.
+    @discardableResult
+    func moveMapping(id: UUID, _ move: ShortcutListMove, among listedIDs: [UUID]) -> Bool {
+        guard let reordered = ShortcutListOrder.moving(id, move, in: mappings, listedIDs: listedIDs) else {
+            return false
+        }
+        mappings = reordered
+        commitChanges()
+        return mappings == reordered
+    }
 }
