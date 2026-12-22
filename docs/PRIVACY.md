@@ -40,6 +40,11 @@ The raw multi-finger compatibility provider reads trackpad contact geometry loca
 
 - With Hyper Key on, KeyFlow asks macOS to report Caps Lock as F18 and removes that mapping when you turn Hyper Key off, pause, or quit. Key presses are matched as they happen and are never stored or logged.
 
+## Modifier taps
+
+- KeyFlow observes ⌘, ⌥, ⌃, and ⇧ being pressed and released only while a modifier-tap shortcut is on. Only the latest press stays in memory, to recognize a tap; it is never stored or logged.
+- Before a tap runs, KeyFlow asks macOS whether Secure Input is on and how long ago the last key press, click, drag, or scroll was. It learns only yes or no and the times, not which key or where.
+
 ## Sequences, Insert Text, and links
 
 - Insert Text types through key events, never the clipboard, and its text never appears in logs or Activity. It stops while Secure Input is on.

@@ -36,9 +36,22 @@ that may stand alone. Recording pauses every mapping while it waits for a
 chord, so it stops after 15 seconds or as soon as KeyFlow is no longer the
 active app.
 
-Current keyboard mappings do not support scripts, typed-text actions,
-multi-step action graphs, key sequences, tap/hold behavior, or app-specific
-contexts.
+Current keyboard mappings do not support scripts, key sequences, or separate
+actions for tapping and holding one key.
+
+### Modifier taps
+
+*New in 0.7.0.* A shortcut can run when you tap or double-tap a modifier key on
+its own. In the shortcut's settings, set **Triggered by** to **Tap a Modifier**
+or **Double-Tap a Modifier**, then choose one of the eight keys: the left or
+right ⌘, ⌥, ⌃, or ⇧. The key still works normally with other keys, so there is
+nothing to reserve.
+
+A tap is a press of at most a quarter of a second with nothing else held; the
+second tap of a double tap must begin within 0.3 seconds. Typing, clicking,
+dragging, scrolling, or a trackpad gesture in between cancels it. One key can
+have a tap or a double tap, not both in the same app. Taps don't work while
+Secure Input is on.
 
 ### Action library
 
@@ -51,6 +64,9 @@ their action from one menu, grouped by kind:
 - **Keyboard:** Press Keys sends one recorded key combination, such as ⌘⇧V,
   once. KeyFlow sends exactly the recorded modifiers, so keys still held from
   the shortcut don't leak into it, and KeyFlow never reacts to keys it sends.
+  *New in 0.7.0:* with **Repeat while held** on, holding the shortcut keeps
+  pressing the keys at your Mac's key repeat speed. It is available for
+  shortcut keys that are reserved for KeyFlow.
 - **Media:** Play / Pause, Mute / Unmute, and Media Control (Next Track,
   Previous Track, Brightness Up, Brightness Down).
 - **System:** Lock Screen, Sleep Display, Mission Control, Show Desktop, Start

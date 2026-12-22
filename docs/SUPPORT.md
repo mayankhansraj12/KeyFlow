@@ -39,6 +39,15 @@ on, relaunch KeyFlow or log out. As a last resort, run
 `hidutil property --set '{"UserKeyMapping":[]}'` in Terminal, which clears every
 key remapping, including ones from other apps.
 
+### A modifier tap doesn't run, or runs when I don't expect it
+
+A tap must be quick (a quarter of a second at most), of the chosen left or right
+key, with nothing else held, clicked, or scrolled. Taps don't work while Secure
+Input is on, for example in a password field. With Sticky Keys on, a tap both
+latches the modifier for the next key and runs the shortcut; use a double tap or
+shortcut keys instead, or turn Sticky Keys off in **System Settings →
+Accessibility → Keyboard**.
+
 ### Shortcuts stopped responding
 
 If you pressed Escape five times quickly, KeyFlow paused itself: choose
