@@ -5,6 +5,7 @@ import SwiftUI
 struct AboutView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var updates: SoftwareUpdateController
+    @Environment(\.whatsNew) private var whatsNew
     var showWelcomeGuide: (() -> Void)?
 
     var body: some View {
@@ -28,6 +29,9 @@ struct AboutView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .kfCard()
             SettingsSection("Help") {
+                if let whatsNew, whatsNew.notes != nil {
+                    SettingsNavigationRow(title: "What's New", systemImage: "newspaper") { whatsNew.show() }
+                }
                 if let support = KeyFlowExternalLinks.supportURL {
                     link("Support", systemImage: "questionmark.circle", url: support)
                 }

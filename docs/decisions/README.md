@@ -35,3 +35,4 @@ behavior-preserving refactors do not require a record.
 | [0011](0011-keyflow-url-scheme.md) | Accept opt-in keyflow:// links for sequences, pause, and resume | Accepted |
 | [0012](0012-beta-update-channel.md) | Offer a beta update channel through GitHub prereleases | Accepted |
 | [0013](0013-hyper-key.md) | Make Caps Lock a Hyper modifier through a HID key mapping | Accepted |
+| [0014](0014-modifier-taps-and-key-repeat.md) | Run shortcuts from modifier taps and repeat held Press Keys shortcuts | Accepted |

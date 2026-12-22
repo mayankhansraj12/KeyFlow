@@ -8,6 +8,7 @@ struct KeyFlowMenu: View {
     @ObservedObject var model: AppModel
     @ObservedObject var updates: SoftwareUpdateController
     let navigator: MainWindowNavigator
+    let whatsNew: WhatsNewController?
 
     var body: some View {
         let status = model.runtimeStatus
@@ -39,6 +40,9 @@ struct KeyFlowMenu: View {
                     updates.presenter?.present(activating: true)
                 }
             }
+        }
+        if let whatsNew {
+            WhatsNewMenuItem(controller: whatsNew)
         }
         Button("Check for Updates…") { updates.checkForUpdates() }
             .disabled(!updates.isAvailable)

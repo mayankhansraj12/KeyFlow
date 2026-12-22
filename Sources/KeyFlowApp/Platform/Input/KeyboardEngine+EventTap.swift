@@ -27,8 +27,12 @@ extension KeyboardEngine {
     /// example after a permission it needs was revoked, so it must be recreated.
     func reenableEventTapIfNeeded() -> Bool {
         guard let tap = lock.withLock({ eventTap }) else { return true }
-        if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
-        return CGEvent.tapIsEnabled(tap: tap)
+        if !tap.isEnabled { tap.setEnabled(true) }
+        let isEnabled = tap.isEnabled
+        refreshTapInterest()
+        // The tap thread may have replaced this tap meanwhile, which disables
+        // it; that says nothing about the tap in use now.
+        return isEnabled || lock.withLock { eventTap !== tap }
     }
 
     /// Safe at any point of start-up: a worker that has not published its run
@@ -37,7 +41,7 @@ extension KeyboardEngine {
         let loop = lock.withLock { () -> CFRunLoop? in
             runGeneration &+= 1
             let current = runLoop
-            if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: false) }
+            eventTap?.setEnabled(false)
             eventTap = nil
             runLoop = nil
             thread = nil
@@ -49,25 +53,8 @@ extension KeyboardEngine {
     }
 
     private func runEventLoop(generation: UInt64) {
-        let mask = Self.systemGestureEventTypes.reduce(
-            CGEventMask(1 << CGEventType.keyDown.rawValue)
-                | CGEventMask(1 << CGEventType.keyUp.rawValue)
-                | CGEventMask(1 << CGEventType.leftMouseDown.rawValue)
-                | CGEventMask(1 << CGEventType.leftMouseUp.rawValue)
-                | CGEventMask(1 << CGEventType.rightMouseDown.rawValue)
-                | CGEventMask(1 << CGEventType.rightMouseUp.rawValue)
-        ) { partial, eventType in
-            partial | CGEventMask(1 << eventType)
-        }
-        guard
-            let tap = CGEvent.tapCreate(
-                tap: .cgSessionEventTap,
-                place: .headInsertEventTap,
-                options: .defaultTap,
-                eventsOfInterest: mask,
-                callback: keyFlowEventTapCallback,
-                userInfo: Unmanaged.passUnretained(self).toOpaque()
-            )
+        let interest = lock.withLock { EventInterest(snapshot: snapshot) }
+        guard let tap = installTap(Self.eventMask(for: interest), self)
         else {
             let isCurrent = lock.withLock { () -> Bool in
                 guard runGeneration == generation else { return false }
@@ -85,40 +72,41 @@ extension KeyboardEngine {
             return
         }
 
-        let currentLoop = CFRunLoopGetCurrent()
+        guard let currentLoop = CFRunLoopGetCurrent() else { return }
         let isCurrent = lock.withLock { () -> Bool in
             guard runGeneration == generation else { return false }
             eventTap = tap
+            tapInterest = interest
             runLoop = currentLoop
             return true
         }
         guard isCurrent else {
-            CFMachPortInvalidate(tap)
+            tap.invalidate()
             return
         }
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(currentLoop, source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
+        var attached = AttachedEventTap(tap, to: currentLoop)
+        tap.setEnabled(true)
         if lock.withLock({ runGeneration == generation }) { onStatus(.running) }
+        // The snapshot may have changed since the mask was built; afterwards
+        // `refreshTapInterest` ends a pass early to ask for another look.
+        var checksInterest = true
         // Bounded waits re-check the generation, so even a stop that lands
         // before this loop starts running ends it within a second.
         while lock.withLock({ runGeneration == generation }) {
+            if checksInterest {
+                attached = matchingTap(attached, loop: currentLoop, generation: generation)
+                checksInterest = false
+                continue
+            }
             let result = CFRunLoopRunInMode(.defaultMode, 1, false)
-            if result == .finished || result == .stopped { break }
+            if result == .finished { break }
+            checksInterest = result == .stopped
         }
-        CFRunLoopRemoveSource(currentLoop, source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: false)
-        CFMachPortInvalidate(tap)
+        attached.detach()
         lock.withLock {
             // A restart may already have installed the next tap.
-            if eventTap === tap { eventTap = nil }
+            if eventTap === attached.tap { eventTap = nil }
             if runLoop === currentLoop { runLoop = nil }
         }
     }
-}
-
-private let keyFlowEventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
-    guard let userInfo else { return Unmanaged.passUnretained(event) }
-    let engine = Unmanaged<KeyboardEngine>.fromOpaque(userInfo).takeUnretainedValue()
-    return engine.handle(type: type, event: event)
 }

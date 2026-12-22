@@ -19,7 +19,7 @@ Sources/
 │   ├── Application/       app-wide persisted preferences
 │   ├── Configuration/     configuration root and schema ownership
 │   ├── Gestures/          gesture settings and deterministic recognition
-│   ├── Input/             keyboard trigger index and trigger engine
+│   ├── Input/             keyboard trigger index, trigger engine, and modifier taps
 │   ├── Mappings/          triggers, actions, mappings, and validation
 │   └── WindowSwitcher/    switcher and shared overlay preferences
 ├── KeyFlowMultitouchBridge/
@@ -41,7 +41,7 @@ Tests/
 1. The repository loads and migrates the configuration. When the primary file cannot be decoded (it is renamed aside, never deleted) or is missing, it restores the newest decodable backup; any other load failure leaves the app running in read-only mode until the user retries, restores, or resets.
 2. The app compiles enabled, valid mappings into an immutable `RuntimeSnapshot`.
 3. Keyboard and trackpad adapters normalize input and match against the current snapshot.
-4. The keyboard event-tap callback performs bounded matching only and never waits on the main actor or the recognition queue. Events KeyFlow posted itself pass first. Key events go through the Core `KeyboardTriggerEngine`, which looks the chord up in the snapshot's prebuilt `KeyboardTriggerIndex` and remembers which keys it swallowed; one reset path clears that state when the tap is disabled, KeyFlow pauses or stops, or Secure Input turns on ([ADR 0005](decisions/0005-core-keyboard-trigger-engine-and-input-safety.md)). For clicks, whether a physical click is consumed is read from a lock-protected decision that routing and recognition publish ahead of time. That decision fails open while frames are still queued or the newest processed frame is more than 50 ms old, unless a custom gesture already won. A click consumed for a custom candidate that then fails with nothing having acted is handed back (original location and click count) only within 0.5 s, with the pointer within 4 points and no other input in between; fixed click mappings and calibration never hand clicks back. Action execution is dispatched away from the callback.
+4. The keyboard event-tap callback performs bounded matching only and never waits on the main actor or the recognition queue. Events KeyFlow posted itself pass first. Key events go through the Core `KeyboardTriggerEngine`, which looks the chord up in the snapshot's prebuilt `KeyboardTriggerIndex` and remembers which keys it swallowed; one reset path clears that state when the tap is disabled, KeyFlow pauses or stops, or Secure Input turns on ([ADR 0005](decisions/0005-core-keyboard-trigger-engine-and-input-safety.md)). Modifier changes are in the tap's mask only while the snapshot has a modifier-tap rule: when that need changes, the tap thread installs a new tap and then removes the old one. They always pass through, and a recognized tap runs only after a last check for Secure Input and other recent input ([ADR 0014](decisions/0014-modifier-taps-and-key-repeat.md)). For clicks, whether a physical click is consumed is read from a lock-protected decision that routing and recognition publish ahead of time. That decision fails open while frames are still queued or the newest processed frame is more than 50 ms old, unless a custom gesture already won. A click consumed for a custom candidate that then fails with nothing having acted is handed back (original location and click count) only within 0.5 s, with the pointer within 4 points and no other input in between; fixed click mappings and calibration never hand clicks back. Action execution is dispatched away from the callback.
 5. `AppRuntimeController` joins the input adapters and publishes matches/status to `AppModel`.
 6. `ActionExecutor` performs macOS effects and reports a bounded, redacted result to the UI.
 
@@ -178,7 +178,8 @@ scroll, zoom, rotation, and secondary-click behavior.
 
 - UI and application orchestration run on the main actor.
 - Configuration persistence is serialized by an actor.
-- The Quartz event tap owns a dedicated run-loop thread.
+- The Quartz event tap owns a dedicated run-loop thread. Taps are created,
+  replaced, and removed only there; a generation counter ends a stale thread.
 - Its callback does no file, network, UI, or action work.
 - Raw touch frames are copied into bounded value types before crossing into Swift concurrency.
 - Normal raw frames enter a capacity-eight mailbox. It preserves the origin,
@@ -214,6 +215,13 @@ app's volume, re-checks identity and signature, and exchanges the bundles with
 callbacks or the main thread; the updater starts only in the copy holding the
 single-instance lock, after input has started, and does nothing in
 development, ad-hoc signed, or unpackaged builds.
+
+What's New is separate from the updater and works for manual updates too.
+`WhatsNewPolicy` in `KeyFlowCore/Updates` decides from build numbers whether
+the bundled release notes are news; `WhatsNewController` records each launch
+in user defaults and publishes that they are unseen. It shares
+`OnboardingPolicy`'s decision, so the welcome guide and What's New never
+appear together, and it never opens a window by itself.
 
 ## Parallel-development rules
 

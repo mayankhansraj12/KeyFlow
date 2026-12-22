@@ -92,13 +92,7 @@ struct MainWindowView: View {
     }
 
     private func evaluateOnboarding() {
-        let decision = OnboardingPolicy.decision(
-            hasCompleted: onboardingState.hasCompleted,
-            configurationIsReady: model.configurationStatus == .ready,
-            isUntouchedConfiguration: model.revision == 0 && model.mappings.isEmpty
-                && model.gestureSettings == .default
-        )
-        switch decision {
+        switch OnboardingPolicy.decision(for: model, hasCompleted: onboardingState.hasCompleted) {
         case .present: isShowingOnboarding = true
         case .markCompleted: onboardingState.hasCompleted = true
         case .undecided, .none: break

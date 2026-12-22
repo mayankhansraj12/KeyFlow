@@ -10,6 +10,7 @@ CONTENTS="$APP_DIR/Contents"
 [[ -f "$CONTENTS/Resources/PrivacyInfo.xcprivacy" ]] || { print -u2 "Missing privacy manifest"; exit 1; }
 [[ -f "$CONTENTS/Resources/ReleasePolicy.plist" ]] || { print -u2 "Missing release policy"; exit 1; }
 [[ -f "$CONTENTS/Resources/License.txt" ]] || { print -u2 "Missing product license"; exit 1; }
+[[ -s "$CONTENTS/Resources/ReleaseNotes.md" ]] || { print -u2 "Missing or empty release notes"; exit 1; }
 
 plutil -lint "$CONTENTS/Info.plist"
 plutil -lint "$CONTENTS/Resources/PrivacyInfo.xcprivacy"

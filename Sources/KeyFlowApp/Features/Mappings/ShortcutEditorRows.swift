@@ -1,8 +1,8 @@
 import KeyFlowCore
 import SwiftUI
 
-/// The expanded editor of one shortcut: what it does, its keys, reservation,
-/// and the actions that apply to it.
+/// The expanded editor of one shortcut: what it does, what triggers it, where
+/// it works, reservation, and the actions that apply to it.
 struct ShortcutEditorRows: View {
     private enum RecordingTarget {
         case trigger
@@ -36,19 +36,10 @@ struct ShortcutEditorRows: View {
                 )
             }
             Divider()
-            SettingsRow("Shortcut", detail: "Click, then press the keys. Include ⌘, ⌃, or ⌥, or use F1–F20 alone.") {
-                ShortcutRecorder(
-                    shortcutLabel: mapping.trigger.displayName,
-                    isRecording: recordingControl(for: .trigger).isRecording,
-                    onRecordingChanged: recordingControl(for: .trigger).setRecording,
-                    onCapture: { keyCode, modifiers in
-                        model.updateMapping(id: mapping.id) {
-                            $0.trigger.keyCode = keyCode
-                            $0.trigger.modifiers = modifiers
-                        }
-                    }
-                )
-                .frame(width: KFLayout.menuControlWidth)
+            VStack(spacing: 0) {
+                ShortcutTriggerRows(trigger: mapping.trigger, recording: recordingControl(for: .trigger)) { trigger in
+                    model.updateMapping(id: mapping.id) { $0.trigger = trigger }
+                }
             }
             Divider()
             VStack(spacing: 0) {
@@ -56,15 +47,32 @@ struct ShortcutEditorRows: View {
                     model.updateMapping(id: mapping.id) { $0.applicationCondition = condition }
                 }
             }
-            Divider()
-            SettingsToggleRow(
-                title: "Reserve for KeyFlow",
-                detail: "The active app does not also receive this shortcut.",
-                isOn: Binding(
-                    get: { mapping.consumesKeyboardInput },
-                    set: { value in model.updateMapping(id: mapping.id) { $0.consumesKeyboardInput = value } }
+            // A tapped modifier is never held back from the app, so there is
+            // nothing to reserve.
+            if mapping.trigger.kind == .keyboard {
+                Divider()
+                SettingsToggleRow(
+                    title: "Reserve for KeyFlow",
+                    detail: "The active app does not also receive this shortcut.",
+                    isOn: Binding(
+                        get: { mapping.consumesKeyboardInput },
+                        set: { value in model.updateMapping(id: mapping.id) { $0.consumesKeyboardInput = value } }
+                    )
                 )
-            )
+            }
+            if mapping.canRepeatWhileHeld {
+                Divider()
+                SettingsToggleRow(
+                    title: "Repeat while held",
+                    detail: "Holding the shortcut keeps pressing the keys, at your Mac's key repeat speed.",
+                    isOn: Binding(
+                        get: { mapping.repeatsWhileHeld == true },
+                        set: { value in
+                            model.updateMapping(id: mapping.id) { $0.repeatsWhileHeld = value ? true : nil }
+                        }
+                    )
+                )
+            }
             if let message = status.message, status != .incomplete {
                 InlineBanner(tone: .caution, title: message)
                     .padding(.horizontal, KFLayout.rowPaddingH)
@@ -99,6 +107,7 @@ struct ShortcutEditorRows: View {
                     .disabled(!ShortcutPresentation.canOpenNow(mapping, hasConflict: hasConflict))
             }
             Spacer()
+            Button("Duplicate") { model.duplicateMapping(id: mapping.id) }
             Button("Delete Shortcut", role: .destructive) {
                 model.deleteMapping(id: mapping.id)
             }

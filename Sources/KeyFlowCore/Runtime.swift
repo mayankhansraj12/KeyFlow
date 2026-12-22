@@ -46,6 +46,9 @@ public struct RuntimeSnapshot: Sendable {
     public let revision: Int
     public let keyboardMappings: [Mapping]
     public let keyboardIndex: KeyboardTriggerIndex
+    /// Whether a usable modifier-tap rule exists. Modifier key changes are
+    /// observed only while this is true.
+    public let needsModifierEvents: Bool
     /// Apps named by rule conditions or the suspended list, as integers.
     public let applications: ApplicationContextTable
     /// Whether five Escapes within two seconds pause KeyFlow.
@@ -69,13 +72,14 @@ public struct RuntimeSnapshot: Sendable {
         keyboardMappings = configuration.mappings.filter {
             $0.isEnabled && MappingValidator.validate($0).isEmpty
                 && !conflictIDs.contains($0.id)
-                && $0.trigger.kind == .keyboard
+                && $0.trigger.kind.isKeyboardFamily
         }
         applications = ApplicationContextTable(
             conditions: keyboardMappings.map(\.applicationCondition),
             suspendedApplications: configuration.applicationPreferences.suspendedApplications
         )
         keyboardIndex = KeyboardTriggerIndex(mappings: keyboardMappings, applications: applications)
+        needsModifierEvents = keyboardMappings.contains { $0.trigger.kind == .modifierTap }
         emergencyPauseEnabled = configuration.applicationPreferences.emergencyPauseEnabled
         hyperKey = configuration.applicationPreferences.hyperKey
 

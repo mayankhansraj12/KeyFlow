@@ -40,6 +40,11 @@ The raw multi-finger compatibility provider reads trackpad contact geometry loca
 
 - With Hyper Key on, KeyFlow asks macOS to report Caps Lock as F18 and removes that mapping when you turn Hyper Key off, pause, or quit. Key presses are matched as they happen and are never stored or logged.
 
+## Modifier taps
+
+- KeyFlow observes ⌘, ⌥, ⌃, and ⇧ being pressed and released only while a modifier-tap shortcut is on. Only the latest press stays in memory, to recognize a tap; it is never stored or logged.
+- Before a tap runs, KeyFlow asks macOS whether Secure Input is on and how long ago the last key press, click, drag, or scroll was. It learns only yes or no and the times, not which key or where.
+
 ## Sequences, Insert Text, and links
 
 - Insert Text types through key events, never the clipboard, and its text never appears in logs or Activity. It stops while Secure Input is on.
@@ -73,7 +78,7 @@ Unified Logging messages are kept by macOS on this Mac according to its normal l
 Starting with 0.2.0, KeyFlow checks GitHub Releases for a newer version: by default once a day, and whenever you choose Check for Updates. Choose **Don't check automatically** in the Updates page to stop scheduled checks.
 
 - A check downloads one small signed file (`KeyFlow-update.json`) from `github.com`; installing downloads the release ZIP from GitHub. Requests use no cookies, cache, or stored credentials, and send only a `KeyFlow/<version>` user agent. KeyFlow sends no account, usage, configuration, or device information. GitHub receives your IP address with each request, as with any download, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- KeyFlow's own preferences store the chosen update mode, the time of the last check, and a version you chose to skip.
+- KeyFlow's own preferences store the chosen update mode, the time of the last check, a version you chose to skip, the last build that ran, and whether you have seen its release notes. The notes are part of the app; showing them uses no network.
 - Downloads are kept in `~/Library/Application Support/KeyFlow/Updates` only until they are installed or discarded. The version an update replaced is kept in `Updates/Previous` so it can be restored.
 
 ## Window thumbnails

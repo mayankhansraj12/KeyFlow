@@ -51,6 +51,8 @@ public enum TriggerKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case threeFingerClick
     case fourFingerClick
     case fiveFingerClick
+    /// A modifier key tapped or double-tapped on its own (schema 29).
+    case modifierTap
 
     public var id: String { rawValue }
 
@@ -78,6 +80,7 @@ public enum TriggerKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .threeFingerClick: "Three-Finger Click"
         case .fourFingerClick: "Four-Finger Click"
         case .fiveFingerClick: "Five-Finger Click"
+        case .modifierTap: "Modifier Tap"
         }
     }
 
@@ -111,11 +114,15 @@ public struct TriggerDefinition: Codable, Hashable, Sendable {
     public var kind: TriggerKind
     public var keyCode: UInt16?
     public var modifiers: ModifierKeys
+    /// Taps a modifier-tap trigger needs, 1 or 2. Absent for every other kind
+    /// and omitted from the stored file when nil.
+    public var tapCount: Int?
 
-    public init(kind: TriggerKind, keyCode: UInt16? = nil, modifiers: ModifierKeys = []) {
+    public init(kind: TriggerKind, keyCode: UInt16? = nil, modifiers: ModifierKeys = [], tapCount: Int? = nil) {
         self.kind = kind
         self.keyCode = keyCode
         self.modifiers = modifiers
+        self.tapCount = tapCount
     }
 
     public static let defaultKeyboard = TriggerDefinition(
@@ -124,10 +131,14 @@ public struct TriggerDefinition: Codable, Hashable, Sendable {
         modifiers: [.command, .option]
     )
 
-    public var displayName: String {
+    public var displayName: String { displayName(keyName: KeyCodeNames.name(for:)) }
+
+    /// The trigger's name, with keys named by `keyName`.
+    public func displayName(keyName: (UInt16) -> String) -> String {
+        if kind == .modifierTap { return modifierTapDisplayName }
         guard kind == .keyboard else { return kind.displayName }
         guard let keyCode else { return "Record a shortcut" }
-        return modifiers.displayName + KeyCodeNames.name(for: keyCode)
+        return modifiers.displayName + keyName(keyCode)
     }
 }
 
@@ -250,6 +261,9 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
     public var updatedAt: Date
     /// Apps the rule is limited to or excluded from; nil means everywhere.
     public var applicationCondition: ApplicationCondition?
+    /// Whether a Press Keys shortcut keeps pressing its keys while held; nil
+    /// means once.
+    public var repeatsWhileHeld: Bool?
 
     public init(
         id: UUID = UUID(),
@@ -260,7 +274,8 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         consumesKeyboardInput: Bool = true,
         createdAt: Date = .now,
         updatedAt: Date = .now,
-        applicationCondition: ApplicationCondition? = nil
+        applicationCondition: ApplicationCondition? = nil,
+        repeatsWhileHeld: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -271,6 +286,7 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.applicationCondition = applicationCondition
+        self.repeatsWhileHeld = repeatsWhileHeld
     }
 
     public static func newMapping() -> Mapping {
@@ -279,25 +295,5 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
             trigger: .init(kind: .keyboard),
             action: .init(kind: .launchApplication, value: "")
         )
-    }
-}
-
-public enum KeyCodeNames {
-    private static let names: [UInt16: String] = [
-        0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X",
-        8: "C", 9: "V", 11: "B", 12: "Q", 13: "W", 14: "E", 15: "R",
-        16: "Y", 17: "T", 18: "1", 19: "2", 20: "3", 21: "4", 22: "6",
-        23: "5", 24: "=", 25: "9", 26: "7", 27: "-", 28: "8", 29: "0",
-        30: "]", 31: "O", 32: "U", 33: "[", 34: "I", 35: "P", 36: "↩",
-        37: "L", 38: "J", 39: "'", 40: "K", 41: ";", 42: "\\", 43: ",",
-        44: "/", 45: "N", 46: "M", 47: ".", 48: "⇥", 49: "Space", 50: "`",
-        51: "⌫", 53: "Esc", 96: "F5", 97: "F6", 98: "F7", 99: "F3",
-        100: "F8", 101: "F9", 103: "F11", 109: "F10", 111: "F12", 118: "F4",
-        120: "F2", 122: "F1", 123: "←", 124: "→", 125: "↓", 126: "↑",
-        64: "F17", 79: "F18", 80: "F19", 90: "F20", 105: "F13", 106: "F16", 107: "F14", 113: "F15",
-    ]
-
-    public static func name(for keyCode: UInt16) -> String {
-        names[keyCode] ?? "Key \(keyCode)"
     }
 }

@@ -17,10 +17,32 @@ a download until it receives a date.
 - Hyper Key (beta): Caps Lock becomes ✦, a modifier no app uses, for
   conflict-free shortcuts; a quick tap sends Escape.
 
+- What's New: after an update, a banner on Overview and an item in the
+  menu-bar menu offer the version's release notes, which are now bundled in
+  the app. They stay available from the About page.
+
+- Modifier taps: run a shortcut by tapping or double-tapping a left or right
+  ⌘, ⌥, ⌃, or ⇧ key on its own. The key keeps working normally, and typing,
+  clicking, scrolling, or Secure Input never counts as a tap.
+
+- Repeat while held: a Press Keys shortcut can keep pressing its keys for as
+  long as you hold it.
+
+- Search on the Shortcuts page finds shortcuts by action, app, keys (⌘K or
+  "command k"), and status.
+- Duplicate copies a shortcut directly below the original, turned off.
+- Shortcuts can be put in any order by dragging, or with Move Up, Move Down,
+  Move to Top, and Move to Bottom in a shortcut's context menu and as
+  VoiceOver actions.
+
+- Keys are shown with the characters of your keyboard layout, such as ⌘Q for
+  the key labelled Q on a French keyboard. Keypad and navigation keys have
+  names too. Which physical key runs a shortcut doesn't change.
+
 ### Changed
 
-- The configuration moves to schema 28. Earlier versions refuse it instead of
-  misreading it.
+- The configuration moves to schema 29 (schema 28 in the first beta). Earlier
+  versions refuse it instead of misreading it.
 - Swift compiler intermediates are ignored, so a stray compile can't leave
   files in the repository root.
 

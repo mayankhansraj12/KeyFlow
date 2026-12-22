@@ -21,6 +21,9 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
     case missingConditionApplications
     case tooManyConditionApplications
     case invalidText
+    case invalidModifierTapKey
+    case invalidTapCount
+    case repeatRequiresReservedKeystroke
 
     public var errorDescription: String? {
         switch self {
@@ -51,6 +54,10 @@ public enum MappingValidationError: LocalizedError, Equatable, Sendable {
         case .missingConditionApplications: "Choose at least one app, or let the shortcut work everywhere."
         case .tooManyConditionApplications: "Choose at most 32 apps for one shortcut."
         case .invalidText: "Enter between 1 and 2,000 characters to insert."
+        case .invalidModifierTapKey: "Choose one left or right ⌘, ⌥, ⌃, or ⇧ key to tap."
+        case .invalidTapCount: "Choose a tap or a double tap."
+        case .repeatRequiresReservedKeystroke:
+            "Repeat while held works only with Press Keys shortcuts that are reserved for KeyFlow."
         }
     }
 }
@@ -64,14 +71,18 @@ public enum MappingValidator {
         if mapping.trigger.kind == .keyboard, mapping.trigger.keyCode == nil {
             errors.append(.missingKeyCode)
         }
+        if let issue = mapping.trigger.modifierTapIssue { errors.append(issue) }
         let value = mapping.action.value.trimmingCharacters(in: .whitespacesAndNewlines)
-        if mapping.trigger.kind == .keyboard, !ActionCatalog.allows(mapping.action.kind, in: .keyboard) {
+        if mapping.trigger.kind.isKeyboardFamily, !ActionCatalog.allows(mapping.action.kind, in: .keyboard) {
             errors.append(.keyboardShortcutRequiresApplication)
         }
         if mapping.trigger.kind == .keyboard, let keyCode = mapping.trigger.keyCode,
             !KeyboardShortcutRules.isAllowed(keyCode: keyCode, modifiers: mapping.trigger.modifiers)
         {
             errors.append(.shortcutRequiresModifier)
+        }
+        if mapping.repeatsWhileHeld == true, !mapping.canRepeatWhileHeld {
+            errors.append(.repeatRequiresReservedKeystroke)
         }
         if mapping.action.kind == .launchApplication, value.isEmpty {
             errors.append(.missingApplication)
@@ -158,7 +169,12 @@ public enum MappingCollectionValidator {
         return conflicts
     }
 
+    /// A tap and a double tap of one key count as the same trigger, so a single
+    /// tap never has to wait to learn whether a second one follows.
     private static func normalized(_ trigger: TriggerDefinition) -> TriggerDefinition {
+        if trigger.kind == .modifierTap {
+            return TriggerDefinition(kind: .modifierTap, keyCode: trigger.keyCode)
+        }
         guard trigger.kind == .keyboard else {
             return TriggerDefinition(kind: trigger.kind)
         }

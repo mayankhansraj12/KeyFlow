@@ -36,9 +36,47 @@ that may stand alone. Recording pauses every mapping while it waits for a
 chord, so it stops after 15 seconds or as soon as KeyFlow is no longer the
 active app.
 
-Current keyboard mappings do not support scripts, typed-text actions,
-multi-step action graphs, key sequences, tap/hold behavior, or app-specific
-contexts.
+*New in 0.7.0.* Keys are shown with the characters of your current keyboard
+layout and update when you switch. With a layout without Latin letters or an
+input method, such as Russian or Japanese, KeyFlow shows the last Latin layout
+used. A shortcut belongs to the physical key, so switching layouts never moves
+it.
+
+Current keyboard mappings do not support scripts, key sequences, or separate
+actions for tapping and holding one key.
+
+### Modifier taps
+
+*New in 0.7.0.* A shortcut can run when you tap or double-tap a modifier key on
+its own. In the shortcut's settings, set **Triggered by** to **Tap a Modifier**
+or **Double-Tap a Modifier**, then choose one of the eight keys: the left or
+right ⌘, ⌥, ⌃, or ⇧. The key still works normally with other keys, so there is
+nothing to reserve.
+
+A tap is a press of at most a quarter of a second with nothing else held; the
+second tap of a double tap must begin within 0.3 seconds. Typing, clicking,
+dragging, scrolling, or a trackpad gesture in between cancels it. One key can
+have a tap or a double tap, not both in the same app. Taps don't work while
+Secure Input is on.
+
+### Find and arrange shortcuts
+
+*New in 0.7.0.* The search field on the Shortcuts page shows the shortcuts that
+match every word you type, ignoring case and accents. It looks in the action,
+the names of the apps a shortcut is limited to, its keys, and its status: `⌘K`,
+`command k`, `option`, `off`, and `conflict` all work. Adding a shortcut clears
+the search.
+
+**Duplicate**, in a shortcut's context menu and its editor, adds a copy
+directly below the original with the same action, keys, and apps. The copy is
+turned off, so it can't conflict or run until you turn it on.
+
+Drag a shortcut by the grip at its left edge to move it, or use **Move Up**,
+**Move Down**, **Move to Top**, and **Move to Bottom** in its context menu;
+VoiceOver offers the same moves as actions. The order is your own arrangement.
+It affects what runs only when shortcuts with the same keys and the same
+**Works in** choice conflict: the first one runs. The order can't be changed
+while a search is active.
 
 ### Action library
 
@@ -51,6 +89,9 @@ their action from one menu, grouped by kind:
 - **Keyboard:** Press Keys sends one recorded key combination, such as ⌘⇧V,
   once. KeyFlow sends exactly the recorded modifiers, so keys still held from
   the shortcut don't leak into it, and KeyFlow never reacts to keys it sends.
+  *New in 0.7.0:* with **Repeat while held** on, holding the shortcut keeps
+  pressing the keys at your Mac's key repeat speed. It is available for
+  shortcut keys that are reserved for KeyFlow.
 - **Media:** Play / Pause, Mute / Unmute, and Media Control (Next Track,
   Previous Track, Brightness Up, Brightness Down).
 - **System:** Lock Screen, Sleep Display, Mission Control, Show Desktop, Start
@@ -410,7 +451,8 @@ missing), and can:
 - pause or resume KeyFlow, stop recording a shortcut, or stop keeping the Mac
   awake;
 - open KeyFlow, its Shortcuts or Gestures page, or Gesture Studio;
-- check for updates, and offer an available or installed update;
+- check for updates, offer an available or installed update, and offer
+  **What's New** after one;
 - open Support, the Privacy Policy, or About KeyFlow.
 
 Its icon is the style chosen in General, and switches to a pause symbol while
@@ -477,6 +519,13 @@ release:
 bring new features first and may have rough edges; beta copies also receive
 every stable release, and switching back to Stable never installs an older
 build.
+
+*New in 0.7.0.* The first time a newer build runs, Overview shows **Updated to
+KeyFlow** with the version, and the menu-bar menu gains **What's New in
+KeyFlow**. Both open that version's release notes in a window and stay until
+you open the notes or choose **Dismiss**; nothing opens by itself. A new
+installation shows the welcome guide instead. **What's New** on the About page
+opens the notes at any time. They are part of the app, so no network is used.
 
 Before installing, KeyFlow verifies the release's Ed25519 signature, the
 download's SHA-256 checksum, and that the new app is signed by the same

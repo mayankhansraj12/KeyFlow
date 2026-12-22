@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var mappings: [Mapping] = []
+    @Published var mappings: [Mapping] = []
     @Published private(set) var revision = 0
     @Published private(set) var engineStatus: KeyboardEngineStatus = .stopped
     @Published private(set) var activities: [ActivityRecord] = []
@@ -100,7 +100,7 @@ final class AppModel: ObservableObject {
         )
         refreshWindowSwitcherAvailability()
         if !mappings.contains(where: { $0.id == selectedMappingID }) {
-            selectedMappingID = mappings.first(where: { $0.trigger.kind == .keyboard })?.id
+            selectedMappingID = mappings.first(where: { $0.trigger.kind.isKeyboardFamily })?.id
         }
     }
 
@@ -298,14 +298,14 @@ final class AppModel: ObservableObject {
 
     func deleteMapping(id: UUID) {
         mappings.removeAll { $0.id == id }
-        selectedMappingID = mappings.first(where: { $0.trigger.kind == .keyboard })?.id
+        selectedMappingID = mappings.first(where: { $0.trigger.kind.isKeyboardFamily })?.id
         commitChanges()
     }
 
     func updateMapping(id: UUID, mutation: (inout Mapping) -> Void) {
         guard let index = mappings.firstIndex(where: { $0.id == id }) else { return }
         mutation(&mappings[index])
-        mappings[index].updatedAt = .now
+        mappings[index].finishEdit()
         commitChanges()
     }
 
@@ -547,7 +547,7 @@ final class AppModel: ObservableObject {
             .init(
                 timestamp: startedAt,
                 mappingName: mapping.name,
-                trigger: mapping.trigger.displayName,
+                trigger: mapping.trigger.localizedName,
                 action: mapping.action.kind.displayName,
                 outcome: outcome
             )

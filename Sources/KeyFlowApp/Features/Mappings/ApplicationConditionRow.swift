@@ -120,9 +120,14 @@ struct ApplicationChipList: View {
 enum ApplicationConditionPresentation {
     static func label(for condition: ApplicationCondition?) -> String? {
         guard let condition, let first = condition.bundleIdentifiers.first else { return nil }
-        let name = ApplicationSelectionCache.shared.selection(for: first)?.name ?? first
+        let name = applicationName(for: first)
         let extra = condition.bundleIdentifiers.count - 1
         let apps = extra > 0 ? "\(name) +\(extra)" : name
         return condition.mode == .onlyIn ? "Only in \(apps)" : "Not in \(apps)"
+    }
+
+    /// An app's name, or its bundle identifier when it isn't installed.
+    static func applicationName(for bundleIdentifier: String) -> String {
+        ApplicationSelectionCache.shared.selection(for: bundleIdentifier)?.name ?? bundleIdentifier
     }
 }
