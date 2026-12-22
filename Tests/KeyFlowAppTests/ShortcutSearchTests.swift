@@ -121,6 +121,19 @@ struct ShortcutSearchTests {
         #expect(finds("set up", new))
     }
 
+    @Test("Modifier taps are found by the word, the side, and the key; chords aren't")
+    func modifierTaps() {
+        var tap = shortcut()
+        tap.trigger = .modifierTap(.rightCommand)
+        var doubleTap = shortcut()
+        doubleTap.trigger = .modifierTap(.leftShift, count: 2)
+        for text in ["tap", "right", "tap command", "⌘"] { #expect(finds(text, tap)) }
+        for text in ["tap", "double", "left shift", "modifier"] { #expect(finds(text, doubleTap)) }
+        #expect(!finds("left", tap))
+        #expect(!finds("double", tap))
+        #expect(!finds("tap", shortcut()))
+    }
+
     @Test("On and off match the switch, not words that contain them")
     func statusWords() {
         let application = shortcut(.launchApplication, value: Self.missingApplication, name: "Open Application")

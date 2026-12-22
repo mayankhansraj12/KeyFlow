@@ -116,7 +116,8 @@ struct ShortcutSearchContent: Equatable {
 
 extension ShortcutSearchContent {
     /// What a row of the Shortcuts page shows, plus the action's kind, the
-    /// mapping's name, and whether the switch is on.
+    /// mapping's name, a trigger that isn't a key combination, and whether the
+    /// switch is on.
     @MainActor
     init(mapping: Mapping, hasConflict: Bool) {
         let applications = mapping.applicationCondition?.bundleIdentifiers ?? []
@@ -126,7 +127,8 @@ extension ShortcutSearchContent {
                 ActionPresentation.summary(for: mapping.action).title,
                 mapping.action.kind.displayName,
                 mapping.name,
-            ] + applications.map(ApplicationConditionPresentation.applicationName),
+            ] + applications.map(ApplicationConditionPresentation.applicationName)
+                + (mapping.trigger.kind == .keyboard ? [] : [mapping.trigger.kind.displayName]),
             keys: ShortcutPresentation.shortcutText(for: mapping),
             statusWords: status.badgeText.split(separator: " ").map(String.init) + [mapping.isEnabled ? "on" : "off"]
         )
