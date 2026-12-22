@@ -53,6 +53,25 @@ dragging, scrolling, or a trackpad gesture in between cancels it. One key can
 have a tap or a double tap, not both in the same app. Taps don't work while
 Secure Input is on.
 
+### Find and arrange shortcuts
+
+*New in 0.7.0.* The search field on the Shortcuts page shows the shortcuts that
+match every word you type, ignoring case and accents. It looks in the action,
+the names of the apps a shortcut is limited to, its keys, and its status: `⌘K`,
+`command k`, `option`, `off`, and `conflict` all work. Adding a shortcut clears
+the search.
+
+**Duplicate**, in a shortcut's context menu and its editor, adds a copy
+directly below the original with the same action, keys, and apps. The copy is
+turned off, so it can't conflict or run until you turn it on.
+
+Drag a shortcut by the grip at its left edge to move it, or use **Move Up**,
+**Move Down**, **Move to Top**, and **Move to Bottom** in its context menu;
+VoiceOver offers the same moves as actions. The order is your own arrangement.
+It affects what runs only when shortcuts with the same keys and the same
+**Works in** choice conflict: the first one runs. The order can't be changed
+while a search is active.
+
 ### Action library
 
 *New in 0.4.0.* Keyboard shortcuts and custom gestures that run once choose
