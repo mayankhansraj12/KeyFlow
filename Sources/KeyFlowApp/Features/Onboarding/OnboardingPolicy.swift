@@ -42,4 +42,16 @@ enum OnboardingPolicy {
         guard configurationIsReady else { return .undecided }
         return isUntouchedConfiguration ? .present : .markCompleted
     }
+
+    /// The decision for the app's current configuration. What's New uses the
+    /// same one, so an installation is new for both or for neither.
+    @MainActor
+    static func decision(for model: AppModel, hasCompleted: Bool) -> Decision {
+        decision(
+            hasCompleted: hasCompleted,
+            configurationIsReady: model.configurationStatus == .ready,
+            isUntouchedConfiguration: model.revision == 0 && model.mappings.isEmpty
+                && model.gestureSettings == .default
+        )
+    }
 }
