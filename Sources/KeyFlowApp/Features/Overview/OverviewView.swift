@@ -132,7 +132,7 @@ struct OverviewView: View {
     }
 
     private func inputs(status: RuntimeStatusPresentation) -> OverviewPresentation.Inputs {
-        let shortcuts = model.mappings.filter { $0.trigger.kind == .keyboard }
+        let shortcuts = model.mappings.filter { $0.trigger.kind.isKeyboardFamily }
         let settings = model.gestureSettings
         let calibration = GestureCalibrationStatus(profile: settings.calibrationProfile, systemVersion: .current)
         let features: [(String, Bool)] = [

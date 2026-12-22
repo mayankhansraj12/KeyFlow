@@ -15,7 +15,7 @@ struct MappingsView: View {
     }
 
     private var shortcuts: [Mapping] {
-        model.mappings.filter { $0.trigger.kind == .keyboard }
+        model.mappings.filter { $0.trigger.kind.isKeyboardFamily }
     }
 
     var body: some View {

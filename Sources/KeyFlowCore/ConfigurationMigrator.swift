@@ -229,6 +229,11 @@ public enum ConfigurationMigrator {
                 migrated.mappings[index].action.keyStroke?.modifiers.remove(hyper)
             }
             migrated.schemaVersion = 28
+        case 28:
+            // Schema 29 adds modifier-tap triggers with an optional tap count
+            // and the optional repeat-while-held choice on Press Keys
+            // shortcuts. Absent fields mean neither, so nothing is rewritten.
+            migrated.schemaVersion = 29
         default:
             throw ConfigurationMigrationError.unsupportedSchema(configuration.schemaVersion)
         }
