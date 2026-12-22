@@ -16,8 +16,12 @@ private final class PauseSignal: @unchecked Sendable {
 @MainActor
 @Suite("Emergency pause", .serialized)
 struct EmergencyPauseTests {
+    /// A new event starts with the modifiers macOS believes are held on this
+    /// Mac, so a plain Escape must say that it has none.
     private func escape(down: Bool) throws -> CGEvent {
-        try #require(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down))
+        let event = try #require(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down))
+        event.flags = []
+        return event
     }
 
     @Test("Five Escapes through the tap signal once when enabled, and never when disabled")
