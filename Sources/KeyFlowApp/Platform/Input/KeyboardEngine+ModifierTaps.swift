@@ -16,8 +16,13 @@ extension KeyboardEngine {
                 application: frontmostApplication
             ).map { (snapshot.keyboardMappings[Int($0.ruleIndex)], $0.startedAt) }
         }
-        guard let fired, !modifierTapVeto.blocksTap(startedAgo: now - fired.startedAt) else { return }
-        executionQueue.async { [onMatch] in onMatch(fired.mapping) }
+        guard let fired else { return }
+        // The veto asks the window server, so it runs off the tap thread, which
+        // every key press system-wide waits for.
+        executionQueue.async { [onMatch, modifierTapVeto] in
+            let elapsed = ProcessInfo.processInfo.systemUptime - fired.startedAt
+            if !modifierTapVeto.blocksTap(startedAgo: elapsed) { onMatch(fired.mapping) }
+        }
     }
 
     /// Clicks and trackpad gestures mean a held modifier is being used with

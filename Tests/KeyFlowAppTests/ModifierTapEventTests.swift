@@ -186,9 +186,10 @@ struct ModifierTapEventTests {
         for type in ModifierTapVeto.activityTypes {
             harness.script.setSecondsSince(type, 0.05)
             try harness.tapRightCommand(at: 0.2)
+            // Reading `fired` waits for the veto, which runs off the tap thread.
+            #expect(harness.fired.isEmpty)
             harness.script.setSecondsSince(type, nil)
         }
-        #expect(harness.fired.isEmpty)
         #expect(ModifierTapVeto.activityTypes.map(\.rawValue).sorted() == [1, 3, 6, 7, 10, 22, 25, 27])
         // Long before the press.
         harness.script.setSecondsSince(.scrollWheel, 600)
