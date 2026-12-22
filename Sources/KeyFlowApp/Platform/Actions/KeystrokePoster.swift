@@ -20,6 +20,13 @@ final class SystemKeystrokePoster: KeystrokePosting {
     }
 
     func post(_ keyStroke: KeyStroke) -> Bool {
+        Self.post(keyStroke, marker: syntheticMarker)
+    }
+
+    /// Also used off the main actor by the keyboard engine, for the repeats of
+    /// a held shortcut.
+    @discardableResult
+    nonisolated static func post(_ keyStroke: KeyStroke, marker: Int64) -> Bool {
         guard keyStroke.isSendable,
             let source = CGEventSource(stateID: .privateState),
             let down = CGEvent(keyboardEventSource: source, virtualKey: keyStroke.keyCode, keyDown: true),
@@ -28,7 +35,7 @@ final class SystemKeystrokePoster: KeystrokePosting {
         let flags = keyStroke.modifiers.cgEventFlags
         for event in [down, up] {
             event.flags = flags
-            event.setIntegerValueField(.eventSourceUserData, value: syntheticMarker)
+            event.setIntegerValueField(.eventSourceUserData, value: marker)
         }
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)

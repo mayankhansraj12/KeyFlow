@@ -43,11 +43,20 @@ public struct KeyInputDecision: Equatable, Sendable {
     public var disposition: Disposition
     /// The position in `RuntimeSnapshot.keyboardMappings` of the rule to run.
     public var firedRuleIndex: Int32?
+    /// The position of a repeat-while-held rule whose keys are still down. The
+    /// rule already fired, so only its keys are pressed again.
+    public var repeatedRuleIndex: Int32?
     public var signal: Signal
 
-    public init(disposition: Disposition, firedRuleIndex: Int32? = nil, signal: Signal = .none) {
+    public init(
+        disposition: Disposition,
+        firedRuleIndex: Int32? = nil,
+        repeatedRuleIndex: Int32? = nil,
+        signal: Signal = .none
+    ) {
         self.disposition = disposition
         self.firedRuleIndex = firedRuleIndex
+        self.repeatedRuleIndex = repeatedRuleIndex
         self.signal = signal
     }
 
