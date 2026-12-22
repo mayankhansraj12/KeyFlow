@@ -51,6 +51,8 @@ public enum TriggerKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case threeFingerClick
     case fourFingerClick
     case fiveFingerClick
+    /// A modifier key tapped or double-tapped on its own (schema 29).
+    case modifierTap
 
     public var id: String { rawValue }
 
@@ -78,6 +80,7 @@ public enum TriggerKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .threeFingerClick: "Three-Finger Click"
         case .fourFingerClick: "Four-Finger Click"
         case .fiveFingerClick: "Five-Finger Click"
+        case .modifierTap: "Modifier Tap"
         }
     }
 
@@ -111,11 +114,15 @@ public struct TriggerDefinition: Codable, Hashable, Sendable {
     public var kind: TriggerKind
     public var keyCode: UInt16?
     public var modifiers: ModifierKeys
+    /// Taps a modifier-tap trigger needs, 1 or 2. Absent for every other kind
+    /// and omitted from the stored file when nil.
+    public var tapCount: Int?
 
-    public init(kind: TriggerKind, keyCode: UInt16? = nil, modifiers: ModifierKeys = []) {
+    public init(kind: TriggerKind, keyCode: UInt16? = nil, modifiers: ModifierKeys = [], tapCount: Int? = nil) {
         self.kind = kind
         self.keyCode = keyCode
         self.modifiers = modifiers
+        self.tapCount = tapCount
     }
 
     public static let defaultKeyboard = TriggerDefinition(
@@ -125,6 +132,7 @@ public struct TriggerDefinition: Codable, Hashable, Sendable {
     )
 
     public var displayName: String {
+        if kind == .modifierTap { return modifierTapDisplayName }
         guard kind == .keyboard else { return kind.displayName }
         guard let keyCode else { return "Record a shortcut" }
         return modifiers.displayName + KeyCodeNames.name(for: keyCode)
@@ -250,6 +258,9 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
     public var updatedAt: Date
     /// Apps the rule is limited to or excluded from; nil means everywhere.
     public var applicationCondition: ApplicationCondition?
+    /// Whether a Press Keys shortcut keeps pressing its keys while held; nil
+    /// means once.
+    public var repeatsWhileHeld: Bool?
 
     public init(
         id: UUID = UUID(),
@@ -260,7 +271,8 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         consumesKeyboardInput: Bool = true,
         createdAt: Date = .now,
         updatedAt: Date = .now,
-        applicationCondition: ApplicationCondition? = nil
+        applicationCondition: ApplicationCondition? = nil,
+        repeatsWhileHeld: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -271,6 +283,7 @@ public struct Mapping: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.applicationCondition = applicationCondition
+        self.repeatsWhileHeld = repeatsWhileHeld
     }
 
     public static func newMapping() -> Mapping {

@@ -196,13 +196,16 @@ public enum ConfigurationImportPlanner {
         return errors.allSatisfy { [.missingApplication, .missingKeyCode, .missingKeystroke].contains($0) }
     }
 
+    /// Whether both use the same keys. A tap and a double tap of one modifier do.
     private static func sameTrigger(_ lhs: Mapping, _ rhs: Mapping) -> Bool {
         lhs.trigger.kind == rhs.trigger.kind && lhs.trigger.keyCode == rhs.trigger.keyCode
             && lhs.trigger.modifiers.intersection(.supportedMask) == rhs.trigger.modifiers.intersection(.supportedMask)
     }
 
     private static func sameRule(_ lhs: Mapping, _ rhs: Mapping) -> Bool {
-        sameTrigger(lhs, rhs) && lhs.action == rhs.action && lhs.consumesKeyboardInput == rhs.consumesKeyboardInput
+        sameTrigger(lhs, rhs) && lhs.trigger.tapCount == rhs.trigger.tapCount && lhs.action == rhs.action
+            && lhs.consumesKeyboardInput == rhs.consumesKeyboardInput
+            && (lhs.repeatsWhileHeld ?? false) == (rhs.repeatsWhileHeld ?? false)
     }
 
     /// A merged gesture is turned off and must pass Test Lab on this Mac.
