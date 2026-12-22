@@ -15,6 +15,9 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     /// don't cover it.
     let whatsNew: WhatsNewController?
     private var whatsNewPresenter: WhatsNewWindowPresenter?
+    /// Names keys by the user's keyboard layout; absent in tests, whose key
+    /// names must not depend on the Mac they run on.
+    private let keyNames: KeyboardLayoutNames?
     /// Watches for Secure Input, which hides key presses from keyboard shortcuts.
     let secureInput = SecureInputMonitor()
     /// Starts KeyFlow paused after repeated launches that never ran healthily.
@@ -48,6 +51,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         // configuration writes are flushed before the new version starts.
         softwareUpdate = .system { try model.applicationPresentation.relaunch() }
         whatsNew = .system(configuration: softwareUpdate.configuration)
+        keyNames = .shared
         instanceLock = SingleInstanceLock(url: SingleInstanceLock.defaultURL())
         duplicateInstanceHandler = SystemDuplicateInstanceHandler()
         instanceLockGracePeriod = Self.instanceLockGracePeriod
@@ -62,11 +66,13 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         duplicateInstanceHandler: any DuplicateInstanceHandling,
         instanceLockGracePeriod: Duration = KeyFlowApplicationDelegate.instanceLockGracePeriod,
         softwareUpdate: SoftwareUpdateController = .unavailable("Updates are not used in this configuration."),
-        whatsNew: WhatsNewController? = nil
+        whatsNew: WhatsNewController? = nil,
+        keyNames: KeyboardLayoutNames? = nil
     ) {
         self.model = model
         self.softwareUpdate = softwareUpdate
         self.whatsNew = whatsNew
+        self.keyNames = keyNames
         self.instanceLock = instanceLock
         self.duplicateInstanceHandler = duplicateInstanceHandler
         self.instanceLockGracePeriod = instanceLockGracePeriod
@@ -102,6 +108,7 @@ final class KeyFlowApplicationDelegate: NSObject, NSApplicationDelegate {
                 duplicateInstanceHandler.handleDuplicateLaunch(heldBy: processIdentifier)
                 return
             }
+            keyNames?.start()
             let startPaused = launchHealth.beginLaunch()
             await model.startIfNeeded()
             if startPaused { model.setPaused(true) }

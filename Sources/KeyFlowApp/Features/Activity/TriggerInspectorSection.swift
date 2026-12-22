@@ -17,7 +17,7 @@ struct TriggerInspectorSection: View {
         ) {
             SettingsRow("Shortcut to check") {
                 ShortcutRecorder(
-                    shortcutLabel: chord?.displayName ?? "Press Shortcut",
+                    shortcutLabel: chord?.localizedName ?? "Press Shortcut",
                     purpose: .keystroke,
                     isRecording: model.isRecording && isRecording,
                     onRecordingChanged: { value in

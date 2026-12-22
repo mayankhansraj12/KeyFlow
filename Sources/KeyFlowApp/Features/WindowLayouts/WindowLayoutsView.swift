@@ -56,7 +56,7 @@ struct WindowLayoutsView: View {
         let shortcut = model.layoutShortcut(for: layout)
         return HStack(spacing: KFSpacing.xs) {
             ShortcutRecorder(
-                shortcutLabel: shortcut?.trigger.displayName ?? "Set Shortcut",
+                shortcutLabel: shortcut?.trigger.localizedName ?? "Set Shortcut",
                 isRecording: model.isRecording && recordingLayout == layout,
                 onRecordingChanged: { value in
                     recordingLayout = value ? layout : nil
@@ -162,7 +162,8 @@ struct RecommendedWindowShortcutsSheet: View {
                             SettingsRow(item.entry.layout.displayName) {
                                 HStack(spacing: KFSpacing.s) {
                                     KeyChip(
-                                        item.entry.modifiers.displayName + KeyCodeNames.name(for: item.entry.keyCode))
+                                        KeyStroke(keyCode: item.entry.keyCode, modifiers: item.entry.modifiers)
+                                            .localizedName)
                                     badge(item.outcome)
                                 }
                             }

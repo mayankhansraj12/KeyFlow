@@ -59,7 +59,7 @@ enum ShortcutPresentation {
 
     /// The recorded keys, or nil while none are recorded.
     static func shortcutText(for mapping: Mapping) -> String? {
-        mapping.trigger.keyCode == nil ? nil : mapping.trigger.displayName
+        mapping.trigger.keyCode == nil ? nil : mapping.trigger.localizedName
     }
 
     /// Whether Open Now can run this shortcut's action safely.

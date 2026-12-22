@@ -56,7 +56,7 @@ struct ActionArgumentRow: View {
     private var keystrokeRow: some View {
         SettingsRow("Keys", detail: "KeyFlow presses these keys once, then releases them.") {
             ShortcutRecorder(
-                shortcutLabel: action.keyStroke?.displayName ?? "Record Keys",
+                shortcutLabel: action.keyStroke?.localizedName ?? "Record Keys",
                 purpose: .keystroke,
                 isRecording: recording?.isRecording ?? localRecording,
                 onRecordingChanged: { value in

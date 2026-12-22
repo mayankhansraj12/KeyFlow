@@ -35,6 +35,10 @@ a download until it receives a date.
   Move to Top, and Move to Bottom in a shortcut's context menu and as
   VoiceOver actions.
 
+- Keys are shown with the characters of your keyboard layout, such as ⌘Q for
+  the key labelled Q on a French keyboard. Keypad and navigation keys have
+  names too. Which physical key runs a shortcut doesn't change.
+
 ### Changed
 
 - The configuration moves to schema 29 (schema 28 in the first beta). Earlier
