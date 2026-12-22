@@ -145,6 +145,12 @@ public struct KeyboardTriggerEngine: Sendable {
         return KeyInputDecision(disposition: .swallow, firedRuleIndex: position)
     }
 
+    /// For a switch to any other app: what was begun in one app never finishes
+    /// in the next.
+    public mutating func endGesturesForApplicationSwitch() {
+        modifierTap.reset()
+    }
+
     /// For a snapshot swap or an app switch: forgets partial recognition but
     /// keeps the swallowed-key ledger, so the release of a swallowed key is
     /// still swallowed.
