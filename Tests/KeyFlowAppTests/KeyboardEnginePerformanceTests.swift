@@ -13,7 +13,9 @@ struct KeyboardEnginePerformanceTests {
             syntheticMarker: 9_800,
             onMatch: { _ in },
             onStatus: { _ in },
-            onGestureClick: { _, _ in false }
+            onGestureClick: { _, _ in false },
+            modifierTapVeto: ModifierTapVeto(isSecureInputOn: { true }, secondsSinceLast: { _ in 0 }),
+            installTap: { _, _ in nil }
         )
         let mappings = (0..<100).map { position in
             Mapping(
@@ -24,9 +26,21 @@ struct KeyboardEnginePerformanceTests {
                 consumesKeyboardInput: false
             )
         }
-        engine.update(snapshot: RuntimeSnapshot(configuration: .init(mappings: mappings)))
+        let tap = Mapping(
+            name: "Tap", isEnabled: true, trigger: .modifierTap(.rightCommand),
+            action: .init(kind: .launchApplication, value: "com.apple.Safari"))
+        engine.update(snapshot: RuntimeSnapshot(configuration: .init(mappings: mappings + [tap])))
         var events: [(CGEventType, CGEvent)] = []
         for position in 0..<10_000 {
+            // One event in ten is ⌘ going down or up, as while a modifier-tap
+            // shortcut is on.
+            if position.isMultiple(of: 10) {
+                let event = try #require(CGEvent(keyboardEventSource: nil, virtualKey: 54, keyDown: true))
+                event.type = .flagsChanged
+                event.flags = CGEventFlags(rawValue: position.isMultiple(of: 20) ? 0x10_0010 : 0)
+                events.append((.flagsChanged, event))
+                continue
+            }
             let isDown = position.isMultiple(of: 2)
             let event = try #require(
                 CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(position % 120 + 1), keyDown: isDown)
