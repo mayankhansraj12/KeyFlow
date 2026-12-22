@@ -215,6 +215,13 @@ callbacks or the main thread; the updater starts only in the copy holding the
 single-instance lock, after input has started, and does nothing in
 development, ad-hoc signed, or unpackaged builds.
 
+What's New is separate from the updater and works for manual updates too.
+`WhatsNewPolicy` in `KeyFlowCore/Updates` decides from build numbers whether
+the bundled release notes are news; `WhatsNewController` records each launch
+in user defaults and publishes that they are unseen. It shares
+`OnboardingPolicy`'s decision, so the welcome guide and What's New never
+appear together, and it never opens a window by itself.
+
 ## Parallel-development rules
 
 - Add new domain behavior in feature-named files under `KeyFlowCore`; do not

@@ -13,6 +13,9 @@
 - **Hyper Key (beta).** Turn Caps Lock into ✦, a modifier no app uses, so
   your shortcuts never clash with an app's. A quick tap sends Escape.
 
+- **What's New.** After an update, Overview and the menu-bar menu offer these
+  notes until you open or dismiss them. Find them again under About.
+
 ## Changes worth knowing
 
 - The configuration moves to schema 28. KeyFlow 0.6.0 and earlier can't read

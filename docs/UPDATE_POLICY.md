@@ -90,6 +90,12 @@ replaced version is kept in
 `~/Library/Application Support/KeyFlow/Updates/Previous/KeyFlow.app` and can
 be restored by hand. Downloads are deleted after use and at the next launch.
 
+*New in 0.7.0.* At the next launch, KeyFlow compares its build number with the
+last one that ran, kept in its own preferences, and offers What's New when it
+is higher, so every beta offers its notes too. The text is the version's
+release notes, bundled as `ReleaseNotes.md` when the app is built. A new
+installation and a downgrade only record the build.
+
 KeyFlow does not install an update when it runs from a translocated (quarantined,
 not yet moved) location or from a folder the user cannot write; it explains how
 to update manually instead. Development builds, ad-hoc signed builds, and copies

@@ -44,7 +44,7 @@
 - Bundled `ReleasePolicy.plist` declares the `github-releases` channel with the
   updater enabled, and `Resources/Info.plist` lists the current update-signing
   public key in `KeyFlowUpdatePublicKeys`.
-- `NSScreenCaptureUsageDescription`, product license, and third-party notices are present in the packaged app.
+- `NSScreenCaptureUsageDescription`, product license, third-party notices, and the version's release notes (`ReleaseNotes.md`) are present in the packaged app.
 - Schema migration and backup recovery tests pass.
 - AddressSanitizer and ThreadSanitizer test runs pass on the release commit.
 
@@ -52,6 +52,8 @@
 
 - Promote `dev` to `main` as for a stable release, but leave the changelog
   section and release notes marked unreleased: a beta ships the draft notes.
+  They are also bundled for What's New, which leaves out the title and
+  `> [!WARNING]` callouts, so keep every draft remark in one of those.
 - Give each beta a new, higher `CFBundleVersion`; the version string stays the
   upcoming release's.
 - Create a signed annotated `v<version>-beta.<n>` tag on the `main` commit and
@@ -92,6 +94,9 @@ The pipeline must complete all of these automatically:
 
 - Install from the DMG on a clean standard user account and complete the welcome
   guide; confirm an upgrade from the previous release does not show it.
+- After that upgrade, confirm Overview and the menu-bar menu offer What's New
+  without a window opening by itself, that opening or dismissing it lasts across
+  a relaunch, and that the clean installation never offered it.
 - Verify first-run permissions, permission refresh, and launch at login.
 - Create, edit, disable, delete, and test mappings.
 - Verify 3/4/5-finger taps and physical clicks, plus incremental 4/5-finger volume sweeps, on matrix hardware, including with a built-in trackpad and a Magic Trackpad connected together.

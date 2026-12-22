@@ -126,6 +126,11 @@ CODE_SIGN_IDENTITY="Apple Development: Example (TEAMID)" \
 The bundle version comes from `Resources/Info.plist`. While the source version
 is unreleased (see the [changelog](../CHANGELOG.md)), local builds carry that
 development version, so they are never confused with a published download.
+The script also bundles `docs/RELEASE_NOTES_<version>.md` for that version as
+`Contents/Resources/ReleaseNotes.md`, which What's New shows after an update,
+and stops if the file is missing or empty; `Scripts/verify-app.sh` checks the
+result. An app started with `swift run` has no bundled notes, so What's New
+stays hidden there.
 
 ### Smoke-launch a packaged app
 
